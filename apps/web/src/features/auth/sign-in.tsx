@@ -38,8 +38,18 @@ import {
   updateAuthState,
   useAuthState,
 } from "@/services/auth-store";
-import { useSchoolBranding } from "@/services/branding-store";
+import { useBrandingState } from "@/services/branding-store";
 import { brandingSeed } from "@/services/branding-model";
+import * as remote from "@/services/api-client";
+import { apiEnabled } from "@/services/api-client";
+import { fallbackBranding, hasDemoWorkspace } from "@/services/api-session";
+import type { SchoolId } from "@/types/demo";
+import {
+  enterWorkspace,
+  errorText,
+  setPendingChoice,
+  useApiBranding,
+} from "./api-entry";
 import { brandStyle, SchoolLogo } from "../brand/school-brand";
 import {
   childPreferenceKey,
@@ -47,7 +57,8 @@ import {
   setPreference,
 } from "../demo/preferences";
 
-type View = "password" | "otp" | "forgot";
+/** "setup": an onboarded School Admin sets a first password (API only). */
+type View = "password" | "otp" | "forgot" | "setup";
 
 const platformBranding = {
   ...brandingSeed.schools.westfield,
@@ -59,16 +70,29 @@ const platformBranding = {
 
 const random = (size: number) => crypto.getRandomValues(new Uint32Array(size));
 
-export function SignIn({ scope }: { scope: AccountScope }) {
+/**
+ * A school's (or the platform's) sign-in page. With NEXT_PUBLIC_API_URL set
+ * it signs in through the API; otherwise it uses the browser demo.
+ */
+export function SignIn({ scope: rawScope }: { scope: string }) {
+  const scope = rawScope as AccountScope;
   const platform = scope === "platform";
-  const schoolBranding = useSchoolBranding(platform ? "westfield" : scope);
-  const branding = platform ? platformBranding : schoolBranding;
+  const demoSchool = platform || hasDemoWorkspace(scope);
+  const localBranding = useBrandingState().schools[scope as SchoolId];
+  const fetched = useApiBranding(scope, localBranding, apiEnabled && !platform);
+  const branding = platform
+    ? platformBranding
+    : (fetched.branding ?? localBranding ?? fallbackBranding);
   const academic = useAcademicState();
   const auth = useAuthState();
   const router = useRouter();
   const params = useSearchParams();
-  const accounts = accountsFor(academic, scope);
-  const [view, setView] = useState<View>("password");
+  const accounts = demoSchool ? accountsFor(academic, scope) : [];
+  const schoolCode = platform ? undefined : branding.code;
+  const [busy, setBusy] = useState(false);
+  const [view, setView] = useState<View>(
+    apiEnabled && params.get("setup") ? "setup" : "password",
+  );
   const [identifier, setIdentifier] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -127,9 +151,35 @@ export function SignIn({ scope }: { scope: AccountScope }) {
     router.push("/demo/" + started.role);
   }
 
-  function submitPassword(event: FormEvent) {
+  /** Runs an API call, showing its error; returns false if it failed. */
+  async function attempt(work: () => Promise<unknown>) {
+    setBusy(true);
+    setError("");
+    try {
+      await work();
+      return true;
+    } catch (failure) {
+      setError(errorText(failure));
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitPassword(event: FormEvent) {
     event.preventDefault();
     setError("");
+    if (apiEnabled) {
+      await attempt(async () => {
+        const result = await remote.login({ schoolCode, identifier, password });
+        if ("chooseSchool" in result) {
+          setPendingChoice(result);
+          router.push("/login/email");
+        } else enterWorkspace(router, academic, result, "password");
+      });
+      setPassword("");
+      return;
+    }
     const now = new Date();
     const result = signIn(
       getAuthSnapshot(),
@@ -157,7 +207,7 @@ export function SignIn({ scope }: { scope: AccountScope }) {
     setPassword("");
   }
 
-  function sendCode(purpose: "otp" | "reset") {
+  async function sendCode(purpose: "otp" | "reset") {
     setError("");
     const target = purpose === "otp" ? phone : identifier;
     if (!target.trim()) {
@@ -174,16 +224,24 @@ export function SignIn({ scope }: { scope: AccountScope }) {
       );
       return;
     }
-    updateAuthState((state) =>
-      requestCode(
-        state,
-        accounts,
-        purpose,
-        target,
-        new Date(),
-        newCode(random),
-      ),
-    );
+    if (apiEnabled) {
+      const sent = await attempt(() =>
+        purpose === "otp"
+          ? remote.requestOtp(schoolCode ?? "", target)
+          : remote.forgotPassword(schoolCode, target),
+      );
+      if (!sent) return;
+    } else
+      updateAuthState((state) =>
+        requestCode(
+          state,
+          accounts,
+          purpose,
+          target,
+          new Date(),
+          newCode(random),
+        ),
+      );
     setSentAt(Date.now());
     setCodeSent(true);
     setNotice(
@@ -193,10 +251,21 @@ export function SignIn({ scope }: { scope: AccountScope }) {
     );
   }
 
-  function submitOtp(event: FormEvent) {
+  async function submitOtp(event: FormEvent) {
     event.preventDefault();
     if (!codeSent) {
-      sendCode("otp");
+      await sendCode("otp");
+      return;
+    }
+    if (apiEnabled) {
+      await attempt(async () =>
+        enterWorkspace(
+          router,
+          academic,
+          await remote.verifyOtp(schoolCode ?? "", phone, code),
+          "otp",
+        ),
+      );
       return;
     }
     enter(
@@ -205,11 +274,11 @@ export function SignIn({ scope }: { scope: AccountScope }) {
     );
   }
 
-  function submitReset(event: FormEvent) {
+  async function submitReset(event: FormEvent) {
     event.preventDefault();
     setError("");
-    if (!codeSent) {
-      sendCode("reset");
+    if (!codeSent && view === "forgot") {
+      await sendCode("reset");
       return;
     }
     if (newPassword !== confirmPassword) {
@@ -219,6 +288,26 @@ export function SignIn({ scope }: { scope: AccountScope }) {
     const problem = passwordProblem(newPassword, identifier);
     if (problem) {
       setError(problem);
+      return;
+    }
+    if (apiEnabled) {
+      const done = await attempt(() =>
+        remote.completeWithCode(view === "setup" ? "setup" : "reset", {
+          schoolCode,
+          identifier,
+          code,
+          newPassword,
+        }),
+      );
+      if (!done) return;
+      const setup = view === "setup";
+      switchView("password");
+      setPassword("");
+      setNotice(
+        setup
+          ? "Your account is ready. Sign in with your new password."
+          : "Your password was changed. Sign in with your new password.",
+      );
       return;
     }
     const result = resetPassword(
@@ -264,7 +353,17 @@ export function SignIn({ scope }: { scope: AccountScope }) {
           </div>
           <p className="auth-welcome">{branding.welcome}</p>
 
-          {session ? (
+          {fetched.missing ? (
+            <div className="auth-signed-in">
+              <p role="alert">
+                We couldn&apos;t find this school. It may have moved or been
+                suspended. Check the address with your school office.
+              </p>
+              <Link className="button button-primary" href="/login">
+                Find your school
+              </Link>
+            </div>
+          ) : session ? (
             <div className="auth-signed-in">
               <p>
                 You&apos;re signed in as <strong>{session.name}</strong> (
@@ -280,11 +379,13 @@ export function SignIn({ scope }: { scope: AccountScope }) {
                 <button
                   type="button"
                   className="button button-outline"
-                  onClick={() => {
-                    logAudit(scope, "Access", "Signed out", session.name, {
-                      role: session.role,
-                      name: session.name,
-                    });
+                  onClick={async () => {
+                    if (session.api) await remote.logout().catch(() => {});
+                    else
+                      logAudit(scope, "Access", "Signed out", session.name, {
+                        role: session.role,
+                        name: session.name,
+                      });
                     updateAuthState(signOut);
                     setNotice("You have signed out.");
                   }}
@@ -295,7 +396,7 @@ export function SignIn({ scope }: { scope: AccountScope }) {
             </div>
           ) : (
             <>
-              {view !== "forgot" && !platform && (
+              {view !== "forgot" && view !== "setup" && !platform && (
                 <div
                   className="segmented-tabs auth-tabs"
                   role="tablist"
@@ -379,10 +480,23 @@ export function SignIn({ scope }: { scope: AccountScope }) {
                       </button>
                     </span>
                   </label>
-                  <button type="submit" className="button button-primary">
+                  <button
+                    type="submit"
+                    className="button button-primary"
+                    disabled={busy}
+                  >
                     <LogIn size={16} aria-hidden="true" />
                     Sign in
                   </button>
+                  {apiEnabled && !platform && (
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => switchView("setup")}
+                    >
+                      Got an invite code? Set up your account
+                    </button>
+                  )}
                 </form>
               )}
 
@@ -415,7 +529,11 @@ export function SignIn({ scope }: { scope: AccountScope }) {
                       />
                     </label>
                   )}
-                  <button type="submit" className="button button-primary">
+                  <button
+                    type="submit"
+                    className="button button-primary"
+                    disabled={busy}
+                  >
                     {codeSent ? "Verify and sign in" : "Send code"}
                   </button>
                   {codeSent && (
@@ -442,9 +560,19 @@ export function SignIn({ scope }: { scope: AccountScope }) {
                 </form>
               )}
 
-              {view === "forgot" && (
+              {(view === "forgot" || view === "setup") && (
                 <form className="auth-form" onSubmit={submitReset}>
-                  <h2 className="auth-subtitle">Reset your password</h2>
+                  <h2 className="auth-subtitle">
+                    {view === "setup"
+                      ? "Set up your account"
+                      : "Reset your password"}
+                  </h2>
+                  {view === "setup" && (
+                    <p className="field-hint">
+                      Enter your email and the code from your invite email. The
+                      code works for 72 hours.
+                    </p>
+                  )}
                   <label>
                     Email
                     <input
@@ -455,14 +583,16 @@ export function SignIn({ scope }: { scope: AccountScope }) {
                       disabled={codeSent}
                       required
                     />
-                    <span className="field-hint">
-                      Students: ask your school office to reset your password.
-                    </span>
+                    {view === "forgot" && (
+                      <span className="field-hint">
+                        Students: ask your school office to reset your password.
+                      </span>
+                    )}
                   </label>
-                  {codeSent && (
+                  {(codeSent || view === "setup") && (
                     <>
                       <label>
-                        Reset code
+                        {view === "setup" ? "Invite code" : "Reset code"}
                         <input
                           value={code}
                           onChange={(event) =>
@@ -503,8 +633,16 @@ export function SignIn({ scope }: { scope: AccountScope }) {
                       </label>
                     </>
                   )}
-                  <button type="submit" className="button button-primary">
-                    {codeSent ? "Change password" : "Send reset code"}
+                  <button
+                    type="submit"
+                    className="button button-primary"
+                    disabled={busy}
+                  >
+                    {view === "setup"
+                      ? "Set password"
+                      : codeSent
+                        ? "Change password"
+                        : "Send reset code"}
                   </button>
                   <button
                     type="button"
@@ -523,68 +661,71 @@ export function SignIn({ scope }: { scope: AccountScope }) {
           </p>
         </section>
 
-        <aside className="auth-demo" aria-label="Demo help">
-          <section className="dash-card">
-            <h2>
-              <UserRound size={17} aria-hidden="true" />
-              Demo accounts
-            </h2>
-            <p className="field-hint">
-              Password for every account: <code>{demoPassword}</code>
-            </p>
-            <ul className="demo-accounts">
-              {accounts.map((account) => (
-                <li key={account.key}>
-                  <span>
-                    <strong>
-                      {roleProfiles[account.role].label}
-                      {account.role === "student" && " · " + account.name}
-                    </strong>
-                    <small>
-                      {account.email || account.studentNumber}
-                      {account.phone && " · " + account.phone}
-                    </small>
-                  </span>
-                  <button
-                    type="button"
-                    className="text-button"
-                    onClick={() => {
-                      switchView("password");
-                      setIdentifier(account.email || account.studentNumber);
-                      setPassword(demoPassword);
-                    }}
-                  >
-                    Use
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-          <section className="dash-card">
-            <h2>
-              <Inbox size={17} aria-hidden="true" />
-              Demo inbox
-            </h2>
-            <p className="field-hint">
-              Codes that would be sent by SMS or email appear here. Nothing is
-              actually sent.
-            </p>
-            {outbox.length ? (
-              <ul className="stack-list">
-                {outbox.map((item) => (
-                  <li key={item.id}>
-                    <strong>
-                      {item.channel} to {item.to}
-                    </strong>
-                    <span>{item.text}</span>
+        {accounts.length > 0 && (
+          <aside className="auth-demo" aria-label="Demo help">
+            <section className="dash-card">
+              <h2>
+                <UserRound size={17} aria-hidden="true" />
+                Demo accounts
+              </h2>
+              <p className="field-hint">
+                Password for every account: <code>{demoPassword}</code>
+              </p>
+              <ul className="demo-accounts">
+                {accounts.map((account) => (
+                  <li key={account.key}>
+                    <span>
+                      <strong>
+                        {roleProfiles[account.role].label}
+                        {account.role === "student" && " · " + account.name}
+                      </strong>
+                      <small>
+                        {account.email || account.studentNumber}
+                        {account.phone && " · " + account.phone}
+                      </small>
+                    </span>
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => {
+                        switchView("password");
+                        setIdentifier(account.email || account.studentNumber);
+                        setPassword(demoPassword);
+                      }}
+                    >
+                      Use
+                    </button>
                   </li>
                 ))}
               </ul>
-            ) : (
-              <p className="muted-copy">No messages yet.</p>
-            )}
-          </section>
-        </aside>
+            </section>
+            <section className="dash-card">
+              <h2>
+                <Inbox size={17} aria-hidden="true" />
+                Demo inbox
+              </h2>
+              <p className="field-hint">
+                {apiEnabled
+                  ? "Codes are sent by the ACADMAXIS server. Until SMS and email are connected, they appear in the API console."
+                  : "Codes that would be sent by SMS or email appear here. Nothing is actually sent."}
+              </p>
+              {outbox.length ? (
+                <ul className="stack-list">
+                  {outbox.map((item) => (
+                    <li key={item.id}>
+                      <strong>
+                        {item.channel} to {item.to}
+                      </strong>
+                      <span>{item.text}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="muted-copy">No messages yet.</p>
+              )}
+            </section>
+          </aside>
+        )}
       </main>
     </div>
   );

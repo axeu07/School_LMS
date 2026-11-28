@@ -3879,3 +3879,34 @@ button.vote-count:disabled {
   color: var(--primary);
   box-shadow: 0 1px 3px #28204424;
 }
+
+/* ---------- API sessions: support banner and school switcher ---------- */
+.support-banner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0 1.5rem;
+  padding: 0.6rem 0.9rem;
+  border: 1px solid #f2d48a;
+  border-radius: 10px;
+  background: #fff8e6;
+  color: #6b4a00;
+  font-size: 0.88rem;
+}
+.support-banner > span:first-of-type {
+  flex: 1 1 18rem;
+}
+.school-switcher {
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+  border-top: 1px solid var(--border);
+}
+.school-switcher .popover-title {
+  display: flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.school-switcher small {
+  color: var(--muted);
+}

@@ -1,13 +1,23 @@
 import {
   BadRequestException,
+  ForbiddenException,
   HttpException,
   HttpStatus,
   Injectable,
+  NotFoundException,
   UnauthorizedException,
 } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import type { CodePurpose, SignInMethod } from "../../generated/prisma/client";
+import type {
+  CodePurpose,
+  SchoolPlan,
+  SignInMethod,
+} from "../../generated/prisma/client";
+import type { ApiConfiguration } from "../../config/api.config";
 import type { AuthConfiguration } from "../../config/auth.config";
+import { brandingOf, brandingSelect } from "../institutions/branding.rules";
+import { plans } from "../platform/features";
+import { isPlatformAdmin, schoolRoles, type AppRole } from "./permissions";
 import { AuditService } from "../../common/audit.service";
 import { PrismaService } from "../../database/prisma.service";
 import { DeliveryService } from "../notifications/delivery.service";
@@ -54,6 +64,22 @@ export interface SignedIn {
   profile: Profile;
 }
 
+/** An email sign-in that opens several schools: the user picks one. */
+export interface ChooseSchool {
+  chooseSchool: true;
+  selectionToken: string;
+  options: SignInOption[];
+}
+
+/** A school (or the platform console, when `school` is null) to enter. */
+export interface SignInOption {
+  school: ReturnType<typeof brandingOf> & { id: string };
+  roles: AppRole[];
+}
+export type SignInChoice = Omit<SignInOption, "school"> & {
+  school: SignInOption["school"] | null;
+};
+
 export interface Profile {
   user: {
     id: string;
@@ -66,6 +92,17 @@ export interface Profile {
   role: string;
   roles: string[];
   permissions: string[];
+  plan: { code: SchoolPlan; name: string } | null;
+  features: string[];
+  entitlementsEnforced: boolean;
+  /** The user may open the platform console (Super Admin). */
+  canUsePlatform: boolean;
+  /** May add and remove Super Admins. */
+  isPlatformOwner: boolean;
+  /** Modules switched on for this school; the app hides the rest. */
+  modules: string[];
+  /** Set while a Super Admin supports this school. */
+  support: { reason: string; endsAt: string } | null;
   session: {
     id: string;
     idleTimeoutMinutes: number;
@@ -73,9 +110,20 @@ export interface Profile {
   };
 }
 
+export interface SchoolInvite {
+  userId: string;
+  email: string;
+  schoolId: string;
+  schoolName: string;
+  schoolCode: string;
+  slug: string;
+}
+
 @Injectable()
 export class AuthService {
   private readonly secret: string;
+  private readonly webAppUrl: string;
+  private readonly entitlementsEnforced: boolean;
 
   constructor(
     private readonly prisma: PrismaService,
@@ -85,11 +133,22 @@ export class AuthService {
     config: ConfigService,
   ) {
     this.secret = config.getOrThrow<AuthConfiguration>("auth").secret;
+    const api = config.getOrThrow<ApiConfiguration>("api");
+    this.webAppUrl = api.webAppUrl;
+    this.entitlementsEnforced = api.entitlementsEnforced;
   }
 
   // ---------- Password sign-in ----------
 
-  async login(dto: LoginDto, meta: RequestMeta): Promise<SignedIn> {
+  /**
+   * With a school code: signs in to that school. Without one: an email
+   * sign-in that opens the user's only school (or the platform console), or
+   * asks them to choose when they have several.
+   */
+  async login(
+    dto: LoginDto,
+    meta: RequestMeta,
+  ): Promise<SignedIn | ChooseSchool> {
     const now = new Date();
     const school = dto.schoolCode
       ? await this.schoolByCode(dto.schoolCode)
@@ -140,13 +199,310 @@ export class AuthService {
       throw new UnauthorizedException(messages.signInFailed);
     }
 
+    if (school)
+      return this.startSession(account.id, school.id, "PASSWORD", meta, now);
+    return this.afterEmailSignIn(account.id, "PASSWORD", meta, now);
+  }
+
+  /** Step two of an email sign-in: enter the chosen school. */
+  async select(
+    selectionToken: string,
+    choice: string,
+    meta: RequestMeta,
+  ): Promise<SignedIn> {
+    const { userId, method } =
+      await this.sessions.readSelectionToken(selectionToken);
+    const option = this.pick(await this.signInOptions(userId), choice);
     return this.startSession(
-      account.id,
-      school?.id ?? null,
-      "PASSWORD",
+      userId,
+      option.school?.id ?? null,
+      method,
+      meta,
+      new Date(),
+    );
+  }
+
+  /** Schools (and the platform console) this user can enter. */
+  async signInOptions(userId: string): Promise<SignInChoice[]> {
+    const user = await this.prisma.db.user.findUnique({
+      where: { id: userId },
+      select: {
+        isActive: true,
+        platformRole: true,
+        schoolMemberships: {
+          where: { isActive: true, school: { isActive: true } },
+          orderBy: { school: { name: "asc" } },
+          select: {
+            school: { select: brandingSelect },
+            roles: {
+              where: { role: { isActive: true } },
+              select: { role: { select: { code: true } } },
+            },
+          },
+        },
+      },
+    });
+    if (!user?.isActive) return [];
+    const options: SignInChoice[] = [];
+    if (isPlatformAdmin(user.platformRole))
+      options.push({ school: null, roles: ["super-admin"] });
+    for (const membership of user.schoolMemberships) {
+      const roles = schoolRoles.filter((code) =>
+        membership.roles.some(({ role }) => role.code === code),
+      );
+      if (roles.length)
+        options.push({
+          school: {
+            id: membership.school.id,
+            ...brandingOf(membership.school),
+          },
+          roles,
+        });
+    }
+    return options;
+  }
+
+  /** Moves a signed-in user to another of their schools (or the platform). */
+  async switchSchool(
+    auth: AuthContext,
+    choice: string,
+    meta: RequestMeta,
+  ): Promise<SignedIn> {
+    if (auth.support) throw new BadRequestException(messages.endSupportFirst);
+    const option = this.pick(await this.signInOptions(auth.userId), choice);
+    const current = await this.prisma.db.authSession.findUniqueOrThrow({
+      where: { id: auth.sessionId },
+      select: { method: true },
+    });
+    const now = new Date();
+    await this.sessions.revoke(auth.sessionId, now);
+    await this.audit.record({
+      action: "auth.switched_school",
+      schoolId: auth.schoolId,
+      userId: auth.userId,
+      meta,
+      detail: { to: option.school?.code ?? "platform" },
+    });
+    return this.startSession(
+      auth.userId,
+      option.school?.id ?? null,
+      current.method,
       meta,
       now,
     );
+  }
+
+  // ---------- Super Admin support sessions ----------
+
+  /** Lets a Super Admin act as one school's School Admin for a while. */
+  async startSupport(
+    auth: AuthContext,
+    schoolId: string,
+    reason: string,
+    meta: RequestMeta,
+  ) {
+    const school = await this.prisma.db.school.findUnique({
+      where: { id: schoolId },
+      select: { id: true, isActive: true },
+    });
+    if (!school) throw new NotFoundException("School not found.");
+    if (!school.isActive)
+      throw new BadRequestException(
+        "This school is deactivated. Reactivate it first.",
+      );
+    const now = new Date();
+    const support = {
+      schoolId,
+      reason: reason.trim(),
+      endsAt: new Date(now.getTime() + authPolicy.supportMaxMinutes * 60_000),
+    };
+    await this.sessions.setSupport(auth.sessionId, support);
+    const context = await this.sessions.context(
+      auth.userId,
+      null,
+      auth.sessionId,
+      support,
+      now,
+    );
+    if (!context.support)
+      throw new BadRequestException("This school has no School Admin role.");
+    await this.audit.record({
+      action: "platform.support_started",
+      schoolId,
+      userId: auth.userId,
+      meta,
+      supportSessionId: auth.sessionId,
+      detail: { reason: support.reason, endsAt: support.endsAt.toISOString() },
+    });
+    return this.withAccessToken(context);
+  }
+
+  async endSupport(auth: AuthContext, meta: RequestMeta) {
+    if (auth.support) {
+      await this.sessions.setSupport(auth.sessionId, null);
+      await this.audit.record({
+        action: "platform.support_ended",
+        schoolId: auth.support.schoolId,
+        userId: auth.userId,
+        meta,
+        supportSessionId: auth.sessionId,
+      });
+    }
+    const context = await this.sessions.context(
+      auth.userId,
+      auth.support ? null : auth.schoolId,
+      auth.sessionId,
+    );
+    return this.withAccessToken(context);
+  }
+
+  private async withAccessToken(context: AuthContext) {
+    return {
+      accessToken: await this.sessions.accessToken(context),
+      profile: await this.profile(context),
+    };
+  }
+
+  // ---------- School onboarding invites ----------
+
+  /**
+   * Emails a new School Admin. Without a password yet, they get a 72-hour
+   * setup code to choose one; otherwise a note that they've been added.
+   */
+  async inviteSchoolAdmin(invite: SchoolInvite): Promise<"invited" | "added"> {
+    const user = await this.prisma.db.user.findUniqueOrThrow({
+      where: { id: invite.userId },
+      select: { passwordHash: true },
+    });
+    const link = this.webAppUrl + "/login/" + invite.slug;
+    if (user.passwordHash) {
+      this.delivery.queueEmail({
+        to: invite.email,
+        subject: "You're a School Admin of " + invite.schoolName,
+        text:
+          "You've been added as School Admin of " +
+          invite.schoolName +
+          " on ACADMAXIS. Sign in at " +
+          link +
+          " (school code " +
+          invite.schoolCode +
+          ") with your existing password.",
+      });
+      return "added";
+    }
+    const code = await this.issueCode(
+      invite.userId,
+      invite.schoolId,
+      "ACCOUNT_SETUP",
+      authPolicy.setupCodeMinutes,
+      true,
+    );
+    this.delivery.queueEmail({
+      to: invite.email,
+      subject: "Set up your ACADMAXIS account for " + invite.schoolName,
+      text:
+        invite.schoolName +
+        " is ready on ACADMAXIS. Go to " +
+        link +
+        '?setup=1, choose "Set up your account" and enter your email and the code ' +
+        code +
+        ". The code expires in 72 hours. School code: " +
+        invite.schoolCode +
+        ".",
+    });
+    return "invited";
+  }
+
+  /** Emails a new Super Admin: a 72-hour setup code, or a note if they have a password. */
+  async invitePlatformAdmin(userId: string, email: string) {
+    const user = await this.prisma.db.user.findUniqueOrThrow({
+      where: { id: userId },
+      select: { passwordHash: true },
+    });
+    const link = this.webAppUrl + "/login/platform";
+    if (user.passwordHash) {
+      this.delivery.queueEmail({
+        to: email,
+        subject: "You're now an ACADMAXIS Super Admin",
+        text:
+          "You've been made a Super Admin on ACADMAXIS. Sign in at " +
+          link +
+          " with your existing password.",
+      });
+      return "added" as const;
+    }
+    const code = await this.issueCode(
+      userId,
+      null,
+      "ACCOUNT_SETUP",
+      authPolicy.setupCodeMinutes,
+      true,
+    );
+    this.delivery.queueEmail({
+      to: email,
+      subject: "Set up your ACADMAXIS Super Admin account",
+      text:
+        "You've been made a Super Admin on ACADMAXIS. Go to " +
+        link +
+        '?setup=1, choose "Set up your account" and enter your email and the code ' +
+        code +
+        ". The code expires in 72 hours.",
+    });
+    return "invited" as const;
+  }
+
+  /**
+   * Asks for the signed-in user's password again before a sensitive action.
+   * Wrong answers count towards the normal lockout and are audited.
+   */
+  async reauthenticate(auth: AuthContext, password: string, meta: RequestMeta) {
+    const now = new Date();
+    const account = await this.prisma.db.user.findUniqueOrThrow({
+      where: { id: auth.userId },
+      select: accountSelect,
+    });
+    const locked = minutesLocked(account, now);
+    if (locked)
+      throw new HttpException(
+        lockedMessage(locked),
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    if (
+      account.passwordHash &&
+      (await verifyPassword(password, account.passwordHash))
+    ) {
+      if (account.failedLoginCount)
+        await this.prisma.db.user.update({
+          where: { id: account.id },
+          data: unlocked,
+        });
+      return;
+    }
+    const next = afterFailedAttempt(account, now);
+    await this.prisma.db.user.update({
+      where: { id: account.id },
+      data: next,
+    });
+    await this.audit.record({
+      action: "auth.reauth_failed",
+      userId: auth.userId,
+      meta,
+      detail: { failures: next.failedLoginCount },
+    });
+    if (next.lockedUntil) {
+      await this.sessions.revokeAll(auth.userId);
+      throw new HttpException(
+        lockedMessage(minutesLocked(next, now)),
+        HttpStatus.TOO_MANY_REQUESTS,
+      );
+    }
+    // 403, not 401: the session itself is still valid.
+    throw new ForbiddenException(messages.wrongPassword);
+  }
+
+  /** Sets the first password with an onboarding code. */
+  async setupAccount(dto: ResetPasswordDto, meta: RequestMeta) {
+    await this.completeWithCode(dto, meta, "ACCOUNT_SETUP");
   }
 
   // ---------- Parent sign-in with a one-time code ----------
@@ -231,6 +587,14 @@ export class AuthService {
   }
 
   async resetPassword(dto: ResetPasswordDto, meta: RequestMeta) {
+    await this.completeWithCode(dto, meta, "PASSWORD_RESET");
+  }
+
+  private async completeWithCode(
+    dto: ResetPasswordDto,
+    meta: RequestMeta,
+    purpose: "PASSWORD_RESET" | "ACCOUNT_SETUP",
+  ) {
     const problem = passwordProblem(dto.newPassword, dto.identifier);
     if (problem) throw new BadRequestException(problem);
     const school = dto.schoolCode
@@ -241,12 +605,15 @@ export class AuthService {
         ? null
         : await this.findAccount(school?.id ?? null, dto.identifier);
     if (!account?.email) throw new BadRequestException(messages.codeInvalid);
-    await this.consumeCode(account.id, "PASSWORD_RESET", dto.code, meta);
+    await this.consumeCode(account.id, purpose, dto.code, meta);
     await this.setPassword(account.id, dto.newPassword);
     await this.sessions.revokeAll(account.id);
-    this.passwordChangedEmail(account.email);
+    if (purpose === "PASSWORD_RESET") this.passwordChangedEmail(account.email);
     await this.audit.record({
-      action: "auth.password_reset",
+      action:
+        purpose === "PASSWORD_RESET"
+          ? "auth.password_reset"
+          : "auth.account_setup",
       schoolId: school?.id,
       userId: account.id,
       meta,
@@ -288,6 +655,7 @@ export class AuthService {
       opened.userId,
       opened.schoolId,
       opened.sessionId,
+      opened.support,
     );
     return {
       accessToken: await this.sessions.accessToken(context),
@@ -313,12 +681,24 @@ export class AuthService {
     const [user, school, membership] = await Promise.all([
       this.prisma.db.user.findUniqueOrThrow({
         where: { id: context.userId },
-        select: { id: true, displayName: true, email: true, phone: true },
+        select: {
+          id: true,
+          displayName: true,
+          email: true,
+          phone: true,
+          platformRole: true,
+        },
       }),
       context.schoolId
         ? this.prisma.db.school.findUnique({
             where: { id: context.schoolId },
-            select: { id: true, code: true, slug: true, name: true },
+            select: {
+              id: true,
+              code: true,
+              slug: true,
+              name: true,
+              plan: true,
+            },
           })
         : null,
       context.membershipId
@@ -336,10 +716,31 @@ export class AuthService {
         phone: user.phone,
         studentNumber: membership?.studentNumber ?? null,
       },
-      school,
+      school: school
+        ? {
+            id: school.id,
+            code: school.code,
+            slug: school.slug,
+            name: school.name,
+          }
+        : null,
       role: context.role,
       roles: context.roles,
       permissions: [...context.permissions].sort(),
+      plan: school
+        ? { code: school.plan, name: plans[school.plan].name }
+        : null,
+      features: [...context.features],
+      entitlementsEnforced: this.entitlementsEnforced,
+      canUsePlatform: isPlatformAdmin(user.platformRole),
+      isPlatformOwner: context.isPlatformOwner,
+      modules: [...context.modules],
+      support: context.support
+        ? {
+            reason: context.support.reason,
+            endsAt: context.support.endsAt.toISOString(),
+          }
+        : null,
       session: {
         id: context.sessionId,
         idleTimeoutMinutes: authPolicy.idleTimeoutMinutes,
@@ -392,6 +793,51 @@ export class AuthService {
     };
   }
 
+  /** After a correct email password: one place opens, several ask. */
+  private async afterEmailSignIn(
+    userId: string,
+    method: SignInMethod,
+    meta: RequestMeta,
+    now: Date,
+  ): Promise<SignedIn | ChooseSchool> {
+    const options = await this.signInOptions(userId);
+    if (!options.length) {
+      await this.audit.record({
+        action: "auth.sign_in_failed",
+        userId,
+        meta,
+        detail: { reason: "no_active_school" },
+      });
+      throw new UnauthorizedException(messages.signInFailed);
+    }
+    if (options.length === 1)
+      return this.startSession(
+        userId,
+        options[0].school?.id ?? null,
+        method,
+        meta,
+        now,
+      );
+    await this.prisma.db.user.update({
+      where: { id: userId },
+      data: unlocked,
+    });
+    return {
+      chooseSchool: true,
+      selectionToken: await this.sessions.selectionToken(userId, method),
+      options: options as SignInOption[],
+    };
+  }
+
+  /** The option matching a school ID, or "platform". */
+  private pick(options: SignInChoice[], choice: string) {
+    const option = options.find((item) =>
+      choice === "platform" ? !item.school : item.school?.id === choice,
+    );
+    if (!option) throw new ForbiddenException(messages.noSuchSchool);
+    return option;
+  }
+
   private schoolByCode(code: string) {
     return this.prisma.db.school.findFirst({
       where: { code: code.trim().toUpperCase(), isActive: true },
@@ -401,7 +847,8 @@ export class AuthService {
 
   /**
    * Finds an account by email, or by student number within a school.
-   * With no school, only platform (Super Admin) accounts are searched.
+   * With no school, any active account is found by email; which schools it
+   * may enter is decided afterwards (signInOptions).
    */
   private async findAccount(
     schoolId: string | null,
@@ -410,12 +857,9 @@ export class AuthService {
     const value = identifier.trim();
     if (!value) return null;
     if (!schoolId) {
+      if (!value.includes("@")) return null;
       return this.prisma.db.user.findFirst({
-        where: {
-          email: value.toLowerCase(),
-          isActive: true,
-          platformRole: "SUPER_ADMIN",
-        },
+        where: { email: value.toLowerCase(), isActive: true },
         select: accountSelect,
       });
     }
@@ -461,6 +905,9 @@ export class AuthService {
     userId: string,
     schoolId: string | null,
     purpose: CodePurpose,
+    minutes: number = authPolicy.codeMinutes,
+    /** Skip the resend wait, e.g. when an admin resends an invite. */
+    force = false,
   ): Promise<string | null> {
     const now = new Date();
     const latest = await this.prisma.db.oneTimeCode.findFirst({
@@ -469,6 +916,7 @@ export class AuthService {
       select: { createdAt: true },
     });
     if (
+      !force &&
       latest &&
       now.getTime() - latest.createdAt.getTime() <
         authPolicy.resendSeconds * 1000
@@ -486,7 +934,7 @@ export class AuthService {
           schoolId,
           purpose,
           codeHash: codeDigest(this.secret, userId, purpose, code),
-          expiresAt: new Date(now.getTime() + authPolicy.codeMinutes * 60_000),
+          expiresAt: new Date(now.getTime() + minutes * 60_000),
           createdAt: now,
         },
       }),

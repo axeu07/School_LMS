@@ -14,9 +14,13 @@ import {
 } from "@/services/branding-model";
 import {
   updateBrandingState,
+  useBrandingState,
   useSchoolBranding,
 } from "@/services/branding-store";
 import { logAudit } from "@/services/audit-store";
+import * as remote from "@/services/api-client";
+import { useAuthState } from "@/services/auth-store";
+import { syncBranding } from "@/services/api-session";
 
 /** CSS variables that recolour a container in the school's brand. */
 export function brandStyle(branding: SchoolBranding) {
@@ -90,7 +94,10 @@ export function BrandingEditor({
   actorSchool: SchoolId;
 }) {
   const saved = useSchoolBranding(school);
+  const { session } = useAuthState();
+  const allBranding = useBrandingState();
   const [draft, setDraft] = useState<SchoolBranding>(saved);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const set = (patch: Partial<SchoolBranding>) => {
@@ -120,10 +127,40 @@ export function BrandingEditor({
     set({ logo: data });
   }
 
-  function submit(event: FormEvent) {
+  /**
+   * Signed in through the API, the server saves (and audits) the branding
+   * first; the browser copy is then updated to match.
+   */
+  async function saveOnServer() {
+    if (role === "super-admin") {
+      const { schools } = await remote.platformSchools();
+      const target = schools.find((item) => item.branding.slug === school);
+      if (!target) throw new Error("This school isn't on the server yet.");
+      return remote.savePlatformBranding(target.id, draft);
+    }
+    return remote.saveSchoolBranding(draft);
+  }
+
+  async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
     try {
+      // The browser rules run first so the editor's messages stay the same.
+      saveBranding(allBranding, role, actorSchool, school, draft);
+      if (session?.api) {
+        setSaving(true);
+        try {
+          syncBranding(await saveOnServer());
+        } catch (failure) {
+          throw new Error(
+            failure instanceof remote.ApiError
+              ? failure.message
+              : (failure as Error).message,
+          );
+        } finally {
+          setSaving(false);
+        }
+      }
       updateBrandingState((state) =>
         saveBranding(state, role, actorSchool, school, draft),
       );
@@ -275,7 +312,7 @@ export function BrandingEditor({
           <button
             type="submit"
             className="button button-primary"
-            disabled={!changed}
+            disabled={!changed || saving}
           >
             <Save size={15} aria-hidden="true" />
             Save branding

@@ -31,18 +31,45 @@ npm.cmd run db:seed:reset -w @school-lms/api    # restore Demo@1234 and clear lo
 npm.cmd test -w @school-lms/api                 # unit + API tests against the local database
 ```
 
+Apply migrations to a new or updated database with `npm.cmd exec -w @school-lms/api -- prisma migrate deploy` before seeding.
+
 Endpoints, all under `/api`:
 
-| Endpoint | Purpose |
-| --- | --- |
-| `GET schools/by-code/:code` | Public branding for a school's sign-in page |
-| `POST auth/login` | `{ schoolCode?, identifier, password }`; omit `schoolCode` for the Super Admin |
-| `POST auth/otp/request`, `auth/otp/verify` | Parent sign-in with a code sent to their phone |
-| `POST auth/password/forgot`, `auth/password/reset` | Emailed reset code |
-| `POST auth/password/change` | Signed in; keeps this device, signs out others |
-| `POST auth/refresh`, `auth/logout` | Use the httpOnly refresh cookie |
-| `GET auth/me` | Current user, school, role and permissions |
-| `GET audit-events` | Needs `audit.read`; limited to the user's school |
+| Endpoint                                                                | Purpose                                                                                                                                                                                    |
+| ----------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `GET schools/by-code/:code`                                             | Public branding for a school's sign-in page                                                                                                                                                |
+| `GET schools/lookup/:key`                                               | Public branding found by code, subdomain or sign-in address                                                                                                                                |
+| `POST auth/login`                                                       | `{ schoolCode?, identifier, password }`. Without `schoolCode`: email sign-in that opens the user's only school or platform console, or returns `{ chooseSchool, selectionToken, options }` |
+| `POST auth/select`                                                      | `{ selectionToken, school }` (a school ID or `platform`): step two of an email sign-in                                                                                                     |
+| `GET auth/schools`, `POST auth/switch`                                  | Schools the user can switch to; switch without signing in again                                                                                                                            |
+| `POST auth/otp/request`, `auth/otp/verify`                              | Parent sign-in with a code sent to their phone                                                                                                                                             |
+| `POST auth/password/forgot`, `auth/password/reset`                      | Emailed reset code                                                                                                                                                                         |
+| `POST auth/account/setup`                                               | First password for an onboarded School Admin, with the 72-hour invite code                                                                                                                 |
+| `POST auth/password/change`                                             | Signed in; keeps this device, signs out others                                                                                                                                             |
+| `POST auth/refresh`, `auth/logout`                                      | Use the httpOnly refresh cookie                                                                                                                                                            |
+| `GET auth/me`                                                           | Current user, school, role, permissions, plan, features and any support session                                                                                                            |
+| `GET school/branding`, `PUT school/branding`                            | The signed-in school's branding (`school.settings.manage` to change)                                                                                                                       |
+| `GET audit-events`                                                      | Needs `audit.read`; limited to the user's school (Super Admin: all)                                                                                                                        |
+| `GET platform/catalog`, `GET/POST platform/schools`                     | Super Admin: plans and features; list and onboard schools                                                                                                                                  |
+| `PATCH platform/schools/:id`                                            | Super Admin: status, city, suspend/reactivate, `modules` (switched-on list), `settings`                                                                                                    |
+| `PUT platform/schools/:id/branding`, `POST platform/schools/:id/invite` | Super Admin: branding; resend a School Admin invite                                                                                                                                        |
+| `POST platform/support`, `POST auth/support/end`                        | Super Admin: start (reason required, 60 minutes at most) and end an audited support session as School Admin                                                                                |
+
+A Super Admin's platform session holds no school permissions. It reaches school routes only through a support session, which is recorded in that school's audit log.
+
+Module switches (`auth/me` → `modules`) are always enforced; the web app hides switched-off pages. Plans are kept for future commercial use and only narrow modules when `ENTITLEMENTS_ENFORCED=true` (leave it `false`).
+
+More endpoints: `GET platform/admins`, `POST platform/admins` and `POST platform/admins/:id/remove` (Platform Owner only, `currentPassword` required); `GET me/children` (a parent's linked children).
+
+## Connect the web app to the API
+
+Without `NEXT_PUBLIC_API_URL`, the web app runs the browser demo exactly as before. To sign in through the API, create `apps/web/.env.local`:
+
+```
+NEXT_PUBLIC_API_URL=http://127.0.0.1:3001/api
+```
+
+Open the web app at `http://127.0.0.1:3000` (not `localhost`), so the browser treats the web app and API as the same site and sends the refresh cookie. The workspaces still read the browser demo records until each module moves to the API (Phase 3). Schools onboarded through the API can already sign in. Their workspace shows a notice until then.
 
 Send the access token as `Authorization: Bearer <token>`. It lasts 15 minutes, and a session ends after 15 idle minutes or 12 hours. Five wrong passwords lock an account for 5 minutes.
 

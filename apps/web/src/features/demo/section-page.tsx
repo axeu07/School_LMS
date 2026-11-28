@@ -7,6 +7,11 @@ import { AttendanceWorkspace } from "./attendance-workspace";
 import { useDemo } from "./demo-context";
 import { EmptyState } from "./dashboard-widgets";
 import { findNavItem } from "./navigation";
+import { useSectionAllowed } from "./school-modules";
+import { apiEnabled } from "@/services/api-client";
+import { useApiSession } from "./api-session-ui";
+import { PlatformAdminsPanel } from "./pages/platform-admins-api";
+import { ServerAuditTrail } from "./pages/server-audit";
 import { PageHeader } from "./page-header";
 import {
   AcademicPage,
@@ -78,6 +83,29 @@ function Attendance() {
   return <AttendanceWorkspace school={records} actor={actor} />;
 }
 
+/** Super Admins (API sign-in only) above the settings preview. */
+/** With an API sign-in, the server audit trail above the workspace log. */
+function AuditPage() {
+  const { role } = useDemo();
+  const signedIn = useApiSession(role);
+  return (
+    <>
+      {apiEnabled && signedIn && <ServerAuditTrail />}
+      <AuditLog />
+    </>
+  );
+}
+
+function PlatformSettingsWithAdminsPreview() {
+  const signedIn = useApiSession("super-admin");
+  return (
+    <>
+      {apiEnabled && signedIn && <PlatformAdminsPanel />}
+      <PlatformSettingsPreview />
+    </>
+  );
+}
+
 function renderSection(role: DemoRole, slug: string): ReactNode {
   switch (role + "/" + slug) {
     case "super-admin/schools":
@@ -89,7 +117,7 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
     case "super-admin/branding":
       return <PlatformBranding />;
     case "super-admin/settings":
-      return <PlatformSettingsPreview />;
+      return <PlatformSettingsWithAdminsPreview />;
 
     case "school-admin/academic-years":
       return <AcademicPage tables={["years"]} />;
@@ -125,7 +153,7 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
     case "school-admin/privacy":
       return <PrivacyAdmin />;
     case "school-admin/audit":
-      return <AuditLog />;
+      return <AuditPage />;
     case "parent/privacy":
       return <ParentPrivacy />;
     case "parent/fees":
@@ -207,8 +235,16 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
 
 export function SectionPage({ slug }: { slug: string }) {
   const { role } = useDemo();
+  const allowed = useSectionAllowed(role);
   const entry = findNavItem(role, slug);
   if (!entry) return <EmptyState>This page is unavailable.</EmptyState>;
+  if (!allowed(slug))
+    return (
+      <EmptyState>
+        {entry.title} isn&apos;t switched on for your school. Contact ACADMAXIS
+        if you need it.
+      </EmptyState>
+    );
   return (
     <>
       <PageHeader

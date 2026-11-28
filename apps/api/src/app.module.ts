@@ -1,10 +1,12 @@
 import { Module } from "@nestjs/common";
-import { ConfigModule } from "@nestjs/config";
+import { ConfigModule, ConfigService } from "@nestjs/config";
 import { APP_GUARD } from "@nestjs/core";
 import { ThrottlerGuard, ThrottlerModule } from "@nestjs/throttler";
 import { resolve } from "node:path";
 import { apiConfig } from "./config/api.config";
-import { authConfig } from "./config/auth.config";
+import { authConfig, type AuthConfiguration } from "./config/auth.config";
+import { AccessModule } from "./common/access/access.module";
+import { accountTracker, ipTracker } from "./common/security/request-tracking";
 import { mailConfig } from "./config/mail.config";
 import { AuditController } from "./common/audit.controller";
 import { AuditModule } from "./common/audit.service";
@@ -13,6 +15,7 @@ import { DatabaseModule } from "./database/database.module";
 import { AuthModule } from "./modules/auth/auth.module";
 import { AccessTokenGuard, PermissionsGuard } from "./modules/auth/guards";
 import { InstitutionsModule } from "./modules/institutions/institutions.module";
+import { PlatformModule } from "./modules/platform/platform.module";
 
 @Module({
   imports: [
@@ -24,12 +27,29 @@ import { InstitutionsModule } from "./modules/institutions/institutions.module";
       ],
       load: [apiConfig, authConfig, mailConfig],
     }),
-    // Default: 120 requests a minute per IP. Auth routes set stricter limits.
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 120 }]),
+    // "default": 120 requests a minute per signed-in user (or per IP and
+    // account for sign-in attempts); auth routes set stricter limits.
+    // "ip": a ceiling for each network address, shared by everyone behind it.
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => [
+        {
+          name: "default",
+          ttl: 60_000,
+          limit: 120,
+          getTracker: accountTracker(
+            config.getOrThrow<AuthConfiguration>("auth").secret,
+          ),
+        },
+        { name: "ip", ttl: 60_000, limit: 1_200, getTracker: ipTracker },
+      ],
+    }),
     DatabaseModule,
     AuditModule,
+    AccessModule,
     AuthModule,
     InstitutionsModule,
+    PlatformModule,
   ],
   controllers: [HealthController, AuditController],
   providers: [

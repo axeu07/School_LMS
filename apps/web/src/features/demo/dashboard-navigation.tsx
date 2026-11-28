@@ -19,11 +19,13 @@ import { usePathname, useRouter } from "next/navigation";
 import { Brand } from "@/components/common/brand";
 import { SchoolBrand } from "../brand/school-brand";
 import { signOutTo, useWorkspaceSession } from "./session-guard";
+import { SchoolSwitcher } from "./api-session-ui";
+import { useNavigation, useSectionAllowed } from "./school-modules";
 import type { DemoRole, DemoRow } from "@/types/demo";
 import { useDemo } from "./demo-context";
 import { DemoBanner, PersonIcon, SchoolSelector, roleIcons } from "./demo-ui";
 import { EmptyState } from "./dashboard-widgets";
-import { findNavItem, navItems, navigation, roleHref } from "./navigation";
+import { findNavItem, navItems, roleHref } from "./navigation";
 import { formatDateTime } from "./format";
 import { leaveSlug } from "./leave/leave-widgets";
 import {
@@ -64,10 +66,11 @@ export function Sidebar({
   const session = useWorkspaceSession(role, schoolId);
   const router = useRouter();
   const active = useActiveSlug(role);
+  const groups = useNavigation(role);
   // Accordion: only one group is open at a time. By default that is the group
   // holding the current page; a header click overrides it until the user
   // navigates again, at which point the new page's group takes over.
-  const activeGroup = navigation[role].find((group) =>
+  const activeGroup = groups.find((group) =>
     group.items.some((entry) => entry.slug === active),
   )?.label;
   const [choice, setChoice] = useState<{
@@ -119,7 +122,7 @@ export function Sidebar({
         aria-label={profile.label + " navigation"}
         onScroll={() => setTooltip(undefined)}
       >
-        {navigation[role].map((group) => {
+        {groups.map((group) => {
           const id = "nav-" + role + "-" + group.label.replace(/\W+/g, "-");
           const single = group.items.length === 1;
           const open = collapsed || single || openGroup === group.label;
@@ -414,10 +417,13 @@ export function DashboardHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
   const profileMenu = useRef<HTMLDetailsElement>(null);
   const [query, setQuery] = useState("");
   const term = query.trim().toLowerCase();
-  const results = navItems(role).filter((entry) =>
-    (entry.title + " " + entry.description + " " + entry.group)
-      .toLowerCase()
-      .includes(term),
+  const allowed = useSectionAllowed(role);
+  const results = navItems(role).filter(
+    (entry) =>
+      allowed(entry.slug) &&
+      (entry.title + " " + entry.description + " " + entry.group)
+        .toLowerCase()
+        .includes(term),
   );
   const notificationsHref = findNavItem(role, "announcements")
     ? roleHref(role, "announcements")
@@ -500,6 +506,7 @@ export function DashboardHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
             ) : (
               <DemoBanner />
             )}
+            {session?.api && <SchoolSwitcher session={session} />}
             {!session && (
               <Link
                 href={

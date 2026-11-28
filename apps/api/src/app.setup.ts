@@ -2,6 +2,12 @@ import { ValidationPipe } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import cookieParser from "cookie-parser";
+import helmet from "helmet";
+import { HttpAdapterHost } from "@nestjs/core";
+import {
+  ErrorLoggingFilter,
+  requestId,
+} from "./common/security/request-tracking";
 import type { ApiConfiguration } from "./config/api.config";
 
 /** Shared by main.ts and the API tests so both run the same setup. */
@@ -11,6 +17,21 @@ export function configureApp(app: NestExpressApplication): ApiConfiguration {
   // Behind a load balancer, trust it so rate limits see the real client IP.
   if (settings.trustProxy) app.set("trust proxy", settings.trustProxy);
   app.disable("x-powered-by");
+  app.use(requestId);
+  app.useGlobalFilters(
+    new ErrorLoggingFilter(app.get(HttpAdapterHost).httpAdapter),
+  );
+  // Security headers. The API serves JSON only, so the strictest CSP fits.
+  app.use(
+    helmet({
+      contentSecurityPolicy: {
+        directives: { defaultSrc: ["'none'"], frameAncestors: ["'none'"] },
+      },
+      crossOriginResourcePolicy: { policy: "same-site" },
+    }),
+  );
+  // Room for a branding logo (a data URL of up to ~280 KB); nothing larger.
+  app.useBodyParser("json", { limit: "400kb" });
   app.use(cookieParser());
   app.useGlobalPipes(
     new ValidationPipe({

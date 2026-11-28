@@ -9,6 +9,8 @@ export interface AuditEntry {
   userId?: string | null;
   meta?: RequestMeta;
   detail?: Prisma.InputJsonObject;
+  /** Marks an action taken by a Super Admin during a support session. */
+  supportSessionId?: string;
 }
 
 /** Writes security and admin events. Failures are logged, never thrown. */
@@ -27,7 +29,9 @@ export class AuditService {
           userId: entry.userId ?? null,
           ipAddress: entry.meta?.ipAddress ?? null,
           userAgent: entry.meta?.userAgent ?? null,
-          detail: entry.detail,
+          detail: entry.supportSessionId
+            ? { ...entry.detail, supportSessionId: entry.supportSessionId }
+            : entry.detail,
         },
       });
     } catch (error) {

@@ -68,6 +68,26 @@ export class ResetPasswordDto extends ForgotPasswordDto {
   newPassword!: string;
 }
 
+/** A school ID, or "platform" for the Super Admin console. */
+const schoolChoice =
+  /^(platform|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i;
+
+export class SelectSchoolDto {
+  @IsString()
+  @MaxLength(2000)
+  selectionToken!: string;
+
+  @IsString()
+  @Matches(schoolChoice, { message: "Choose a school." })
+  school!: string;
+}
+
+export class SwitchSchoolDto {
+  @IsString()
+  @Matches(schoolChoice, { message: "Choose a school." })
+  school!: string;
+}
+
 export class ChangePasswordDto {
   @IsString()
   @MinLength(1)

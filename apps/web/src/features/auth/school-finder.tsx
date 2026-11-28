@@ -3,10 +3,13 @@
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowRight, Building2, ShieldCheck } from "lucide-react";
+import { ArrowRight, Building2, Mail, ShieldCheck } from "lucide-react";
 import { Brand } from "@/components/common/brand";
 import { findSchool, type SchoolBranding } from "@/services/branding-model";
 import { useBrandingState } from "@/services/branding-store";
+import { apiEnabled, lookupSchool } from "@/services/api-client";
+import { syncBranding } from "@/services/api-session";
+import { errorText } from "./api-entry";
 import type { SchoolId } from "@/types/demo";
 import { SchoolLogo } from "../brand/school-brand";
 
@@ -15,8 +18,25 @@ export function SchoolFinder() {
   const router = useRouter();
   const [value, setValue] = useState("");
   const [error, setError] = useState("");
-  function submit(event: FormEvent) {
+  const [busy, setBusy] = useState(false);
+  async function submit(event: FormEvent) {
     event.preventDefault();
+    if (apiEnabled) {
+      if (!value.trim()) {
+        setError("Enter your school code.");
+        return;
+      }
+      setBusy(true);
+      try {
+        const found = await lookupSchool(value);
+        syncBranding(found);
+        router.push("/login/" + found.slug);
+      } catch (failure) {
+        setError(errorText(failure));
+        setBusy(false);
+      }
+      return;
+    }
     const school = findSchool(branding, value);
     if (!school) {
       setError(
@@ -66,11 +86,21 @@ export function SchoolFinder() {
                 {error}
               </p>
             )}
-            <button type="submit" className="button button-primary">
+            <button
+              type="submit"
+              className="button button-primary"
+              disabled={busy}
+            >
               Continue
               <ArrowRight size={16} aria-hidden="true" />
             </button>
           </form>
+          {apiEnabled && (
+            <Link className="text-link" href="/login/email">
+              <Mail size={15} aria-hidden="true" />
+              Sign in with email instead
+            </Link>
+          )}
           <Link className="text-link" href="/login/platform">
             <ShieldCheck size={15} aria-hidden="true" />
             Platform owner sign-in

@@ -14,6 +14,12 @@ import { setAuditActor } from "@/services/audit-store";
 import { useSchoolBranding } from "@/services/branding-store";
 import { brandStyle } from "../brand/school-brand";
 import { SessionGuard } from "./session-guard";
+import {
+  needsServerWorkspace,
+  SupportBanner,
+  useApiSession,
+  WorkspacePending,
+} from "./api-session-ui";
 
 /** Persistent layout: stays mounted while nested role routes change. */
 export function RoleShell({
@@ -23,6 +29,9 @@ export function RoleShell({
   role: DemoRole;
   children: ReactNode;
 }) {
+  const apiSession = useApiSession(role);
+  if (apiSession && needsServerWorkspace(apiSession))
+    return <WorkspacePending session={apiSession} />;
   return (
     <DemoProvider
       role={role}
@@ -40,6 +49,7 @@ export function RoleShell({
 function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
   const { schoolId, scopeKey, records, data, stage } = useDemo();
   const branding = useSchoolBranding(schoolId);
+  const apiSession = useApiSession(role);
   const personName = data.person.name;
   // Every saved change is attributed to whoever is using this workspace.
   useEffect(() => {
@@ -81,6 +91,7 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
       </aside>
       <div className="dashboard-stage">
         <DashboardHeader onOpenMenu={() => menu.current?.showModal()} />
+        {apiSession?.api?.support && <SupportBanner session={apiSession} />}
         <main
           id="main-content"
           className="dashboard-main"

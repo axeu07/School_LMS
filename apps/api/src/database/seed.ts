@@ -77,7 +77,9 @@ async function main() {
         email: data.email ?? null,
         phone: data.phone ?? null,
         displayName: data.name,
-        platformRole: data.platform ? ("SUPER_ADMIN" as const) : null,
+        // The seeded platform owner is the Platform Owner, who alone may add
+        // or remove Super Admins.
+        platformRole: data.platform ? ("PLATFORM_OWNER" as const) : null,
         isActive: true,
         ...password,
       };
@@ -89,15 +91,23 @@ async function main() {
     await upsertUser({ ...platformOwner, canSignIn: true, platform: true });
 
     for (const source of seedSchools) {
+      // Restores the demo school as the web demo shows it (name, branding,
+      // plan and status), like the rest of this seed.
+      const account = {
+        code: source.code,
+        name: source.name,
+        theme: source.theme,
+        subdomain: source.theme.subdomain,
+        location: source.location,
+        plan: source.plan,
+        status: source.status,
+        featureOverrides: source.featureOverrides ?? {},
+        isActive: true,
+      };
       const school = await db.school.upsert({
         where: { slug: source.slug },
-        create: {
-          slug: source.slug,
-          code: source.code,
-          name: source.name,
-          theme: source.theme,
-        },
-        update: { code: source.code, name: source.name, theme: source.theme },
+        create: { slug: source.slug, ...account },
+        update: account,
       });
 
       const roleIds = new Map<string, string>();

@@ -38,6 +38,19 @@ export type Session = {
   method: SignInMethod;
   signedInAt: string;
   lastActive: string;
+  /** Signed in through the API (see services/api-session.ts). */
+  api?: {
+    userId: string;
+    schoolCode: string;
+    /** May switch to the platform console. */
+    canUsePlatform: boolean;
+    /** May add and remove Super Admins. */
+    isPlatformOwner?: boolean;
+    /** Modules switched on for the school; others are hidden and blocked. */
+    modules?: string[];
+    /** A Super Admin supporting this school. */
+    support?: { reason: string; endsAt: string };
+  };
 };
 type CodeEntry = {
   hash: string;

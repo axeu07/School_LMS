@@ -13,6 +13,8 @@ import {
 import { updateAuthState, useAuthState } from "@/services/auth-store";
 import { logAudit } from "@/services/audit-store";
 import { useNow } from "@/services/learning-store";
+import * as remote from "@/services/api-client";
+import { refreshSessionModules } from "@/services/api-session";
 import type { DemoRole, SchoolId } from "@/types/demo";
 import { formatCountdown } from "./format";
 
@@ -29,13 +31,16 @@ export function signOutTo(
   session: Session,
   reason: "signedOut" | "expired",
 ) {
-  logAudit(
-    session.school,
-    "Access",
-    reason === "expired" ? "Signed out after inactivity" : "Signed out",
-    session.name,
-    { role: session.role, name: session.name },
-  );
+  // API sessions are audited by the server.
+  if (session.api) void remote.logout().catch(() => {});
+  else
+    logAudit(
+      session.school,
+      "Access",
+      reason === "expired" ? "Signed out after inactivity" : "Signed out",
+      session.name,
+      { role: session.role, name: session.name },
+    );
   updateAuthState(signOut);
   router.replace("/login/" + session.school + "?" + reason + "=1");
 }
@@ -56,6 +61,17 @@ export function SessionGuard({
   const now = useNow(1000);
   const dialog = useRef<HTMLDialogElement>(null);
   const account = session?.account;
+  const api = !!session?.api;
+
+  // After a reload the access token is gone; the refresh cookie restores it.
+  // If the server has ended the session (signed out, suspended), sign out.
+  useEffect(() => {
+    if (!api || !session || remote.hasAccessToken()) return;
+    remote
+      .refresh()
+      .then(refreshSessionModules)
+      .catch(() => signOutTo(router, session, "expired"));
+  }, [api, session, router]);
 
   useEffect(() => {
     if (!account) return;
@@ -65,6 +81,12 @@ export function SessionGuard({
       if (time - last < 20_000) return;
       last = time;
       updateAuthState((state) => touchSession(state, new Date(time)));
+      // Activity in the browser keeps the server session from going idle.
+      if (api && remote.tokenAge() > 4 * 60_000)
+        void remote
+          .refresh()
+          .then(refreshSessionModules)
+          .catch(() => {});
     };
     const events = ["pointerdown", "keydown", "scroll", "touchstart"];
     events.forEach((name) =>
@@ -72,7 +94,7 @@ export function SessionGuard({
     );
     return () =>
       events.forEach((name) => window.removeEventListener(name, activity));
-  }, [account]);
+  }, [account, api]);
 
   const remaining =
     session && now
@@ -118,9 +140,10 @@ export function SessionGuard({
         <button
           type="button"
           className="button button-primary"
-          onClick={() =>
-            updateAuthState((state) => touchSession(state, new Date()))
-          }
+          onClick={() => {
+            updateAuthState((state) => touchSession(state, new Date()));
+            if (api) void remote.refresh().catch(() => {});
+          }}
         >
           Stay signed in
         </button>

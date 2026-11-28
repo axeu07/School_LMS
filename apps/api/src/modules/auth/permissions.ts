@@ -108,6 +108,11 @@ export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
   ],
 };
 
+/** Both platform roles open the platform console. */
+export function isPlatformAdmin(role: string | null | undefined) {
+  return role === "SUPER_ADMIN" || role === "PLATFORM_OWNER";
+}
+
 /** When someone holds several roles, the dashboard opens on the first. */
 export function primaryRole(roles: string[]): SchoolRole | undefined {
   return schoolRoles.find((role) => roles.includes(role));

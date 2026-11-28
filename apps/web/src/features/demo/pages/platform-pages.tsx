@@ -6,10 +6,23 @@ import { ArrowUpRight, Search } from "lucide-react";
 import { useDemo } from "../demo-context";
 import { EmptyState, Meter, StatCards, TrendChart } from "../dashboard-widgets";
 import { SectionCard } from "../page-header";
+import { apiEnabled } from "@/services/api-client";
+import { useApiSession } from "../api-session-ui";
+import { ApiSchoolsDirectory } from "./platform-schools-api";
 
 const number = (value: number) => new Intl.NumberFormat("en").format(value);
 
 export function SchoolsDirectory() {
+  const signedIn = useApiSession("super-admin");
+  return apiEnabled && signedIn ? (
+    <ApiSchoolsDirectory />
+  ) : (
+    <DemoSchoolsDirectory />
+  );
+}
+
+/** The browser demo's directory (sample schools, no onboarding). */
+function DemoSchoolsDirectory() {
   const { schools, setSchool } = useDemo();
   const router = useRouter();
   const [query, setQuery] = useState("");

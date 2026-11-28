@@ -23,6 +23,15 @@ export interface SeedSchool {
   slug: string;
   code: string;
   name: string;
+  /** Matches apps/web/src/mocks/schools.ts. */
+  location: string;
+  plan: "STARTER" | "PROFESSIONAL" | "ENTERPRISE";
+  status: "ACTIVE" | "TRIAL";
+  /**
+   * Switches over the plan. Cedar is on Starter but its demo uses every
+   * module, so the Professional modules stay on until plans are enforced.
+   */
+  featureOverrides?: Record<string, boolean>;
   theme: {
     primary: string;
     tagline: string;
@@ -36,6 +45,10 @@ function school(
   slug: string,
   code: string,
   name: string,
+  account: Pick<
+    SeedSchool,
+    "location" | "plan" | "status" | "featureOverrides"
+  >,
   theme: Omit<SeedSchool["theme"], "subdomain">,
   names: {
     admin: string;
@@ -44,12 +57,15 @@ function school(
     parent: string;
     parentPhone: string;
     children: [string, string];
+    /** The Class 10 demo student, who signs in with their own number. */
+    senior: string;
   },
 ): SeedSchool {
   return {
     slug,
     code,
     name,
+    ...account,
     theme: { ...theme, subdomain: slug },
     people: [
       {
@@ -88,6 +104,13 @@ function school(
         canSignIn: false,
       },
       {
+        key: "student-senior",
+        name: names.senior,
+        studentNumber: "ST-3",
+        role: "student",
+        canSignIn: true,
+      },
+      {
         key: "parent",
         name: names.parent,
         email: slug + ".family@example.test",
@@ -113,6 +136,7 @@ export const seedSchools: SeedSchool[] = [
     "westfield",
     "WFA26",
     "Westfield Academy",
+    { location: "Pune", plan: "PROFESSIONAL", status: "ACTIVE" },
     {
       primary: "#4937b8",
       tagline: "Curious minds, kind hearts",
@@ -125,12 +149,14 @@ export const seedSchools: SeedSchool[] = [
       parent: "Jordan Chen",
       parentPhone: "+919820011001",
       children: ["Avery Chen", "Robin Chen"],
+      senior: "Aarav Sharma",
     },
   ),
   school(
     "harborview",
     "HBV26",
     "Harborview International",
+    { location: "Kochi", plan: "PROFESSIONAL", status: "ACTIVE" },
     {
       primary: "#185483",
       tagline: "Learning by the sea",
@@ -143,12 +169,24 @@ export const seedSchools: SeedSchool[] = [
       parent: "Dev Menon",
       parentPhone: "+919847022002",
       children: ["Kiran Menon", "Isha Menon"],
+      senior: "Meera Iyer",
     },
   ),
   school(
     "cedar",
     "CGC26",
     "Cedar Grove College",
+    {
+      location: "Bengaluru",
+      plan: "STARTER",
+      status: "TRIAL",
+      featureOverrides: {
+        "online-tests": true,
+        fees: true,
+        "doubt-board": true,
+        "ai-tools": true,
+      },
+    },
     {
       primary: "#5b398f",
       tagline: "Grow with purpose",
@@ -161,6 +199,7 @@ export const seedSchools: SeedSchool[] = [
       parent: "Priya Mehta",
       parentPhone: "+919845033003",
       children: ["Neel Mehta", "Tara Mehta"],
+      senior: "Rohan Verma",
     },
   ),
 ];

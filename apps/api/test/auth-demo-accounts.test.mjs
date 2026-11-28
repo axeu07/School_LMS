@@ -119,15 +119,19 @@ test("accounts are scoped to their school", async (t) => {
     "The email, student number or password is incorrect.",
   );
 
+  // Email sign-in without a school code opens the user's only school; it
+  // never gives school staff a platform session.
   const notPlatform = await api.call("/auth/login", {
     method: "POST",
     body: { identifier: "westfield.admin@example.test", password },
   });
-  assert.equal(
-    notPlatform.status,
-    401,
-    "school staff can't use the platform sign-in",
-  );
+  assert.equal(notPlatform.status, 200);
+  assert.equal(notPlatform.json.role, "school-admin");
+  assert.equal(notPlatform.json.school.code, "WFA26");
+  const platformOnly = await api.call("/platform/schools", {
+    token: notPlatform.json.accessToken,
+  });
+  assert.equal(platformOnly.status, 403, "school staff can't use the platform");
 });
 
 test("permissions guard the audit log and keep it to one school", async (t) => {

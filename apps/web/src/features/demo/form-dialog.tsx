@@ -15,6 +15,8 @@ export type FormField = {
     | "datetime-local"
     | "time"
     | "url"
+    | "email"
+    | "password"
     | "select"
     | "checkbox"
     | "checklist";
@@ -30,8 +32,11 @@ export type FormConfig = {
   submitLabel?: string;
   fields: FormField[];
   values?: Record<string, string | string[] | boolean>;
-  /** Throw an Error to show its message in the dialog. */
-  onSubmit: (fields: FormData) => void;
+  /**
+   * Throw an Error (or reject) to show its message in the dialog. A returned
+   * promise keeps the dialog open until it settles.
+   */
+  onSubmit: (fields: FormData) => void | Promise<void>;
 };
 
 function grouped(options: FieldOption[]) {
@@ -71,11 +76,15 @@ export function FormDialog({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!config) return;
+    const fail = (failure: unknown) => setError((failure as Error).message);
     try {
-      config.onSubmit(new FormData(event.currentTarget));
-      onClose();
+      const result = config.onSubmit(new FormData(event.currentTarget));
+      if (result instanceof Promise) {
+        setError("");
+        result.then(onClose, fail);
+      } else onClose();
     } catch (failure) {
-      setError((failure as Error).message);
+      fail(failure);
     }
   }
 

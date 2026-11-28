@@ -14,12 +14,19 @@ export const authPolicy = {
   codeMinutes: 10,
   codeAttempts: 5,
   resendSeconds: 30,
+  /** An onboarding invite stays valid for 72 hours. */
+  setupCodeMinutes: 72 * 60,
+  /** Time to pick a school after an email sign-in. */
+  selectionMinutes: 5,
+  /** Longest Super Admin support session. */
+  supportMaxMinutes: 60,
 } as const;
 
 export const refreshCookieName = "acadmaxis_rt";
 export const refreshCookiePath = "/api/auth";
 export const tokenIssuer = "acadmaxis-api";
 export const tokenAudience = "acadmaxis-web";
+export const selectionAudience = "acadmaxis-select";
 
 export const messages = {
   signInFailed: "The email, student number or password is incorrect.",
@@ -33,6 +40,9 @@ export const messages = {
   sessionEnded: "Your session has ended. Please sign in again.",
   sessionIdle: "You were signed out after a period of inactivity.",
   wrongPassword: "Your current password is incorrect.",
+  selectionExpired: "That took too long. Please sign in again.",
+  noSuchSchool: "You don't have access to that school.",
+  endSupportFirst: "End the support session first.",
 } as const;
 
 export function lockedMessage(minutes: number) {
