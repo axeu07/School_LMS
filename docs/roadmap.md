@@ -141,7 +141,7 @@ Future provisions, not built:
 - ⏳ **Parent child switcher:** it still lists children from the browser demo records. It moves to `GET /me/children` with People in Phase 3.
 - ⏳ **Error tracking:** Sentry moves to Phase 6, monitoring.
 
-## Phase 3: Academic backend 🔄
+## Phase 3: Academic backend ✅ (pending the merge into `main`)
 
 Each module:
 
@@ -326,11 +326,45 @@ Decisions (approved 4 Dec 2026):
 - ✅ **Class teachers** read unpublished marks of every subject in the class they coordinate. Entering marks still needs the subject's allocation; publishing stays with the School Admin.
 - ✅ **`courses.manage`** (migration `20261204120000_courses_manage`) now guards course content. The built-in Teacher and School Admin roles hold it; custom roles get it only when a school grants it.
 
-### 3e: Messaging, calendar ⏳
+### 3e: Calendar, PTM, messaging and notifications ✅ (5 Dec 2026)
 
-### 3f: Courses, doubt board, progress ⏳
+Additive migration `20261205090000_communication_doubts`: `CalendarEvent`, `PtmSlot`, `PtmBooking` (a partial unique index allows one active booking per slot), `Conversation`, `Message` and `InAppNotification`, keyed by school and the web app's IDs, with checks and audit triggers. The audit trail records that message text, conversation subject lines and a teacher's private meeting notes changed, never the text.
+
+- ✅ **Same rules as the LMS:** `calendar-model.ts`, `messaging-model.ts`, `notification-model.ts` and `communication-model.ts` run unchanged on the server. `sync-lms-models.js` now copies every model (and the demo records their seeds read, kept in memory only) from one list, and the parity test checks all of them. One web fix: `adminId()` falls back to `<school>-admin` for client schools instead of failing.
+- ✅ **Endpoints** `GET /school/communication` and `POST /school/communication/changes`: event saves, publishing, approvals, declines, cancellations and deletions; slot blocking; booking, rescheduling, cancelling and meeting notes; starting conversations, sending, reading and resolving; reading notifications. Each runs as its LMS command for the active profile; times follow the school's time zone.
+- ✅ **Who sees what:** events by the LMS visibility rules (a parent: for any linked child); others' PTM bookings only as taken slots; meeting notes only for that meeting's teacher; conversations only for their parent and teacher. As the LMS states, the School Admin gets conversation figures, never subject lines or message text. Students get no conversations.
+- ✅ **Notifications** are created only by the server's rules (never posted by the browser) and live in `InAppNotification`. The School Admin's notifications share one inbox. Exam and PTM reminders are generated when the records load, through `CommunicationService.syncReminders`, which a Phase 5 scheduler can call directly. No email, SMS or push is sent: Phase 5 adds delivery by reading this table.
+- ✅ **Modules:** Calendar (events, PTM, their notifications) and Messages (conversations, message notifications), checked per record; `calendar.manage` for the School Admin's events, `messages.send` for messaging.
+- ✅ **Privacy:** exports list the student's PTM meetings and conversations (topic, teacher, dates, status, message count; no message text). A deletion keeps them as anonymised records but replaces subject lines and message text, clears meeting notes and blanks related notification text.
+- ✅ **Web:** Calendar and Messages work for client schools without browser storage; their "saved in this browser only" notices now show only in demo schools.
+
+### 3f: Doubt board; courses and progress ✅ (5 Dec 2026)
+
+- ✅ **Doubt board** (`GET /school/doubts`, `POST /school/doubts/changes`, Doubt board module, `doubts.post` / `doubts.answer`): `doubt-model.ts` runs unchanged. Doubts stay anonymous on the server too: nobody receives another student's authorship or votes (votes reach others as anonymous placeholders), the audit trail has no row trigger on doubts, and posts and votes are audited without the student. A deletion keeps anonymous doubts.
+- ✅ **Courses and progress** were completed in 3d+ (course content, Progress and Performance pages); nothing further was needed.
+
+### Phase 3 consolidated verification (5 Dec 2026)
+
+- ✅ API: 82/82 tests (unit, security, academics and roles, profiles, activation and privacy, attendance and leave, assignments, learning and results, communication and doubts), lint and typecheck clean.
+- ✅ Web: 81/81 tests, lint and typecheck clean.
+- ✅ Edge, every Phase 3 browser suite against the final code: 3a 15/15, one person and several roles 12/12, 3b 13/13, 3c 7/7, 3d 8/8, 3d+ 9/9, 3e/3f 8/8 (72 checks). The profile suite was updated for the approved 3b rule that the "Teacher + Parent/Guardian" tag appears once a child is linked.
+- Still showing "being connected" for client schools: Fees (Phase 4), the School Admin's audit-log page, and the insights previews (marketing, leads, recruitment) and AI tools, which are demo previews.
 
 ## Phase 4: Financial backend ⏳
+
+### Integration checklist (from Phase 3)
+
+`phase-4-finance` branched at `cf952ca` (3c). Phase 3 has since added 3d, 3d+ and 3e/3f on `phase-3-academic`. Before Phase 4 merges:
+
+1. **Bring Phase 3 in first:** merge `phase-3-academic` into `phase-4-finance` (or rebase), then run `prisma migrate deploy` on `school_lms_finance_db`. Migration order is safe: Phase 3 ends at `20261205090000`, finance starts at `20261210090000`.
+2. **Expected conflicts** (both sides add lines; keep both): `schema.prisma` (School and SchoolMembership back-relations), `tenant-scope.ts` (`schoolScopedModels`), `app.module.ts`, `remove-verification-data.js`, `school-modules.ts` (`serverReadySections`), `privacy-model.ts` (`buildExport` now also takes `communication`), `roadmap.md` and `setup.md`.
+3. **Audit function:** `acadmaxis_audit_row()` was last redefined in `20261205090000` with a per-table list of private keys. Never redefine it from an older copy; to mask fee fields, add a table to its `CASE` in a new migration.
+4. **LMS model parity:** fold `scripts/sync-fee-model.js` into the `files` list of `scripts/sync-lms-models.js`, so one script and one parity test cover every copied model.
+5. **Retention vs. cleanup:** the fee retention triggers block updates and deletes. Check that `remove-verification-data.js` and each test's `after()` still clean up verification schools that have fee rows.
+6. **Privacy:** add fee records to `AcademicsService.eraseStudent` (keep financial records anonymised per retention), and confirm exports read fees from the server-backed store.
+7. **Notifications:** fee reminders and receipts should use `InAppNotification` (extend its `kind` check in an additive migration) and the shared School Admin inbox (`<school>-admin`). External delivery stays in Phase 5.
+8. **Conventions:** in client schools the actor's `person` is the membership ID; dates and times follow `School.timeZone` (`schoolClock`, `instantOf`); browser stores show server records for client schools and never write them to the browser (`getClientSchool()`).
+9. **Verify after the merge:** the full API and web suites, then the Phase 3 and Phase 4 browser suites on one database.
 
 Built separately in the worktree `../School_LMS-phase-4-finance` (branch `phase-4-finance`, from the 3c checkpoint `cf952ca`), with its own database `school_lms_finance_db`, the API on port 3011 and the web app on port 3010. It merges back after review.
 
