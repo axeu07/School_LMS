@@ -1,8 +1,8 @@
-// Copies the LMS attendance, leave and assignment models from the web app into the API,
+// Copies the LMS attendance, leave, assignment, learning and results models from the web app into the API,
 // unchanged except for their imports, so both run exactly the same rules.
-// Run after changing apps/web/src/services/{attendance,leave,assignment}-model.ts:
+// Run after changing apps/web/src/services/{attendance,leave,assignment,learning,results}-model.ts:
 //   node apps/api/scripts/sync-lms-models.js
-// test/lms-parity.test.mjs fails when the copies drift.
+// test/attendance-leave.test.mjs fails when the copies drift.
 const fs = require("fs");
 const path = require("path");
 
@@ -40,6 +40,10 @@ function header(file) {
 }
 
 const imports = {
+  "learning-model.ts":
+    'import { academicRecords } from "./mocks";\nimport {\n  currentEnrollment,\n  linkedStudents,\n  requireRule,\n  validDate,\n  type AcademicSchool,\n  type SchoolId,\n} from "./academic";\nimport { activeAllocations, type AssignmentActor } from "./assignment-model";\n',
+  "results-model.ts":
+    'import {\n  currentEnrollment,\n  requireRule,\n  validDate,\n  type AcademicSchool,\n} from "./academic";\nimport { activeAllocations, type AssignmentActor } from "./assignment-model";\nimport { attendanceRoster } from "./attendance-model";\nimport {\n  attemptComplete,\n  subjectsFor,\n  topicPath,\n  type Exam,\n  type LearningSchool,\n  type LearningState,\n  type Question,\n} from "./learning-model";\n',
   "assignment-model.ts":
     'import {\n  currentEnrollment,\n  linkedStudents,\n  requireRule,\n  validDate,\n  type AcademicSchool,\n  type AcademicState,\n  type Actor,\n  type Assignment,\n  type Submission,\n} from "./academic";\n',
   "leave-model.ts":

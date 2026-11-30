@@ -145,8 +145,14 @@ after(async () => {
   await api?.app.close();
 });
 
-test("the API runs the web app's attendance, leave and assignment models unchanged", () => {
-  for (const file of ["attendance-model.ts", "leave-model.ts", "assignment-model.ts"]) {
+test("the API runs the web app's attendance, leave, assignment, learning and results models unchanged", () => {
+  for (const file of [
+    "attendance-model.ts",
+    "leave-model.ts",
+    "assignment-model.ts",
+    "learning-model.ts",
+    "results-model.ts",
+  ]) {
     const web = sync.body(readFileSync(join(sync.web, file), "utf8"));
     const copy = sync.body(readFileSync(join(sync.out, file), "utf8"));
     assert.equal(copy, web, file + " drifted: run node apps/api/scripts/sync-lms-models.js");

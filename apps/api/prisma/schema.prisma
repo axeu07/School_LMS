@@ -84,6 +84,14 @@ model School {
   leaveRequests    LeaveRequest[]
   leaveNotices     LeaveNotification[]
   assignments      Assignment[]
+  chapters         Chapter[]
+  topics           Topic[]
+  materials        Material[]
+  questions        Question[]
+  onlineTests      OnlineTest[]
+  testAttempts     TestAttempt[]
+  exams            Exam[]
+  examMarks        ExamMark[]
   submissions      Submission[]
   createdAt        DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime            @updatedAt @db.Timestamptz(3)
@@ -149,6 +157,9 @@ model SchoolMembership {
   assignmentsSet      Assignment[]                @relation("AssignmentAuthor")
   submissions         Submission[]                @relation("SubmissionStudent")
   submissionsReviewed Submission[]                @relation("SubmissionReviewer")
+  testAttempts        TestAttempt[]               @relation("AttemptStudent")
+  examMarks           ExamMark[]                  @relation("MarkStudent")
+  marksEntered        ExamMark[]                  @relation("MarkEnterer")
   leaveNotices        LeaveNotification[]         @relation("LeaveRecipient")
   createdAt           DateTime                    @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime                    @updatedAt @db.Timestamptz(3)
@@ -237,6 +248,7 @@ model AcademicYear {
   status    String    @default("Draft") @db.VarChar(16)
   school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   sections  Section[]
+  exams     Exam[]
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
 
@@ -360,6 +372,167 @@ model Submission {
   @@index([schoolId, studentMembershipId])
 }
 
+/// Course content (learning-model.ts): a subject's chapters, their topics
+/// and the topics' study materials. Questions belong to a topic.
+model Chapter {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId  String   @db.Uuid
+  subjectId String   @db.Uuid
+  title     String   @db.VarChar(200)
+  order     Int
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  subject   Subject  @relation(fields: [schoolId, subjectId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  topics    Topic[]
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, subjectId])
+}
+
+model Topic {
+  id        String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId  String     @db.Uuid
+  chapterId String     @db.Uuid
+  title     String     @db.VarChar(200)
+  school    School     @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  chapter   Chapter    @relation(fields: [schoolId, chapterId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  materials Material[]
+  questions Question[]
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, chapterId])
+}
+
+model Material {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId  String   @db.Uuid
+  topicId   String   @db.Uuid
+  /// Notes, PDF or Video link.
+  kind      String   @db.VarChar(16)
+  title     String   @db.VarChar(200)
+  body      String   @db.VarChar(20000)
+  url       String   @db.VarChar(2000)
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  topic     Topic    @relation(fields: [schoolId, topicId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@index([schoolId, topicId])
+}
+
+/// A multiple-choice question in a subject's bank. `answer` (the key) is
+/// never sent to a student or parent while a test using it is not closed.
+model Question {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId   String   @db.Uuid
+  subjectId  String   @db.Uuid
+  topicId    String   @db.Uuid
+  text       String   @db.VarChar(2000)
+  /// The options, in order (two to six strings).
+  options    Json
+  answer     Int
+  /// Easy, Medium or Hard.
+  difficulty String   @db.VarChar(8)
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  subject    Subject  @relation(fields: [schoolId, subjectId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  topic      Topic    @relation(fields: [schoolId, topicId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt  DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, subjectId])
+  @@index([schoolId, topicId])
+}
+
+/// An online test for one teaching allocation. Opening and closing times
+/// are the school's local "YYYY-MM-DDTHH:mm" (School.timeZone), as in the LMS.
+model OnlineTest {
+  id                  String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId            String            @db.Uuid
+  teacherAssignmentId String            @db.Uuid
+  title               String            @db.VarChar(200)
+  /// Question IDs in order.
+  questionIds         Json
+  duration            Int
+  opens               String            @db.VarChar(16)
+  closes              String            @db.VarChar(16)
+  published           Boolean           @default(false)
+  school              School            @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  allocation          TeacherAssignment @relation(fields: [schoolId, teacherAssignmentId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  attempts            TestAttempt[]
+  createdAt           DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, teacherAssignmentId])
+}
+
+/// A student's one attempt at a test. Start, answer and submission times
+/// come from the server's clock.
+model TestAttempt {
+  id                  String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId            String           @db.Uuid
+  testId              String           @db.Uuid
+  studentMembershipId String           @db.Uuid
+  /// { questionId: chosen option index }
+  answers             Json
+  startedAt           DateTime         @db.Timestamptz(3)
+  submittedAt         DateTime?        @db.Timestamptz(3)
+  school              School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  test                OnlineTest       @relation(fields: [schoolId, testId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  student             SchoolMembership @relation("AttemptStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt           DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, testId, studentMembershipId])
+  @@index([schoolId, studentMembershipId])
+}
+
+/// An examination in an academic year (results-model.ts). Students and
+/// parents see its marks only once it is published.
+model Exam {
+  id             String       @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId       String       @db.Uuid
+  academicYearId String       @db.Uuid
+  name           String       @db.VarChar(120)
+  date           DateTime     @db.Date
+  maximum        Int
+  published      Boolean      @default(false)
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  academicYear   AcademicYear @relation(fields: [schoolId, academicYearId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  marks          ExamMark[]
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, academicYearId])
+}
+
+/// One student's mark in one subject of an exam; null when absent ("AB").
+model ExamMark {
+  id                    String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId              String           @db.Uuid
+  examId                String           @db.Uuid
+  studentMembershipId   String           @db.Uuid
+  subjectId             String           @db.Uuid
+  marks                 Float?
+  /// The teacher who saved the mark sheet last.
+  enteredByMembershipId String           @db.Uuid
+  school                School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  exam                  Exam             @relation(fields: [schoolId, examId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  subject               Subject          @relation(fields: [schoolId, subjectId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  student               SchoolMembership @relation("MarkStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  enteredBy             SchoolMembership @relation("MarkEnterer", fields: [schoolId, enteredByMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt             DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, examId, studentMembershipId, subjectId])
+  @@index([schoolId, studentMembershipId])
+}
+
 /// A student's or teacher's leave request (leave-model.ts): drafts, the
 /// class teacher and School Admin review chain, cancellation and cover.
 model LeaveRequest {
@@ -451,6 +624,9 @@ model Subject {
   name               String              @db.VarChar(120)
   school             School              @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   teacherAssignments TeacherAssignment[]
+  chapters           Chapter[]
+  questions          Question[]
+  examMarks          ExamMark[]
   createdAt          DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime            @updatedAt @db.Timestamptz(3)
 
@@ -487,6 +663,7 @@ model TeacherAssignment {
   teacher             SchoolMembership   @relation(fields: [schoolId, teacherMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
   sessions            TimetableSession[]
   assignments         Assignment[]
+  onlineTests         OnlineTest[]
   createdAt           DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime           @updatedAt @db.Timestamptz(3)
 

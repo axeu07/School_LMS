@@ -19,6 +19,7 @@ import {
   updateLearningState,
   useLearningState,
   useNow,
+  withKnownAnswers,
 } from "@/services/learning-store";
 import {
   examsFor,
@@ -659,7 +660,9 @@ export function LearnerTestResults() {
 /** A student's (or a parent's child's) weak topics beside the class average. */
 export function LearnerTopics() {
   const { role, records, actor } = useDemo();
-  const learning = useLearningState().schools[actor.school];
+  const learning = withKnownAnswers(
+    useLearningState().schools[actor.school],
+  );
   const now = useNow(60_000);
   const student = learnerFor(records, actor);
   if (!student) return null;

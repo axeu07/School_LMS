@@ -49,6 +49,7 @@ import {
   updateLearningState,
   useLearningState,
   useNow,
+  withKnownAnswers,
 } from "@/services/learning-store";
 import { examsFor, practiceSet, saveMarks } from "@/services/results-model";
 import { useDemo } from "../demo-context";
@@ -1307,7 +1308,9 @@ function TestRunner({
 
 export function DailyQuiz() {
   const { records, actor } = useDemo();
-  const learning = useLearningState().schools[actor.school];
+  const learning = withKnownAnswers(
+    useLearningState().schools[actor.school],
+  );
   const now = useNow(60_000);
   const [round, setRound] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});

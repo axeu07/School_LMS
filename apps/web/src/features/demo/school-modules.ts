@@ -155,6 +155,13 @@ export function useNavigation(role: DemoRole): NavGroup[] {
  * a client school's records never sit in a browser.
  */
 export const serverReadySections = new Set([
+  "courses",
+  "assessments",
+  "quizzes",
+  "daily-quiz",
+  "results",
+  "progress",
+  "performance",
   "assignments",
   "homework",
   "attendance",

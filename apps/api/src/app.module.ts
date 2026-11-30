@@ -19,6 +19,7 @@ import { PlatformModule } from "./modules/platform/platform.module";
 import { AcademicsModule } from "./modules/academics/academics.module";
 import { AssignmentsModule } from "./modules/assignments/assignments.module";
 import { AttendanceModule } from "./modules/attendance/attendance.module";
+import { LearningModule } from "./modules/learning/learning.module";
 
 @Module({
   imports: [
@@ -56,6 +57,7 @@ import { AttendanceModule } from "./modules/attendance/attendance.module";
     AcademicsModule,
     AttendanceModule,
     AssignmentsModule,
+    LearningModule,
   ],
   controllers: [HealthController, AuditController],
   providers: [

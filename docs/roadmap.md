@@ -308,7 +308,23 @@ Additive migration `20261203090000_assignments`. `Assignment` belongs to a teach
 
 - ✅ **Test fix:** an activation test failed now and then because the test helper took the first six digits in an email as the code, and the test school's random suffix is all digits about 6% of the time. `codeIn` now reads the code from the API's own phrasing; the assertions are unchanged.
 
-### 3d+: Online tests, exams and results ⏳
+### 3d+: Courses, online tests, quizzes, exams and results ✅ (4 Dec 2026)
+
+Additive migration `20261204090000_learning_results`: `Chapter`, `Topic`, `Material`, `Question`, `OnlineTest`, `TestAttempt` (one per test and student), `Exam` and `ExamMark` (one per exam, student and subject; null = absent). All school-scoped, with database checks and audit triggers. Course content came along because every question belongs to a course topic.
+
+- ✅ **Same rules as the LMS:** `learning-model.ts` and `results-model.ts` run unchanged on the server (sync script and parity test; their demo seed is empty on the server, so client schools never get demo records).
+- ✅ **Endpoints** `GET /school/learning` and `POST /school/learning/changes`: each changed record is turned back into its LMS command (save or remove content and questions, save or close a test, start, answer and submit an attempt, save or publish an exam, save a mark sheet). Each part follows its module: Courses (content), Online tests (questions, tests, attempts), Results (exams, marks); course content needs `courses.manage`, questions and tests `assessments.manage`, attempts `assessments.attempt`, exams and marks `results.publish` (exams stay School Admin only, as in the LMS).
+- ✅ **Server-side timing and scoring:** start, answer and submission times come from the server's clock; answers after the time limit or the closing time are refused; one attempt per student; no changes after submitting. Test times are the school's local time (School.timeZone) whatever the server's time zone. Scores come from the answers saved on the server and the answer key.
+- ✅ **Who sees what:** the School Admin sees all. A teacher sees content and tests in their classes with answer keys, their own draft tests and their students' attempts; unpublished marks only for their own class and subject. Students and parents see published tests for the learner's class and their own attempts; a question's answer key only once every test using it has closed; exam marks only once published. A teacher who is also a parent can't enter marks or take tests in Parent mode.
+- ✅ **Privacy:** exports include attempts and exam marks from the server records (a parent's export shows published marks only). A deletion keeps attempts and marks as anonymised academic records; they hold no free text.
+- ✅ **Web:** Courses, Assessments and Quizzes, Daily quiz, Results, Progress and Performance pages work for client schools and store nothing in the browser. The daily quiz and weak-topic report use only questions whose answer key the learner holds. Demo schools are unchanged.
+- ✅ **Verified:** 6 new API tests (content and question bank, answer-key hiding, server-timed attempts and no duplicates, exams, marks and publication, isolation and module switches, retention); the API suite, web 81/81, and 9 checks in Edge.
+
+Decisions (approved 4 Dec 2026):
+
+- ✅ **Answer-key protection:** no answer to a question in a draft, upcoming or open test ever reaches students or parents; such questions stay out of the daily quiz until every test using them closes.
+- ✅ **Class teachers** read unpublished marks of every subject in the class they coordinate. Entering marks still needs the subject's allocation; publishing stays with the School Admin.
+- ✅ **`courses.manage`** (migration `20261204120000_courses_manage`) now guards course content. The built-in Teacher and School Admin roles hold it; custom roles get it only when a school grants it.
 
 ### 3e: Messaging, calendar ⏳
 

@@ -38,6 +38,14 @@ export const schoolScopedModels = new Set([
   "LeaveNotification",
   "Assignment",
   "Submission",
+  "Chapter",
+  "Topic",
+  "Material",
+  "Question",
+  "OnlineTest",
+  "TestAttempt",
+  "Exam",
+  "ExamMark",
 ]);
 
 const filtered = new Set([
