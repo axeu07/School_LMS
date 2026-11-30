@@ -17,7 +17,12 @@ import type { ApiConfiguration } from "../../config/api.config";
 import type { AuthConfiguration } from "../../config/auth.config";
 import { brandingOf, brandingSelect } from "../institutions/branding.rules";
 import { plans } from "../platform/features";
-import { isPlatformAdmin, schoolRoles, type AppRole } from "./permissions";
+import {
+  isPlatformAdmin,
+  primaryRole,
+  schoolRoles,
+  type AppRole,
+} from "./permissions";
 import { AuditService } from "../../common/audit.service";
 import { PrismaService } from "../../database/prisma.service";
 import { DeliveryService } from "../notifications/delivery.service";
@@ -64,21 +69,52 @@ export interface SignedIn {
   profile: Profile;
 }
 
-/** An email sign-in that opens several schools: the user picks one. */
+/**
+ * A sign-in that opens several profiles (schools, or roles within a school):
+ * the user picks one with the selection token.
+ */
 export interface ChooseSchool {
   chooseSchool: true;
   selectionToken: string;
-  options: SignInOption[];
+  options: SignInChoice[];
 }
 
-/** A school (or the platform console, when `school` is null) to enter. */
-export interface SignInOption {
-  school: ReturnType<typeof brandingOf> & { id: string };
+/**
+ * A profile to enter: one role someone holds in one school, or the platform
+ * console (`school` and `profile` null).
+ */
+export interface SignInChoice {
+  school: (ReturnType<typeof brandingOf> & { id: string }) | null;
+  /** The role assignment (profile) ID; null for the platform console. */
+  profile: string | null;
+  /** The workspace it opens. */
+  role: AppRole;
+  /** e.g. "Teacher", or a custom role's name. */
+  roleName: string;
+  /** `[role]`, for clients that read a list. */
   roles: AppRole[];
 }
-export type SignInChoice = Omit<SignInOption, "school"> & {
-  school: SignInOption["school"] | null;
-};
+
+/** Which profiles a sign-in or switch may offer. */
+interface ProfileFilter {
+  /** Only this school's profiles (a sign-in at the school's own page). */
+  schoolId?: string | null;
+  /**
+   * A parent's phone code proves less than a password, so such a session
+   * may only open parent profiles.
+   */
+  method?: SignInMethod;
+}
+
+/** The person (or their sign-in) picked a role: open it directly. */
+interface RoleRequest {
+  role?: AppRole;
+  /** Only that role (a student number signs in as the student). */
+  only?: boolean;
+}
+
+const workspaceOrder = (role: AppRole) =>
+  role === "super-admin" ? -1 : schoolRoles.indexOf(role);
 
 export interface Profile {
   user: {
@@ -88,8 +124,24 @@ export interface Profile {
     phone: string | null;
     studentNumber: string | null;
   };
-  school: { id: string; code: string; slug: string; name: string } | null;
+  school: {
+    id: string;
+    code: string;
+    slug: string;
+    name: string;
+    /** Demo schools keep their records in the browser demo. */
+    isDemo: boolean;
+  } | null;
+  /** The person in this school (their record ID in people lists). */
+  membershipId: string | null;
+  /**
+   * The profile (role assignment) this session acts as; null for platform
+   * and support sessions.
+   */
+  profileId: string | null;
   role: string;
+  /** The role's name, e.g. "Teacher" or a custom role's name. */
+  roleName: string;
   roles: string[];
   permissions: string[];
   plan: { code: SchoolPlan; name: string } | null;
@@ -142,8 +194,9 @@ export class AuthService {
 
   /**
    * With a school code: signs in to that school. Without one: an email
-   * sign-in that opens the user's only school (or the platform console), or
-   * asks them to choose when they have several.
+   * sign-in. Someone with one profile goes straight to it; someone with
+   * several (schools, or roles such as Teacher and Parent) chooses one,
+   * unless the sign-in already chose a role (`role`, or a student number).
    */
   async login(
     dto: LoginDto,
@@ -199,44 +252,72 @@ export class AuthService {
       throw new UnauthorizedException(messages.signInFailed);
     }
 
-    if (school)
-      return this.startSession(account.id, school.id, "PASSWORD", meta, now);
-    return this.afterEmailSignIn(account.id, "PASSWORD", meta, now);
+    // A student number can only open that student's own profile.
+    const studentNumber = !!school && !dto.identifier.includes("@");
+    return this.enter(
+      account.id,
+      "PASSWORD",
+      meta,
+      now,
+      { schoolId: school?.id ?? null },
+      studentNumber
+        ? { role: "student", only: true }
+        : { role: dto.role as AppRole | undefined },
+    );
   }
 
-  /** Step two of an email sign-in: enter the chosen school. */
+  /** Step two of a sign-in with several profiles: enter the chosen one. */
   async select(
     selectionToken: string,
-    choice: string,
+    choice: { school?: string; profile?: string },
     meta: RequestMeta,
   ): Promise<SignedIn> {
-    const { userId, method } =
+    const { userId, method, schoolId } =
       await this.sessions.readSelectionToken(selectionToken);
-    const option = this.pick(await this.signInOptions(userId), choice);
+    const option = this.pick(
+      await this.profileOptions(userId, { schoolId, method }),
+      choice,
+    );
     return this.startSession(
       userId,
       option.school?.id ?? null,
+      option.profile,
       method,
       meta,
       new Date(),
     );
   }
 
-  /** Schools (and the platform console) this user can enter. */
-  async signInOptions(userId: string): Promise<SignInChoice[]> {
+  /**
+   * Every profile this user can open: one per active role in each active
+   * school (a custom role opens its base role's workspace), plus the
+   * platform console for Super Admins.
+   */
+  async profileOptions(
+    userId: string,
+    filter: ProfileFilter = {},
+  ): Promise<SignInChoice[]> {
     const user = await this.prisma.db.user.findUnique({
       where: { id: userId },
       select: {
         isActive: true,
         platformRole: true,
         schoolMemberships: {
-          where: { isActive: true, school: { isActive: true } },
+          where: {
+            isActive: true,
+            school: { isActive: true },
+            ...(filter.schoolId ? { schoolId: filter.schoolId } : {}),
+          },
           orderBy: { school: { name: "asc" } },
           select: {
             school: { select: brandingSelect },
             roles: {
-              where: { role: { isActive: true } },
-              select: { role: { select: { code: true } } },
+              where: { isActive: true, role: { isActive: true } },
+              orderBy: { createdAt: "asc" },
+              select: {
+                id: true,
+                role: { select: { code: true, name: true, baseRole: true } },
+              },
             },
           },
         },
@@ -244,52 +325,110 @@ export class AuthService {
     });
     if (!user?.isActive) return [];
     const options: SignInChoice[] = [];
-    if (isPlatformAdmin(user.platformRole))
-      options.push({ school: null, roles: ["super-admin"] });
+    if (isPlatformAdmin(user.platformRole) && !filter.schoolId)
+      options.push({
+        school: null,
+        profile: null,
+        role: "super-admin",
+        roleName:
+          user.platformRole === "PLATFORM_OWNER"
+            ? "Platform Owner"
+            : "Super Admin",
+        roles: ["super-admin"],
+      });
     for (const membership of user.schoolMemberships) {
-      const roles = schoolRoles.filter((code) =>
-        membership.roles.some(({ role }) => role.code === code),
+      const school = {
+        id: membership.school.id,
+        ...brandingOf(membership.school),
+      };
+      const profiles: SignInChoice[] = [];
+      for (const { id, role } of membership.roles) {
+        const base = primaryRole([role.baseRole ?? role.code]);
+        if (base)
+          profiles.push({
+            school,
+            profile: id,
+            role: base,
+            roleName: role.name,
+            roles: [base],
+          });
+      }
+      profiles.sort(
+        (a, b) =>
+          workspaceOrder(a.role) - workspaceOrder(b.role) ||
+          a.roleName.localeCompare(b.roleName),
       );
-      if (roles.length)
-        options.push({
-          school: {
-            id: membership.school.id,
-            ...brandingOf(membership.school),
-          },
-          roles,
-        });
+      options.push(...profiles);
     }
-    return options;
+    return filter.method === "OTP"
+      ? options.filter((option) => option.role === "parent")
+      : options;
   }
 
-  /** Moves a signed-in user to another of their schools (or the platform). */
-  async switchSchool(
-    auth: AuthContext,
-    choice: string,
-    meta: RequestMeta,
-  ): Promise<SignedIn> {
-    if (auth.support) throw new BadRequestException(messages.endSupportFirst);
-    const option = this.pick(await this.signInOptions(auth.userId), choice);
-    const current = await this.prisma.db.authSession.findUniqueOrThrow({
+  /** Profiles this session may switch to (none during a support session). */
+  async switchOptions(auth: AuthContext) {
+    if (auth.support) return [];
+    const session = await this.prisma.db.authSession.findUnique({
       where: { id: auth.sessionId },
       select: { method: true },
     });
+    return this.profileOptions(auth.userId, { method: session?.method });
+  }
+
+  /**
+   * Moves a signed-in user to another profile: another role in this school
+   * or another school (or the platform), without signing in again. The
+   * session keeps its absolute end; tokens for the old profile stop working.
+   */
+  async switchProfile(
+    auth: AuthContext,
+    choice: { school?: string; profile?: string },
+    meta: RequestMeta,
+  ): Promise<SignedIn> {
+    if (auth.support) throw new BadRequestException(messages.endSupportFirst);
+    const option = this.pick(await this.switchOptions(auth), choice);
     const now = new Date();
-    await this.sessions.revoke(auth.sessionId, now);
-    await this.audit.record({
-      action: "auth.switched_school",
-      schoolId: auth.schoolId,
-      userId: auth.userId,
-      meta,
-      detail: { to: option.school?.code ?? "platform" },
-    });
-    return this.startSession(
-      auth.userId,
+    const moved = await this.sessions.move(
+      auth.sessionId,
       option.school?.id ?? null,
-      current.method,
-      meta,
+      option.profile,
       now,
     );
+    const context = await this.sessions.context(
+      auth.userId,
+      moved.schoolId,
+      moved.sessionId,
+      null,
+      now,
+      moved.profileId,
+    );
+    const from = { role: auth.role, profile: auth.profileId };
+    const to = {
+      school: option.school?.code ?? "platform",
+      role: option.role,
+      profile: option.profile,
+    };
+    if (auth.schoolId !== context.schoolId)
+      await this.audit.record({
+        action: "auth.switched_school",
+        schoolId: auth.schoolId,
+        userId: auth.userId,
+        meta,
+        detail: { to: to.school },
+      });
+    await this.audit.record({
+      action: "auth.switched_profile",
+      schoolId: context.schoolId,
+      userId: auth.userId,
+      meta,
+      detail: { from, to },
+    });
+    return {
+      accessToken: await this.sessions.accessToken(context),
+      refreshToken: moved.refreshToken,
+      refreshExpiresAt: moved.expiresAt,
+      profile: await this.profile(context),
+    };
   }
 
   // ---------- Super Admin support sessions ----------
@@ -352,6 +491,9 @@ export class AuthService {
       auth.userId,
       auth.support ? null : auth.schoolId,
       auth.sessionId,
+      null,
+      new Date(),
+      auth.support ? null : auth.profileId,
     );
     return this.withAccessToken(context);
   }
@@ -539,9 +681,11 @@ export class AuthService {
     const parent = await this.findParentByPhone(dto.schoolCode, dto.phone);
     if (!parent) throw new BadRequestException(messages.codeInvalid);
     await this.consumeCode(parent.userId, "SIGN_IN_OTP", dto.code, meta);
+    // A phone code signs in as the parent: open that profile directly.
     return this.startSession(
       parent.userId,
       parent.schoolId,
+      parent.profileId,
       "OTP",
       meta,
       new Date(),
@@ -656,6 +800,8 @@ export class AuthService {
       opened.schoolId,
       opened.sessionId,
       opened.support,
+      new Date(),
+      opened.profileId,
     );
     return {
       accessToken: await this.sessions.accessToken(context),
@@ -698,6 +844,7 @@ export class AuthService {
               slug: true,
               name: true,
               plan: true,
+              isDemo: true,
             },
           })
         : null,
@@ -722,9 +869,13 @@ export class AuthService {
             code: school.code,
             slug: school.slug,
             name: school.name,
+            isDemo: school.isDemo,
           }
         : null,
+      membershipId: context.membershipId,
+      profileId: context.profileId,
       role: context.role,
+      roleName: context.roleName,
       roles: context.roles,
       permissions: [...context.permissions].sort(),
       plan: school
@@ -754,22 +905,31 @@ export class AuthService {
   private async startSession(
     userId: string,
     schoolId: string | null,
+    profileId: string | null,
     method: SignInMethod,
     meta: RequestMeta,
     now: Date,
   ): Promise<SignedIn> {
-    // A member with no active role can't use the app: close the new session
-    // and report the normal sign-in error.
+    // A profile that can't be opened (e.g. just deactivated): close the new
+    // session and report the normal sign-in error.
     const opened = await this.sessions.open(
       userId,
       schoolId,
+      profileId,
       method,
       meta,
       now,
     );
     let context: AuthContext;
     try {
-      context = await this.sessions.context(userId, schoolId, opened.sessionId);
+      context = await this.sessions.context(
+        userId,
+        schoolId,
+        opened.sessionId,
+        null,
+        now,
+        profileId,
+      );
     } catch {
       await this.sessions.revoke(opened.sessionId, now);
       throw new UnauthorizedException(messages.signInFailed);
@@ -783,7 +943,7 @@ export class AuthService {
       schoolId,
       userId,
       meta,
-      detail: { method },
+      detail: { method, role: context.role, profile: profileId },
     });
     return {
       accessToken: await this.sessions.accessToken(context),
@@ -793,20 +953,30 @@ export class AuthService {
     };
   }
 
-  /** After a correct email password: one place opens, several ask. */
-  private async afterEmailSignIn(
+  /**
+   * After a correct password (or code): one profile opens, several ask.
+   * A role the sign-in asked for opens directly when the user holds it.
+   */
+  private async enter(
     userId: string,
     method: SignInMethod,
     meta: RequestMeta,
     now: Date,
+    filter: ProfileFilter,
+    request: RoleRequest = {},
   ): Promise<SignedIn | ChooseSchool> {
-    const options = await this.signInOptions(userId);
+    const all = await this.profileOptions(userId, { ...filter, method });
+    const asked = request.role
+      ? all.filter((option) => option.role === request.role)
+      : [];
+    const options = asked.length || request.only ? asked : all;
     if (!options.length) {
       await this.audit.record({
         action: "auth.sign_in_failed",
+        schoolId: filter.schoolId ?? undefined,
         userId,
         meta,
-        detail: { reason: "no_active_school" },
+        detail: { reason: "no_active_profile" },
       });
       throw new UnauthorizedException(messages.signInFailed);
     }
@@ -814,6 +984,7 @@ export class AuthService {
       return this.startSession(
         userId,
         options[0].school?.id ?? null,
+        options[0].profile,
         method,
         meta,
         now,
@@ -824,18 +995,36 @@ export class AuthService {
     });
     return {
       chooseSchool: true,
-      selectionToken: await this.sessions.selectionToken(userId, method),
-      options: options as SignInOption[],
+      selectionToken: await this.sessions.selectionToken(
+        userId,
+        method,
+        filter.schoolId ?? null,
+      ),
+      options,
     };
   }
 
-  /** The option matching a school ID, or "platform". */
-  private pick(options: SignInChoice[], choice: string) {
-    const option = options.find((item) =>
-      choice === "platform" ? !item.school : item.school?.id === choice,
+  /**
+   * The profile matching a choice: a profile ID, or a school ID (or
+   * "platform") where that school has just one profile for the user.
+   */
+  private pick(
+    options: SignInChoice[],
+    choice: { school?: string; profile?: string },
+  ) {
+    if (!choice.school && !choice.profile)
+      throw new BadRequestException(messages.chooseProfile);
+    const found = options.filter(
+      (option) =>
+        (!choice.profile || option.profile === choice.profile) &&
+        (!choice.school ||
+          (choice.school === "platform"
+            ? !option.school
+            : option.school?.id === choice.school)),
     );
-    if (!option) throw new ForbiddenException(messages.noSuchSchool);
-    return option;
+    if (found.length > 1) throw new BadRequestException(messages.chooseProfile);
+    if (!found.length) throw new ForbiddenException(messages.noSuchProfile);
+    return found[0];
   }
 
   private schoolByCode(code: string) {
@@ -848,7 +1037,7 @@ export class AuthService {
   /**
    * Finds an account by email, or by student number within a school.
    * With no school, any active account is found by email; which schools it
-   * may enter is decided afterwards (signInOptions).
+   * may enter is decided afterwards (profileOptions).
    */
   private async findAccount(
     schoolId: string | null,
@@ -883,17 +1072,29 @@ export class AuthService {
     const phone = normalizePhone(input);
     const school = await this.schoolByCode(schoolCode);
     if (!phone || !school) return null;
+    const parentRole = {
+      isActive: true,
+      role: { code: "parent", isActive: true },
+    };
     const membership = await this.prisma.db.schoolMembership.findFirst({
       where: {
         schoolId: school.id,
         isActive: true,
         user: { isActive: true, phone },
-        roles: { some: { role: { code: "parent", isActive: true } } },
+        roles: { some: parentRole },
       },
-      select: { userId: true },
+      select: {
+        userId: true,
+        roles: { where: parentRole, select: { id: true }, take: 1 },
+      },
     });
-    return membership
-      ? { userId: membership.userId, schoolId: school.id, phone }
+    return membership?.roles[0]
+      ? {
+          userId: membership.userId,
+          schoolId: school.id,
+          profileId: membership.roles[0].id,
+          phone,
+        }
       : null;
   }
 

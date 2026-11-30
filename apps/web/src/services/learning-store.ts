@@ -19,6 +19,16 @@ const store = createLocalStore(
     recordAudit(
       diffLearning(before, after, (id) => getAcademicSnapshot().schools[id]),
     ),
+  () => ({
+    chapters: [],
+    topics: [],
+    materials: [],
+    questions: [],
+    tests: [],
+    attempts: [],
+    exams: [],
+    marks: [],
+  }),
 );
 
 export function useLearningState() {

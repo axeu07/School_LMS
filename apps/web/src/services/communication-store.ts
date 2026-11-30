@@ -15,6 +15,15 @@ const store = createLocalStore(
   "school-lms-communication",
   communicationSeed,
   decodeCommunicationState,
+  undefined,
+  () => ({
+    events: [],
+    ptmSlots: [],
+    ptmBookings: [],
+    conversations: [],
+    messages: [],
+    notifications: [],
+  }),
 );
 
 export function useCommunicationState() {

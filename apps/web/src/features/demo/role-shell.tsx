@@ -15,10 +15,10 @@ import { useSchoolBranding } from "@/services/branding-store";
 import { brandStyle } from "../brand/school-brand";
 import { SessionGuard } from "./session-guard";
 import {
-  needsServerWorkspace,
+  ClientSchoolGate,
   SupportBanner,
+  SyncErrorNotice,
   useApiSession,
-  WorkspacePending,
 } from "./api-session-ui";
 
 /** Persistent layout: stays mounted while nested role routes change. */
@@ -29,20 +29,19 @@ export function RoleShell({
   role: DemoRole;
   children: ReactNode;
 }) {
-  const apiSession = useApiSession(role);
-  if (apiSession && needsServerWorkspace(apiSession))
-    return <WorkspacePending session={apiSession} />;
   return (
-    <DemoProvider
-      role={role}
-      fallback={
-        <main className="route-message">
-          <EmptyState>This demo workspace is unavailable.</EmptyState>
-        </main>
-      }
-    >
-      <Shell role={role}>{children}</Shell>
-    </DemoProvider>
+    <ClientSchoolGate role={role}>
+      <DemoProvider
+        role={role}
+        fallback={
+          <main className="route-message">
+            <EmptyState>This demo workspace is unavailable.</EmptyState>
+          </main>
+        }
+      >
+        <Shell role={role}>{children}</Shell>
+      </DemoProvider>
+    </ClientSchoolGate>
   );
 }
 
@@ -92,6 +91,7 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
       <div className="dashboard-stage">
         <DashboardHeader onOpenMenu={() => menu.current?.showModal()} />
         {apiSession?.api?.support && <SupportBanner session={apiSession} />}
+        <SyncErrorNotice />
         <main
           id="main-content"
           className="dashboard-main"

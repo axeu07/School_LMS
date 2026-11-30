@@ -15,7 +15,9 @@ import {
 } from "./auth-model";
 import { getAuthSnapshot, updateAuthState } from "./auth-store";
 import { brandingSeed, type SchoolBranding } from "./branding-model";
-import { updateBrandingState } from "./branding-store";
+import { setClientBranding, updateBrandingState } from "./branding-store";
+import { getClientSchool } from "./local-store";
+import { getAcademicSnapshot } from "./academic-store";
 
 /**
  * Bridges an API sign-in to the workspace. Until each module's data moves
@@ -30,6 +32,9 @@ export const hasDemoWorkspace = (slug: string) => demoSchoolIds.has(slug);
 /** The demo record id for this person, or their API user id. */
 function personFor(academic: AcademicState, profile: ApiProfile) {
   const slug = profile.school?.slug;
+  // Client schools: people are identified by their server record.
+  if (profile.school && !profile.school.isDemo)
+    return profile.membershipId ?? profile.user.id;
   if (!slug || !hasDemoWorkspace(slug)) return profile.user.id;
   if (profile.support)
     return (
@@ -52,7 +57,11 @@ export function sessionFromProfile(
 ): Session {
   const now = new Date().toISOString();
   return {
-    account: profile.user.id + ":" + (profile.school?.id ?? "platform"),
+    account: [
+      profile.user.id,
+      profile.school?.id ?? "platform",
+      profile.profileId ?? profile.role,
+    ].join(":"),
     school: (profile.school?.slug ?? "platform") as AccountScope,
     role: profile.role,
     person: personFor(academic, profile),
@@ -66,6 +75,11 @@ export function sessionFromProfile(
       canUsePlatform: profile.canUsePlatform,
       isPlatformOwner: profile.isPlatformOwner,
       modules: profile.modules,
+      client: !!profile.school && !profile.school.isDemo,
+      membershipId: profile.membershipId,
+      profileId: profile.profileId,
+      roleName: profile.roleName,
+      permissions: profile.permissions,
       ...(profile.support ? { support: profile.support } : {}),
     },
   };
@@ -82,18 +96,43 @@ export function enterSession(
   return session;
 }
 
-/** Applies a refreshed profile's modules, e.g. after the Super Admin changes them. */
+/**
+ * Applies a refreshed profile's modules and permissions, e.g. after the
+ * Super Admin changes them. The server's profile wins: if the session moved
+ * to another profile (say, in another tab), this browser follows it.
+ */
 export function refreshSessionModules(profile: ApiProfile) {
   updateAuthState((state) => {
     const session = state.session;
     if (!session?.api) return state;
-    if (JSON.stringify(session.api.modules) === JSON.stringify(profile.modules))
+    const moved =
+      (profile.school?.slug ?? "platform") !== session.school ||
+      profile.role !== session.role ||
+      (profile.profileId ?? null) !== (session.api.profileId ?? null);
+    if (moved)
+      return {
+        ...state,
+        session: sessionFromProfile(
+          getAcademicSnapshot(),
+          profile,
+          session.method,
+        ),
+      };
+    if (
+      JSON.stringify(session.api.modules) === JSON.stringify(profile.modules) &&
+      JSON.stringify(session.api.permissions) ===
+        JSON.stringify(profile.permissions)
+    )
       return state;
     return {
       ...state,
       session: {
         ...session,
-        api: { ...session.api, modules: profile.modules },
+        api: {
+          ...session.api,
+          modules: profile.modules,
+          permissions: profile.permissions,
+        },
       },
     };
   });
@@ -118,7 +157,11 @@ export function toSchoolBranding(branding: ApiBranding): SchoolBranding {
 /** Keeps the browser copy of a demo school's branding in step with the API. */
 export function syncBranding(branding: ApiBranding) {
   const slug = branding.slug;
-  if (!hasDemoWorkspace(slug)) return;
+  if (!hasDemoWorkspace(slug)) {
+    if (slug === getClientSchool())
+      setClientBranding(toSchoolBranding(branding));
+    return;
+  }
   const next = toSchoolBranding(branding);
   updateBrandingState((state) =>
     JSON.stringify(state.schools[slug as SchoolId]) === JSON.stringify(next)

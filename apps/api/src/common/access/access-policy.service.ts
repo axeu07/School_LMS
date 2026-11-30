@@ -9,8 +9,10 @@ import type { AuthContext } from "../../modules/auth/auth.types";
  * - Teacher: students and sections they are assigned to teach.
  * - Parent: their linked children (and those children's sections).
  * - Student: themselves (and their own sections).
- * Someone with several roles gets the union. A record outside the scope is
- * reported as "not found" so its existence isn't revealed.
+ * A session acts as one profile, so someone with several roles (e.g.
+ * Teacher and Parent) gets only that role's scope, never the union. A record
+ * outside the scope is reported as "not found" so its existence isn't
+ * revealed.
  *
  * Every query goes through the school-scoped client, so another school's
  * IDs never match.

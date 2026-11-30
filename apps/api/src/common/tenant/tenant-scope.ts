@@ -29,6 +29,8 @@ export const schoolScopedModels = new Set([
   "Enrollment",
   "TeacherAssignment",
   "ParentStudentRelationship",
+  "TimetableSession",
+  "Announcement",
 ]);
 
 const filtered = new Set([

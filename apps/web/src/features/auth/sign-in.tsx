@@ -171,7 +171,14 @@ export function SignIn({ scope: rawScope }: { scope: string }) {
     setError("");
     if (apiEnabled) {
       await attempt(async () => {
-        const result = await remote.login({ schoolCode, identifier, password });
+        // The platform page opens the console directly for a Super Admin
+        // who also holds school roles.
+        const result = await remote.login({
+          schoolCode,
+          identifier,
+          password,
+          ...(platform ? { role: "super-admin" as const } : {}),
+        });
         if ("chooseSchool" in result) {
           setPendingChoice(result);
           router.push("/login/email");

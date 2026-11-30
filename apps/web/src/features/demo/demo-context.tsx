@@ -2,7 +2,14 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { academicRecords, roleProfiles } from "@/mocks/academics";
-import { getAcademicDashboard } from "@/services/academic-dashboard";
+import {
+  getAcademicDashboard,
+  type ClientWorkspace,
+} from "@/services/academic-dashboard";
+import { useAuthState } from "@/services/auth-store";
+import { useSchoolBranding } from "@/services/branding-store";
+import { initials } from "@/services/branding-model";
+import { getClientSchool } from "@/services/local-store";
 import type { AcademicSchool } from "@/services/academic-model";
 import { useAcademicState } from "@/services/academic-store";
 import type { AssignmentActor } from "@/services/assignment-model";
@@ -60,8 +67,19 @@ export function DemoProvider({
     schoolPreferenceKey,
     defaultSchool,
   );
+  // A client school (records on the server) signed in for this role.
+  const { session: signedIn } = useAuthState();
+  const clientSlug =
+    signedIn?.api?.client &&
+    signedIn.role === role &&
+    getClientSchool() === signedIn.school
+      ? (signedIn.school as SchoolId)
+      : null;
   const schoolId: SchoolId =
-    schools.find(({ id }) => id === schoolPreference)?.id ?? defaultSchool;
+    clientSlug ??
+    schools.find(({ id }) => id === schoolPreference)?.id ??
+    defaultSchool;
+  const clientBranding = useSchoolBranding(schoolId);
   const [childId, setChild] = usePreference(childPreferenceKey(schoolId), "");
   const records = useAcademicState().schools[schoolId];
   // A signed-in student sees their own records; in demo mode the profile
@@ -72,17 +90,44 @@ export function DemoProvider({
     ?.senior.id;
   const studentId =
     session?.person ?? (studentChoice === "senior" ? (senior ?? "") : "");
-  const data = getAcademicDashboard(
-    role,
-    schoolId,
-    records,
-    role === "student" ? studentId : childId,
-  );
+  const client: ClientWorkspace | undefined =
+    clientSlug && records && signedIn
+      ? {
+          school: {
+            id: clientSlug,
+            name: clientBranding?.displayName ?? signedIn.name,
+            initials: initials(clientBranding?.displayName ?? ""),
+            location: "",
+            students: records.students.length,
+            teachers: records.teachers.filter((t) => t.status === "Active")
+              .length,
+            classes: records.sections.filter((s) => s.status === "Active")
+              .length,
+            attendance: 0,
+            plan: "",
+            status: "Active",
+          },
+          person: {
+            id: signedIn.person,
+            schoolId: clientSlug,
+            name: signedIn.name,
+          },
+        }
+      : undefined;
+  const data = records
+    ? getAcademicDashboard(
+        role,
+        schoolId,
+        records,
+        role === "student" ? studentId : childId,
+        client,
+      )
+    : undefined;
   if (!data) return fallback;
   const value: DemoContextValue = {
     role,
     profile: roleProfiles[role],
-    schools,
+    schools: client ? [client.school] : schools,
     school: data.school,
     schoolId,
     records,

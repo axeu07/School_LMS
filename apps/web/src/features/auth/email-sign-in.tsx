@@ -5,10 +5,13 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, ArrowRight, LogIn, ShieldCheck } from "lucide-react";
 import { Brand } from "@/components/common/brand";
-import { roleProfiles } from "@/mocks/academics";
 import { useAcademicState } from "@/services/academic-store";
 import * as remote from "@/services/api-client";
-import { apiEnabled, type ChooseSchool } from "@/services/api-client";
+import {
+  apiEnabled,
+  type ChooseSchool,
+  type ProfileOption,
+} from "@/services/api-client";
 import { toSchoolBranding } from "@/services/api-session";
 import { SchoolLogo } from "../brand/school-brand";
 import {
@@ -20,7 +23,9 @@ import {
 
 /**
  * Sign in with email and password, without a school code. Someone with
- * access to several schools (or the platform console) then picks one.
+ * several profiles (schools, roles in a school such as Teacher and Parent,
+ * or the platform console) then picks one. A school's sign-in page sends
+ * people here to choose among that school's profiles.
  */
 export function EmailSignIn() {
   const router = useRouter();
@@ -53,18 +58,23 @@ export function EmailSignIn() {
     });
   }
 
-  function pick(school: string) {
+  function pick(option: ProfileOption) {
     if (!choice) return;
     setPendingChoice(null);
     void run(async () =>
       enterWorkspace(
         router,
         academic,
-        await remote.selectSchool(choice.selectionToken, school),
+        await remote.selectProfile(choice.selectionToken, option),
         "password",
       ),
     );
   }
+  // One profile per place: keep the familiar "choose a school" wording.
+  const placesOnly =
+    !!choice &&
+    new Set(choice.options.map((option) => option.school?.id ?? "platform"))
+      .size === choice.options.length;
 
   return (
     <div className="auth-page">
@@ -81,11 +91,19 @@ export function EmailSignIn() {
             <span />
             Sign in
           </span>
-          <h1>{choice ? "Choose a school" : "Sign in with email"}</h1>
+          <h1>
+            {!choice
+              ? "Sign in with email"
+              : placesOnly
+                ? "Choose a school"
+                : "Choose a profile"}
+          </h1>
           <p>
-            {choice
-              ? "Your account has access to more than one place. Where would you like to go?"
-              : "Use the email and password you use at your school."}
+            {!choice
+              ? "Use the email and password you use at your school."
+              : placesOnly
+                ? "Your account has access to more than one place. Where would you like to go?"
+                : "Your account has more than one profile. Which one would you like to open?"}
           </p>
           {error && (
             <p role="alert" className="form-error">
@@ -101,12 +119,12 @@ export function EmailSignIn() {
             <>
               <ul className="auth-school-list stack-list">
                 {choice.options.map((option) => (
-                  <li key={option.school?.id ?? "platform"}>
+                  <li key={option.profile ?? "platform"}>
                     <button
                       type="button"
                       className="auth-school"
                       disabled={busy}
-                      onClick={() => pick(option.school?.id ?? "platform")}
+                      onClick={() => pick(option)}
                     >
                       {option.school ? (
                         <SchoolLogo
@@ -120,11 +138,7 @@ export function EmailSignIn() {
                         <strong>
                           {option.school?.displayName ?? "ACADMAXIS Platform"}
                         </strong>
-                        <small>
-                          {option.roles
-                            .map((role) => roleProfiles[role].label)
-                            .join(" · ")}
-                        </small>
+                        <small>{option.roleName}</small>
                       </span>
                       <ArrowRight size={16} aria-hidden="true" />
                     </button>

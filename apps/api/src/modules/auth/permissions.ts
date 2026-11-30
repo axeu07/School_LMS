@@ -32,6 +32,7 @@ export const permissionCatalog = {
   "consent.manage": "Manage consent forms and privacy requests",
   "consent.respond": "Give or withdraw consent",
   "audit.read": "View the audit log",
+  "roles.manage": "Create custom roles and assign roles to people",
   "insights.read": "View insights, leads and recruitment",
   "doubts.post": "Post doubts anonymously",
   "doubts.answer": "Answer doubts",
@@ -58,7 +59,8 @@ export const roleNames: Record<SchoolRole, string> = {
   parent: "Parent",
 };
 
-const learnerSide: PermissionCode[] = [
+/** Permissions for acting as a learner or family member on their own records. */
+export const learnerSide: PermissionCode[] = [
   "assignments.submit",
   "assessments.attempt",
   "fees.pay",
@@ -80,7 +82,6 @@ export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
     "results.read",
     "results.publish",
     "messages.send",
-    "announcements.manage",
     "leave.request",
     "doubts.answer",
   ],

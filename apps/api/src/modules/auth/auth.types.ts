@@ -18,8 +18,19 @@ export interface AuthContext {
    */
   schoolId: string | null;
   membershipId: string | null;
+  /**
+   * The profile (role assignment) this session acts as. Someone with several
+   * roles in a school (e.g. Teacher and Parent) picks one; permissions and
+   * record access come from that role only, never from a combination.
+   * Null for platform and support sessions.
+   */
+  profileId: string | null;
+  /** The workspace the profile opens. */
   role: AppRole;
+  /** Always just `role`: kept for code that checks a list of roles. */
   roles: AppRole[];
+  /** The role's name, e.g. "Teacher" or a custom role such as "Exam Lead". */
+  roleName: string;
   /** School permissions. A platform session holds none: see PlatformOnly. */
   permissions: ReadonlySet<string>;
   /** Plan features (future commercial use; every feature on the platform). */
@@ -38,10 +49,18 @@ export interface AuthContext {
   support: SupportAccess | null;
 }
 
+/**
+ * The token names the session and the school, role and profile it was
+ * issued for; each request checks them against the session (so a token from
+ * before a profile switch stops working).
+ */
 export interface AccessTokenPayload {
   sub: string;
   sid: string;
   sch: string | null;
+  /** Profile (role assignment) ID; null for platform and support sessions. */
+  prf: string | null;
+  rol: string;
 }
 
 export type AuthedRequest = Request & { auth?: AuthContext };

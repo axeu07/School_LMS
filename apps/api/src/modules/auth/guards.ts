@@ -54,7 +54,7 @@ export class AccessTokenGuard implements CanActivate {
       throw new UnauthorizedException();
     }
 
-    request.auth = await this.sessions.resolve(payload.sid, payload.sub);
+    request.auth = await this.sessions.resolve(payload);
     return true;
   }
 }

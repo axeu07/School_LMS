@@ -173,15 +173,25 @@ function fieldType(key: string, table: AcademicTable) {
 
 export const academicConfig = config;
 
+const sameEmail = (a?: string, b?: string) =>
+  !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
+
 /** CRUD workspace for one or more academic tables (shown as tabs). */
 export function AcademicWorkspace({
   actor,
   school,
   tables,
+  linkPeople = false,
 }: {
   actor: Actor;
   school: AcademicSchool;
   tables: AcademicTable[];
+  /**
+   * A server-backed school: a new teacher or guardian whose email belongs
+   * to someone already here is linked to that person (one account, one
+   * sign-in), never created twice.
+   */
+  linkPeople?: boolean;
 }) {
   const [table, setTable] = useState<AcademicTable>(tables[0]);
   const [query, setQuery] = useState("");
@@ -196,6 +206,7 @@ export function AcademicWorkspace({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [confirmation, setConfirmation] = useState<string>();
+  const [typedEmail, setTypedEmail] = useState("");
   const formDialog = useRef<HTMLDialogElement>(null);
   const confirmDialog = useRef<HTMLDialogElement>(null);
   const definition = config[table];
@@ -324,9 +335,33 @@ export function AcademicWorkspace({
   const selected = (school[table] as Record<string, string>[]).find(
     (item) => item.id === detail,
   );
+  /** Someone who is both an active teacher and a parent or guardian here. */
+  const teacherAndGuardian = (row: Record<string, string>) =>
+    table === "teachers"
+      ? row.status === "Active" &&
+        school.guardians.some(
+          (item) => item.id === row.id || sameEmail(item.email, row.email),
+        )
+      : table === "guardians" &&
+        school.teachers.some(
+          (item) =>
+            item.status === "Active" &&
+            (item.id === row.id || sameEmail(item.email, row.email)),
+        );
+  /** The existing person a new teacher or guardian would be linked to. */
+  const linkTarget = (email: string) =>
+    linkPeople &&
+    !editing?.id &&
+    (table === "teachers" || table === "guardians")
+      ? (table === "guardians" ? school.teachers : school.guardians).find(
+          (item) => sameEmail(item.email, email),
+        )
+      : undefined;
+  const linking = linkTarget(typedEmail);
 
   function openForm(row?: Record<string, string>) {
     setEditing(row ?? {});
+    setTypedEmail("");
     setFormVersion((version) => version + 1);
     setError("");
     formDialog.current?.showModal();
@@ -337,12 +372,15 @@ export function AcademicWorkspace({
     const fields = Object.fromEntries(
       new FormData(event.currentTarget),
     ) as Record<string, string>;
-    const id = editing?.id ?? crypto.randomUUID();
+    const linked = linkTarget(fields.email ?? "");
+    const id = editing?.id ?? linked?.id ?? crypto.randomUUID();
+    // A linked person keeps their one name: it's shared by both roles.
+    const record = linked
+      ? { ...fields, id, name: linked.name }
+      : { ...fields, id };
     try {
       updateAcademicState((state) =>
-        saveAcademicRecord(state, actor, table, { ...fields, id } as Entry<
-          typeof table
-        >),
+        saveAcademicRecord(state, actor, table, record as Entry<typeof table>),
       );
       setNotice("Record saved.");
       formDialog.current?.close();
@@ -721,8 +759,18 @@ export function AcademicWorkspace({
             {records.map((row) => (
               <Fragment key={row.id}>
                 <tr className={detail === row.id ? "is-expanded" : undefined}>
-                  {definition.fields.map((field) => (
-                    <td key={field[0]}>{display(row, field) || "—"}</td>
+                  {definition.fields.map((field, index) => (
+                    <td key={field[0]}>
+                      {display(row, field) || "—"}
+                      {index === 0 && teacherAndGuardian(row) && (
+                        <>
+                          {" "}
+                          <span className="pill pill-info">
+                            Teacher + Parent/Guardian
+                          </span>
+                        </>
+                      )}
+                    </td>
                   ))}
                   {table === "sections" && (
                     <td>
@@ -823,7 +871,23 @@ export function AcademicWorkspace({
                     type={fieldType(key, table)}
                     defaultValue={editing[key]}
                     required={!optional && key !== "availability"}
+                    onChange={
+                      key === "email"
+                        ? (event) => setTypedEmail(event.target.value)
+                        : undefined
+                    }
                   />
+                )}
+                {key === "email" && linking && (
+                  <small className="field-hint" role="status">
+                    {linking.name} is already{" "}
+                    {table === "guardians"
+                      ? "a teacher"
+                      : "a parent or guardian"}{" "}
+                    at this school. Saving adds the{" "}
+                    {table === "guardians" ? "Parent/Guardian" : "Teacher"} role
+                    to the same person, who keeps one sign-in.
+                  </small>
                 )}
               </label>
             ))}

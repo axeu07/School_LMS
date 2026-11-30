@@ -48,6 +48,16 @@ export type Session = {
     isPlatformOwner?: boolean;
     /** Modules switched on for the school; others are hidden and blocked. */
     modules?: string[];
+    /** A client school: its records live on the server. */
+    client?: boolean;
+    /** The person's record ID in the school's people lists. */
+    membershipId?: string | null;
+    /** The profile (one of the person's roles) this session acts as. */
+    profileId?: string | null;
+    /** The role's name, e.g. "Teacher" or a custom role's name. */
+    roleName?: string;
+    /** School permissions (custom roles may hold fewer than the defaults). */
+    permissions?: string[];
     /** A Super Admin supporting this school. */
     support?: { reason: string; endsAt: string };
   };

@@ -11,6 +11,8 @@ const store = createLocalStore(
   "school-lms-privacy",
   privacySeed,
   decodePrivacyState,
+  undefined,
+  () => ({ consents: [], requests: [] }),
 );
 
 export function usePrivacyState() {

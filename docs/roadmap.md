@@ -40,13 +40,16 @@ Future provisions, not built:
 
 ### Decisions on record
 
-| Date        | Topic                        | Decision                                                                                                               |
-| ----------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| 28 Nov 2026 | Plan gating                  | Store plans; don't enforce. ⇒ Superseded by the custom client model above.                                             |
-| 28 Nov 2026 | First School Admin           | Invite email with a 72-hour setup code; the admin chooses their own password.                                          |
-| 28 Nov 2026 | Super Admin "Open workspace" | Audited support session as School Admin, at most 60 minutes, reason required.                                          |
-| 28 Nov 2026 | Centralised login            | School-code sign-in **and** email sign-in with a school chooser and in-app switching.                                  |
-| 28 Nov 2026 | Super Admin provisioning     | Only the **Platform Owner** may add or remove Super Admins, after re-entering their password; every change is audited. |
+| Date        | Topic                        | Decision                                                                                                                                                               |
+| ----------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 28 Nov 2026 | Plan gating                  | Store plans; don't enforce. ⇒ Superseded by the custom client model above.                                                                                             |
+| 28 Nov 2026 | First School Admin           | Invite email with a 72-hour setup code; the admin chooses their own password.                                                                                          |
+| 28 Nov 2026 | Super Admin "Open workspace" | Audited support session as School Admin, at most 60 minutes, reason required.                                                                                          |
+| 28 Nov 2026 | Centralised login            | School-code sign-in **and** email sign-in with a school chooser and in-app switching.                                                                                  |
+| 28 Nov 2026 | Super Admin provisioning     | Only the **Platform Owner** may add or remove Super Admins, after re-entering their password; every change is audited.                                                 |
+| 30 Nov 2026 | Mandatory modules            | Academics, People, Privacy and Audit are always on; every other module is configurable per school, with dependency validation.                                         |
+| 30 Nov 2026 | Role administration          | Built-in roles keep their defaults; School Admins create school-specific custom roles under delegation and anti-escalation rules; platform roles stay separate.        |
+| 30 Nov 2026 | One person, several roles    | One account per person; each role in a school is a separate profile with its own status; sessions and tokens are bound to one profile; permissions are never combined. |
 
 ## Phase 1: Core SaaS ✅
 
@@ -85,7 +88,8 @@ Future provisions, not built:
 ### Phase 1 open items
 
 - 💤 **Plan matrix:** a deferred commercial decision. It's only needed if fixed plans are introduced. It no longer blocks anything.
-- ⏳ **Foundation modules** (academics, people, privacy, audit) can't be switched off, because other modules and every role workspace depend on them. Say if a school should ever run without one.
+- ✅ **Foundation modules** (academics, people, privacy, audit) are mandatory (confirmed 30 Nov 2026). Every other module can be switched on or off for each school.
+- ⛔ **Module dependency validation** (requested 30 Nov 2026): the LMS modules depend on each other only loosely, so the dependency map needs confirming before it's enforced. Proposed: Leave management needs Attendance (absence alerts); Performance insights needs Attendance and Exams and results; AI homework tools needs Assignments and homework. Also decide: refuse a change that breaks a dependency, or switch the dependent modules off with it.
 - ⏳ **Newly onboarded schools:** their workspace shows a notice until their records move to the API (Phase 3).
 - ⏳ **Dashboard widgets:** they still summarise every module, including switched-off ones. Pages and navigation already respect the switches. Fix this as each module moves in Phase 3.
 - ⏳ **Logos:** stored as data URLs until S3 (Phase 5).
@@ -125,22 +129,123 @@ Future provisions, not built:
 ### Phase 2 open items
 
 - ⏳ **Consent and data requests:** moved to Phase 3, directly after People. They act on student records and export data from every module, and those records reach the server in Phase 3. The rules come from `privacy-model.ts`.
-- ⛔ **Role administration** (custom roles, editing permissions with the delegation and anti-escalation rules in `architecture.md`): the LMS has no screen for it today. It needs product approval before it's built.
+- ✅ **Role administration:** approved 30 Nov 2026 and delivered in Phase 3a.
 - ⏳ **Parent child switcher:** it still lists children from the browser demo records. It moves to `GET /me/children` with People in Phase 3.
 - ⏳ **Error tracking:** Sentry moves to Phase 6, monitoring.
 
-## Phase 3: Academic backend ⏳
+## Phase 3: Academic backend 🔄
 
-Each module follows its current web workflow (`apps/web/src/services/*-model.ts`), uses `forRequest()`, `AccessPolicyService` and `@RequireModule`, and connects its screens as it lands.
+Each module:
 
-- ⏳ Academic years, classes and sections, subjects, allocations, timetable
-- ⏳ People: students, teachers, parents and guardians; then the parent child switcher
-- ⏳ Consent and privacy: consent requests and responses, withdrawal, data export and deletion requests
-- ⏳ Bulk import
-- ⏳ Attendance, then leave
-- ⏳ Assignments and homework, then online tests and quizzes, then exams and results
-- ⏳ Announcements, messaging, calendar
-- ⏳ Courses and lessons, doubt board, progress
+- follows its current web workflow (`apps/web/src/services/*-model.ts`);
+- uses `forRequest()`, `AccessPolicyService` and `@RequireModule`;
+- connects its screens as it lands.
+
+**Demo and client data are kept apart:**
+
+|                                   | Demo schools (`School.isDemo`)               | Client schools                                                                    |
+| --------------------------------- | -------------------------------------------- | --------------------------------------------------------------------------------- |
+| Where the records live            | The browser demo; the API refuses them (409) | The server only                                                                   |
+| New school                        | n/a                                          | Opens an empty, working workspace                                                 |
+| Browser storage                   | Demo records                                 | Nothing: browser stores give the school an in-memory empty slot and never save it |
+| Pages not yet moved to the server | Work as before (demo data)                   | Show a "being connected" notice                                                   |
+
+### 3a: Academic structure, people, roles ✅ (30 Nov 2026)
+
+- ✅ Years, classes and sections, subjects, teachers, students, guardians and links, enrolments, allocations, timetable sessions, announcements:
+  - stored in relational tables, with database checks for "one active year" and "one primary guardian"
+  - LMS rules ported verbatim (`modules/academics/academic-rules.ts`)
+  - changes applied in one transaction under a per-school lock
+  - audited by the API and the database triggers
+- ✅ Each role reads only its own records:
+  - teacher: their sections
+  - parent: their children
+  - student: themselves; staff email addresses are hidden from families
+  - drafts are hidden from everyone except admins
+- ✅ People are accounts:
+  - a teacher or guardian with an existing account joins with it
+  - a shared account's name and email can't be changed by one school
+- ✅ Role administration (`/school/roles`, Roles & Permissions page):
+  - built-in roles keep their defaults
+  - custom roles open one of the four workspaces
+  - delegation rules: you can grant only what you hold; you can't edit a role you hold or change your own roles; the last School Admin is protected
+  - changes are serialised and audited
+- ✅ Teacher default permissions now match the LMS: only School Admins post school announcements.
+- ✅ Web:
+  - server-backed records store with undo and an error notice when the server refuses a change
+  - client-school dashboard built from its own records
+  - "Loading your school…" until the session and records are ready
+- ✅ Verified: API tests, and 10 checks in Edge (onboarding, empty workspace, saving records, rules, notices, roles, no client data in the browser, teacher view, demo isolation)
+
+Open items:
+
+- ⛔ **Passwords for new people:** new teachers, students and guardians have no password yet. They can use "Forgot password?" with the school code, but students have no email. Decide whether to send setup invites automatically when people are added, and how students get their first password.
+- ⏳ **Custom roles:** pages are hidden only by module, not by permission. A page the role can't use loads but can't save, and the server refuses the change. Filtering pages by permission is planned with 3b.
+- ✅ **Shared accounts:** resolved by profiles (below). Making a teacher inactive no longer affects their Parent profile.
+
+### 3a+: One person, several roles ✅ (30 Nov 2026)
+
+A teacher can also be a parent at the same school, a parent at another school, and so on, with one account.
+
+- ✅ **One identity, separate profiles.** One `User` (one set of credentials) and one membership per school. Each role assignment (`MembershipRole`) is a profile with its own status (`MembershipRole.isActive`, additive migration `20261130150000_role_profiles`).
+- ✅ **Linking instead of duplicating.** When the School Admin adds a teacher or guardian whose email belongs to someone already at the school, the form says so and links that person. The server always links by email, even within one batch, and never creates a second account.
+- ✅ **Tag in People management:** "Teacher + Parent/Guardian", derived from the records.
+- ✅ **Sign-in:**
+  - Someone with several profiles gets a profile chooser.
+  - A sign-in that names its role opens that profile directly: the platform page, a student number (student), or a Parent phone code (parent).
+  - A school's own sign-in page offers only that school's profiles.
+- ✅ **Profile switcher** in the profile menu, with no new sign-in.
+  - A switch moves the session to the new profile, keeps its absolute end, and replaces the refresh token.
+  - Tokens issued for the old profile stop working at once.
+- ✅ **Bound sessions.**
+  - Every session stores its profile (`AuthSession.membershipRoleId`), and every access token names its school, role and profile.
+  - Each request checks the token against the session, and the profile against the database (active role, membership and school).
+- ✅ **Never combined.**
+  - A session holds one role's permissions.
+  - Parent mode sees only the linked children.
+  - Teacher mode sees only teaching records: their own child appears only if they teach that child.
+  - Custom roles are separate profiles too.
+- ✅ **Fresh data on every switch.**
+  - The web app reloads the workspace, navigation, permissions and records.
+  - It drops the previous profile's cached records, and discards any response that arrives for an earlier profile; it never replays such a request.
+- ✅ **Survives reloads.** The profile is kept across refresh and session restore, and the browser follows the server if another tab switched.
+- ✅ **Removing one role keeps the others.**
+  - Making a teacher inactive closes their teacher profiles (and ends sessions in them); their Parent profile, children and teaching records stay.
+  - Unlinking their children leaves teaching untouched.
+- ✅ **Fixes found on the way:**
+  - Timetable slots and announcements were missing from the school-scoped client. They're now scoped and covered by the static scan.
+  - Record writes now create or update explicitly (no upserts), so another school's ID fails with a conflict.
+  - Token refreshes are rate-limited per session, not per network.
+  - The workspace loads branding through the signed-in endpoint.
+- ✅ **Verified:**
+  - API: 7 new tests (one account, chooser, explicit role, Parent code, switching, forged-token refusal, restore, role removal, consistency, cross-school isolation), plus a rate-limit unit test.
+  - Browser: 12 checks in Edge, and the Phase 1–2 browser checks still pass.
+
+Decisions made while building this (say if any should change):
+
+- A Parent phone-code sign-in can open only Parent profiles. Staff profiles need a password, so a phone code can't reach a staff workspace.
+- Each custom role is its own profile: a teacher given "Exam coordinator" sees two profiles rather than one combined set.
+- With the API on, a signed-in person who opens another role's workspace address is taken to their own workspace instead of the browser demo.
+
+Open items:
+
+- ⛔ **Guardians have no status in the LMS:** a parent whose children are all unlinked keeps an empty Parent profile. Should that profile close when no children are linked?
+
+### 3b: People tools, consent and privacy ⏳
+
+- Bulk import
+- Consent requests, responses and withdrawal; data export and deletion (`privacy-model.ts`)
+- Parent child switcher from `/me/children`
+- Settings page for client schools
+- Pages filtered by permission for custom roles
+
+### 3c: Attendance, leave ⏳
+
+### 3d: Assignments, online tests, exams and results ⏳
+
+### 3e: Messaging, calendar ⏳
+
+### 3f: Courses, doubt board, progress ⏳
 
 ## Phase 4: Financial backend ⏳
 
@@ -167,3 +272,4 @@ Each module follows its current web workflow (`apps/web/src/services/*-model.ts`
 - ⏳ Encrypted backups and a tested restore
 - ⏳ Monitoring: Sentry, health and readiness checks, uptime alerts
 - ⏳ PostgreSQL row-level security as defence in depth (see Phase 2)
+- ⏳ Rate limits for schools behind one network address: review the per-IP limits (public school lookup 30 a minute, overall 1,200 a minute) with real traffic

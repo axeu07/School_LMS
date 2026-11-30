@@ -42,6 +42,8 @@ export const messages = {
   wrongPassword: "Your current password is incorrect.",
   selectionExpired: "That took too long. Please sign in again.",
   noSuchSchool: "You don't have access to that school.",
+  noSuchProfile: "You don't have access to that profile.",
+  chooseProfile: "Choose which profile to open.",
   endSupportFirst: "End the support session first.",
 } as const;
 

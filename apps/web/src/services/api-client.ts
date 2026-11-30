@@ -38,8 +38,24 @@ export type ApiProfile = {
     phone: string | null;
     studentNumber: string | null;
   };
-  school: { id: string; code: string; slug: string; name: string } | null;
+  school: {
+    id: string;
+    code: string;
+    slug: string;
+    name: string;
+    /** Demo schools keep their records in the browser demo. */
+    isDemo: boolean;
+  } | null;
+  /** The person's record ID in this school's people lists. */
+  membershipId: string | null;
+  /**
+   * The profile (one role in one school) this session acts as; null for the
+   * platform console and support sessions.
+   */
+  profileId: string | null;
   role: ApiRole;
+  /** e.g. "Teacher", or a custom role's name. */
+  roleName: string;
   roles: ApiRole[];
   permissions: string[];
   plan: { code: Plan; name: string } | null;
@@ -50,17 +66,31 @@ export type ApiProfile = {
   /** Modules switched on for this school; the app hides the rest. */
   modules: string[];
   support: { reason: string; endsAt: string } | null;
+  session: { id: string };
 };
 
-export type SchoolOption = {
+/**
+ * A profile to open: one role someone holds in one school, or the platform
+ * console (`school` and `profile` null).
+ */
+export type ProfileOption = {
   school: (ApiBranding & { id: string }) | null;
-  roles: ApiRole[];
+  profile: string | null;
+  role: ApiRole;
+  roleName: string;
 };
+/** A sign-in with several profiles: the person picks one. */
 export type ChooseSchool = {
   chooseSchool: true;
   selectionToken: string;
-  options: SchoolOption[];
+  options: ProfileOption[];
 };
+
+/** The body that picks a profile in /auth/select and /auth/switch. */
+const choiceOf = (option: ProfileOption) =>
+  option.profile
+    ? { profile: option.profile }
+    : { school: option.school?.id ?? "platform" };
 
 export class ApiError extends Error {
   constructor(
@@ -75,6 +105,40 @@ let accessToken = "";
 let tokenIssuedAt = 0;
 let refreshing: Promise<ApiProfile> | null = null;
 
+/**
+ * Which profile the token belongs to. When it changes (a profile switch,
+ * here or in another tab, or signing out) the epoch moves on: responses to
+ * requests sent before then are dropped, never applied or replayed.
+ */
+let profileKey = "";
+let epoch = 0;
+const profileListeners = new Set<() => void>();
+
+/** Calls `listener` whenever the active profile changes. */
+export function onProfileChange(listener: () => void) {
+  profileListeners.add(listener);
+  return () => {
+    profileListeners.delete(listener);
+  };
+}
+export const profileEpoch = () => epoch;
+
+function setProfileKey(key: string) {
+  if (key === profileKey) return;
+  const changed = profileKey !== "";
+  profileKey = key;
+  if (!changed) return;
+  epoch += 1;
+  profileListeners.forEach((listener) => listener());
+}
+
+/** A response that belongs to a profile that is no longer active. */
+export class StaleResponseError extends Error {
+  constructor() {
+    super("Your profile changed, so this result was discarded.");
+  }
+}
+
 export function hasAccessToken() {
   return accessToken !== "";
 }
@@ -86,11 +150,20 @@ export function tokenAge() {
 function remember(profile: ApiProfile) {
   accessToken = profile.accessToken;
   tokenIssuedAt = Date.now();
+  setProfileKey(
+    [
+      profile.session?.id ?? "",
+      profile.school?.id ?? "platform",
+      profile.profileId ?? profile.role,
+      profile.support ? "support" : "",
+    ].join(":"),
+  );
   return profile;
 }
 export function forgetToken() {
   accessToken = "";
   tokenIssuedAt = 0;
+  setProfileKey("");
 }
 
 function messageOf(body: unknown, status: number) {
@@ -135,18 +208,27 @@ async function send<T>(
   return body as T;
 }
 
-/** A signed-in request. Refreshes the access token once if it expired. */
+/**
+ * A signed-in request. Refreshes the access token once if it expired. If
+ * the profile changes while it runs, it throws StaleResponseError instead
+ * of returning (or retrying as) the new profile.
+ */
 export async function api<T>(
   path: string,
   init: { method?: string; body?: unknown } = {},
 ): Promise<T> {
-  if (!accessToken) await refresh();
+  const started = epoch;
+  const current = <R>(value: R) => {
+    if (epoch !== started) throw new StaleResponseError();
+    return value;
+  };
+  if (!accessToken) current(await refresh());
   try {
-    return await send<T>(path, { ...init, auth: true });
+    return current(await send<T>(path, { ...init, auth: true }));
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error;
-    await refresh();
-    return send<T>(path, { ...init, auth: true });
+    current(await refresh());
+    return current(await send<T>(path, { ...init, auth: true }));
   }
 }
 
@@ -178,6 +260,8 @@ export async function login(body: {
   schoolCode?: string;
   identifier: string;
   password: string;
+  /** Open this role's profile directly when the person holds it. */
+  role?: ApiRole;
 }): Promise<ApiProfile | ChooseSchool> {
   const result = await send<ApiProfile | ChooseSchool>("/auth/login", {
     method: "POST",
@@ -186,23 +270,31 @@ export async function login(body: {
   return "chooseSchool" in result ? result : remember(result);
 }
 
-export async function selectSchool(selectionToken: string, school: string) {
+export async function selectProfile(
+  selectionToken: string,
+  option: ProfileOption,
+) {
   return remember(
     await send<ApiProfile>("/auth/select", {
       method: "POST",
-      body: { selectionToken, school },
+      body: { selectionToken, ...choiceOf(option) },
     }),
   );
 }
 
-export async function switchSchool(school: string) {
+/** Opens another of the person's profiles without signing in again. */
+export async function switchProfile(option: ProfileOption) {
   return remember(
-    await api<ApiProfile>("/auth/switch", { method: "POST", body: { school } }),
+    await api<ApiProfile>("/auth/switch", {
+      method: "POST",
+      body: choiceOf(option),
+    }),
   );
 }
 
-export const listMySchools = () =>
-  api<{ options: SchoolOption[] }>("/auth/schools");
+/** The profiles this session may switch to, and the current one. */
+export const listMyProfiles = () =>
+  api<{ current: string | null; options: ProfileOption[] }>("/auth/profiles");
 
 export const requestOtp = (schoolCode: string, phone: string) =>
   send("/auth/otp/request", { method: "POST", body: { schoolCode, phone } });
@@ -261,6 +353,9 @@ export async function endSupport() {
 
 export const lookupSchool = (key: string) =>
   send<ApiBranding>("/schools/lookup/" + encodeURIComponent(key.trim()), {});
+
+/** The signed-in school's branding (limited per person, not per network). */
+export const schoolBranding = () => api<ApiBranding>("/school/branding");
 
 export const saveSchoolBranding = (branding: Omit<ApiBranding, "slug">) =>
   api<ApiBranding>("/school/branding", { method: "PUT", body: branding });

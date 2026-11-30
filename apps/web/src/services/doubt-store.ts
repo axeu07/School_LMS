@@ -7,6 +7,8 @@ const store = createLocalStore(
   "school-lms-doubts",
   doubtSeed,
   decodeDoubtState,
+  undefined,
+  () => [],
 );
 
 export function useDoubtState() {

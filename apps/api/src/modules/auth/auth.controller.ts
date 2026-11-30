@@ -85,16 +85,22 @@ export class AuthController {
       response,
       await this.auth.select(
         dto.selectionToken,
-        dto.school,
+        { school: dto.school, profile: dto.profile },
         requestMeta(request),
       ),
     );
   }
 
-  /** Schools the signed-in user can switch to. */
-  @Get("schools")
-  async schools(@CurrentAuth() auth: AuthContext) {
-    return { options: await this.auth.signInOptions(auth.userId) };
+  /**
+   * Profiles the signed-in user can switch to: their roles in each school,
+   * and the platform console for Super Admins.
+   */
+  @Get(["schools", "profiles"])
+  async profiles(@CurrentAuth() auth: AuthContext) {
+    return {
+      current: auth.profileId,
+      options: await this.auth.switchOptions(auth),
+    };
   }
 
   @Throttle(sensitive)
@@ -108,7 +114,11 @@ export class AuthController {
   ) {
     return this.signedIn(
       response,
-      await this.auth.switchSchool(auth, dto.school, requestMeta(request)),
+      await this.auth.switchProfile(
+        auth,
+        { school: dto.school, profile: dto.profile },
+        requestMeta(request),
+      ),
     );
   }
 

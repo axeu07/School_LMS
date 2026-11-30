@@ -15,7 +15,13 @@ import {
 import { decodeLeave, leaveSeed } from "./leave-seed";
 
 /** Versioned, school-keyed leave records on the shared local-store layer. */
-const store = createLocalStore("school-lms-leave", leaveSeed, decodeLeave);
+const store = createLocalStore(
+  "school-lms-leave",
+  leaveSeed,
+  decodeLeave,
+  undefined,
+  () => ({ requests: [], notifications: [] }),
+);
 
 export function useLeaveState() {
   return useLocalStore(store);

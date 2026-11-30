@@ -2,9 +2,15 @@
 
 import { useSyncExternalStore } from "react";
 import { academicSeed, decodeAcademicState } from "./academic-seed";
-import type { AcademicState } from "./academic-model";
+import type { AcademicSchool, AcademicState } from "./academic-model";
 import { diffAcademic } from "./audit-model";
 import { recordAudit } from "./audit-store";
+import { getClientSchool } from "./local-store";
+import {
+  saveServerAcademics,
+  serverRecords,
+  subscribeServerAcademics,
+} from "./server-academics";
 
 const key = "school-lms-academics";
 const updateEvent = "school-lms-academics-updated";
@@ -12,7 +18,14 @@ let cachedRaw: string | null | undefined;
 let cachedState = academicSeed;
 let memoryOnly = false;
 
-function snapshot() {
+/**
+ * Demo schools: records in this browser. A signed-in client school: its
+ * records from the server (services/server-academics.ts), never stored here.
+ */
+let serverView:
+  { doc: AcademicSchool; slug: string; state: AcademicState } | undefined;
+
+function stored() {
   if (memoryOnly) return cachedState;
   try {
     const raw = localStorage.getItem(key);
@@ -26,15 +39,35 @@ function snapshot() {
   return cachedState;
 }
 
+function snapshot(): AcademicState {
+  const slug = getClientSchool();
+  const doc = slug ? serverRecords(slug) : undefined;
+  if (!slug || !doc) return stored();
+  if (serverView?.doc !== doc || serverView.slug !== slug)
+    serverView = {
+      doc,
+      slug,
+      state: {
+        version: 1,
+        schools: { [slug]: doc } as unknown as AcademicState["schools"],
+      },
+    };
+  return serverView.state;
+}
+
 function subscribe(callback: () => void) {
   const storage = (event: StorageEvent) => {
     if (event.key === key || event.key === null) callback();
   };
   window.addEventListener("storage", storage);
   window.addEventListener(updateEvent, callback);
+  window.addEventListener("school-lms-client-school", callback);
+  const unsubscribe = subscribeServerAcademics(callback);
   return () => {
     window.removeEventListener("storage", storage);
     window.removeEventListener(updateEvent, callback);
+    window.removeEventListener("school-lms-client-school", callback);
+    unsubscribe();
   };
 }
 
@@ -52,8 +85,16 @@ export function updateAcademicState(
 ) {
   const before = snapshot();
   const state = update(before);
+  if (state === before) return;
+  const slug = getClientSchool();
+  if (slug && serverRecords(slug)) {
+    // The server records and audits client-school changes.
+    const next = (state.schools as Record<string, AcademicSchool>)[slug];
+    if (next) saveServerAcademics(slug, next);
+    return;
+  }
   write(state);
-  if (state !== before) recordAudit(diffAcademic(before, state));
+  recordAudit(diffAcademic(before, state));
 }
 
 function write(state: AcademicState) {

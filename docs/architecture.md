@@ -80,3 +80,34 @@ StudioDeck's platform layer is the architectural reference: tenant context, auto
 - **Rate limits.** The "default" throttler counts per signed-in user, or per IP and named account for sign-in attempts. The "ip" throttler caps each address. A school behind one network address is not throttled as one person.
 - **Request IDs.** Every response carries `x-request-id`. Unexpected errors are logged with it, and clients see only a generic message.
 - **Row-level security** is deferred to production hardening (Phase 6). It needs transaction-local school context on pooled connections and a non-owner database role.
+
+## Academic backend (SaaS Phase 3)
+
+- **Demo and client data.** `School.isDemo` marks the seeded demo schools. Their records stay in the browser demo, and the academic API refuses them. A client school's records live only on the server.
+- **Client schools in the web app:**
+  - `setClientSchool()` (`services/local-store.ts`) makes every browser store give the school an empty in-memory slot and never save it.
+  - `services/server-academics.ts` loads the records and saves each change as a diff to `POST /school/academics/changes`.
+  - `ClientSchoolGate` waits for the browser session and the records before rendering.
+- **Academic records.**
+  - `GET /school/academics` returns the web app's records shape, filtered by `AccessPolicyService`.
+  - Writes run the ported `saveAcademicRecord` rules on the loaded records inside a transaction holding `pg_advisory_xact_lock(school)`, then write only the rows that changed, in dependency order.
+  - Each kind of record needs a permission:
+    - `classes.manage`: years, sections, subjects, allocations, timetable
+    - `people.manage`: teachers, students, guardians, links, enrolments
+    - `announcements.manage`, plus the announcements module
+  - Temporary IDs from the web app are replaced by UUIDs.
+- **People.** A teacher, student or guardian is a `SchoolMembership` holding that built-in role. Teacher status maps to `isActive`, and student number to `studentNumber`. Name and email live on the shared `User`; they can be changed only while the account belongs to this school alone.
+- **Profiles: one person, several roles.**
+  - One `User` (credentials) and one `SchoolMembership` per school; each `MembershipRole` is a separate profile with its own `isActive`.
+  - A school session stores its profile (`AuthSession.membershipRoleId`), and the access token carries `sch`, `rol` and `prf`.
+  - `SessionsService.resolve` rejects a token whose school, role or profile differs from the session. `context()` loads that one role's permissions, checks that the role, membership and school are active, and never merges roles.
+  - Switching (`POST auth/switch`) moves the session in place: same absolute end, new refresh token.
+  - Phone-code sessions can only open Parent profiles.
+  - In the web app, `api-client` keeps a profile epoch: responses to requests started before a switch are dropped (`StaleResponseError`) and never replayed, and `server-academics` keys its records by that epoch.
+- **Custom roles.** `Role.baseRole` names the workspace a custom role opens; sessions treat it as that role. The rules in `modules/academics/roles.service.ts`:
+  - grant only permissions you hold (plus learner actions for student- or parent-based roles);
+  - built-in roles can't be edited;
+  - you can't edit a role you hold or change your own roles;
+  - teacher, student and parent roles come from people records;
+  - at least one active School Admin always remains;
+  - changes run under a per-school lock and are audited.

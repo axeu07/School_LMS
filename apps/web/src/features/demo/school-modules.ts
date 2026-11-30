@@ -72,3 +72,30 @@ export function useNavigation(role: DemoRole): NavGroup[] {
     }))
     .filter((group) => group.items.length);
 }
+
+/**
+ * Pages already backed by the server for client schools (Phase 3a). Other
+ * pages show a notice until their module moves to the server, so a client
+ * school's records never sit in a browser.
+ */
+export const serverReadySections = new Set([
+  "",
+  "academic-years",
+  "classes",
+  "subjects",
+  "allocations",
+  "timetable",
+  "teachers",
+  "students",
+  "parents",
+  "announcements",
+  "branding",
+  "roles",
+]);
+
+/** True when this page isn't on the server yet for a client school. */
+export function useClientPending(role: DemoRole) {
+  const { session } = useAuthState();
+  const client = !!session?.api?.client && session.role === role;
+  return (slug: string) => client && !serverReadySections.has(slug);
+}

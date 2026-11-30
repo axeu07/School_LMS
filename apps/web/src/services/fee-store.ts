@@ -14,6 +14,14 @@ const store = createLocalStore(
     recordAudit(
       diffFees(before, after, (id) => getAcademicSnapshot().schools[id]),
     ),
+  () => ({
+    structure: [],
+    invoices: [],
+    payments: [],
+    reminders: [],
+    gateway: { provider: "razorpay", enabled: false, mode: "test", keyId: "" },
+    counters: { invoice: 0, receipt: 0 },
+  }),
 );
 
 export function useFeeState() {

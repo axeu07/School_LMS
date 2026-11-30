@@ -76,6 +76,7 @@ const expected = {
     "Recruitment",
     "School Settings",
     "School Branding",
+    "Roles & Permissions",
     "Data & Privacy",
     "Audit Log",
   ],

@@ -14,6 +14,8 @@ import type { NextFunction, Request, Response } from "express";
  *   one network address isn't limited as one person;
  * - a sign-in attempt counts against the IP *and* the account it names, so
  *   one family's attempts don't block the rest of the school;
+ * - a token refresh (or another call carrying the refresh cookie) counts
+ *   against that session, so a school's reloads don't share one limit;
  * - anything else counts against the IP.
  * A separate per-IP ceiling (the "ip" throttler) still caps each address.
  */
@@ -35,9 +37,14 @@ export function accountTracker(secret: string) {
         ":account:" +
         createHash("sha256").update(named.trim().toLowerCase()).digest("hex")
       );
+    const session = refreshCookie.exec(String(req.headers.cookie ?? ""))?.[1];
+    if (session)
+      return "session:" + createHash("sha256").update(session).digest("hex");
     return "ip:" + ip;
   };
 }
+
+const refreshCookie = /(?:^|;\s*)acadmaxis_rt=([^;]+)/;
 
 export const ipTracker = (request: Record<string, unknown>) =>
   "ip:" + ((request as unknown as Request).ip ?? "unknown");

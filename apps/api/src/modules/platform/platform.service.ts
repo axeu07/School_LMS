@@ -101,13 +101,16 @@ export class PlatformService {
           code: true,
           _count: {
             select: {
-              memberships: { where: { membership: { isActive: true } } },
+              memberships: {
+                where: { isActive: true, membership: { isActive: true } },
+              },
             },
           },
         },
       }),
       db.membershipRole.findMany({
         where: {
+          isActive: true,
           role: { code: "school-admin" },
           membership: { isActive: true },
         },
@@ -397,7 +400,7 @@ export class PlatformService {
     let adminRoleId = "";
     for (const code of schoolRoles) {
       const role = await tx.role.create({
-        data: { schoolId, code, name: roleNames[code] },
+        data: { schoolId, code, name: roleNames[code], baseRole: code },
         select: { id: true },
       });
       if (code === "school-admin") adminRoleId = role.id;

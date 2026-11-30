@@ -102,6 +102,8 @@ async function main() {
         plan: source.plan,
         status: source.status,
         featureOverrides: source.featureOverrides ?? {},
+        // Demo schools keep their records in the browser demo only.
+        isDemo: true,
         isActive: true,
       };
       const school = await db.school.upsert({
@@ -114,8 +116,13 @@ async function main() {
       for (const code of schoolRoles) {
         const role = await db.role.upsert({
           where: { schoolId_code: { schoolId: school.id, code } },
-          create: { schoolId: school.id, code, name: roleNames[code] },
-          update: { name: roleNames[code], isActive: true },
+          create: {
+            schoolId: school.id,
+            code,
+            name: roleNames[code],
+            baseRole: code,
+          },
+          update: { name: roleNames[code], baseRole: code, isActive: true },
         });
         roleIds.set(code, role.id);
         const wanted = rolePermissions[code].map((p) => permissionIds.get(p)!);

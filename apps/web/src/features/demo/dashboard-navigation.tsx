@@ -19,7 +19,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Brand } from "@/components/common/brand";
 import { SchoolBrand } from "../brand/school-brand";
 import { signOutTo, useWorkspaceSession } from "./session-guard";
-import { SchoolSwitcher } from "./api-session-ui";
+import { ProfileSwitcher } from "./api-session-ui";
 import { useNavigation, useSectionAllowed } from "./school-modules";
 import type { DemoRole, DemoRow } from "@/types/demo";
 import { useDemo } from "./demo-context";
@@ -506,7 +506,7 @@ export function DashboardHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
             ) : (
               <DemoBanner />
             )}
-            {session?.api && <SchoolSwitcher session={session} />}
+            {session?.api && <ProfileSwitcher session={session} />}
             {!session && (
               <Link
                 href={

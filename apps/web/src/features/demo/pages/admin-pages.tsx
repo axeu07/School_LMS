@@ -12,6 +12,7 @@ import { resetBrandingState } from "@/services/branding-store";
 import { resetPrivacyState } from "@/services/privacy-store";
 import { logAudit, resetAuditState } from "@/services/audit-store";
 import { resetLeaveState } from "@/services/leave-store";
+import { getClientSchool } from "@/services/local-store";
 import { SectionTopics } from "./results-pages";
 import {
   formatPercent,
@@ -29,8 +30,15 @@ import { navigation } from "../navigation";
 import { SectionCard } from "../page-header";
 
 export function AcademicPage({ tables }: { tables: AcademicTable[] }) {
-  const { actor, records } = useDemo();
-  return <AcademicWorkspace actor={actor} school={records} tables={tables} />;
+  const { actor, records, schoolId } = useDemo();
+  return (
+    <AcademicWorkspace
+      actor={actor}
+      school={records}
+      tables={tables}
+      linkPeople={getClientSchool() === schoolId}
+    />
+  );
 }
 
 export function AdminAssignments() {

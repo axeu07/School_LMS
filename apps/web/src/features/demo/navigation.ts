@@ -36,6 +36,7 @@ import {
   TrendingUp,
   Users,
   UsersRound,
+  UserCog,
   Zap,
   type LucideIcon,
 } from "lucide-react";
@@ -297,6 +298,12 @@ export const navigation: Record<DemoRole, NavGroup[]> = {
           "School Branding",
           Palette,
           "Logo, colours, school code and the sign-in page.",
+        ),
+        item(
+          "roles",
+          "Roles & Permissions",
+          UserCog,
+          "Built-in roles, custom roles and who holds them.",
         ),
         item(
           "privacy",

@@ -7,7 +7,8 @@ import { AttendanceWorkspace } from "./attendance-workspace";
 import { useDemo } from "./demo-context";
 import { EmptyState } from "./dashboard-widgets";
 import { findNavItem } from "./navigation";
-import { useSectionAllowed } from "./school-modules";
+import { useClientPending, useSectionAllowed } from "./school-modules";
+import { RolesPage } from "./pages/roles-page";
 import { apiEnabled } from "@/services/api-client";
 import { useApiSession } from "./api-session-ui";
 import { PlatformAdminsPanel } from "./pages/platform-admins-api";
@@ -152,6 +153,8 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
       return <SchoolBrandingPage />;
     case "school-admin/privacy":
       return <PrivacyAdmin />;
+    case "school-admin/roles":
+      return <RolesPage />;
     case "school-admin/audit":
       return <AuditPage />;
     case "parent/privacy":
@@ -236,6 +239,7 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
 export function SectionPage({ slug }: { slug: string }) {
   const { role } = useDemo();
   const allowed = useSectionAllowed(role);
+  const pending = useClientPending(role);
   const entry = findNavItem(role, slug);
   if (!entry) return <EmptyState>This page is unavailable.</EmptyState>;
   if (!allowed(slug))
@@ -244,6 +248,20 @@ export function SectionPage({ slug }: { slug: string }) {
         {entry.title} isn&apos;t switched on for your school. Contact ACADMAXIS
         if you need it.
       </EmptyState>
+    );
+  if (pending(slug))
+    return (
+      <>
+        <PageHeader
+          title={entry.title}
+          description={entry.description}
+          group={entry.group}
+        />
+        <EmptyState>
+          {entry.title} is being connected to your school&apos;s records on the
+          ACADMAXIS server and will open here soon.
+        </EmptyState>
+      </>
     );
   return (
     <>

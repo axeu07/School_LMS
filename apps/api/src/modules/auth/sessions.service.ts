@@ -20,7 +20,7 @@ import type {
   RequestMeta,
   SupportAccess,
 } from "./auth.types";
-import { primaryRole, type AppRole } from "./permissions";
+import { primaryRole } from "./permissions";
 import { newRefreshToken, sha256Hex } from "./tokens";
 
 const minute = 60_000;
@@ -33,6 +33,8 @@ export interface OpenedSession {
   expiresAt: Date;
   userId: string;
   schoolId: string | null;
+  /** The profile (role assignment) a school session acts as. */
+  profileId: string | null;
   support?: SupportAccess | null;
 }
 
@@ -66,6 +68,7 @@ export class SessionsService {
   async open(
     userId: string,
     schoolId: string | null,
+    profileId: string | null,
     method: SignInMethod,
     meta: RequestMeta,
     now = new Date(),
@@ -78,6 +81,7 @@ export class SessionsService {
       data: {
         userId,
         schoolId,
+        membershipRoleId: profileId,
         method,
         refreshTokenHash: sha256Hex(refreshToken),
         userAgent: meta.userAgent,
@@ -87,7 +91,53 @@ export class SessionsService {
       },
       select: { id: true },
     });
-    return { sessionId: session.id, refreshToken, expiresAt, userId, schoolId };
+    return {
+      sessionId: session.id,
+      refreshToken,
+      expiresAt,
+      userId,
+      schoolId,
+      profileId,
+    };
+  }
+
+  /**
+   * Moves an open session to another school or profile (in-app switching),
+   * keeping its absolute end, and replaces its refresh token. Access tokens
+   * issued before the move stop working: they name the old profile.
+   */
+  async move(
+    sessionId: string,
+    schoolId: string | null,
+    profileId: string | null,
+    now = new Date(),
+  ): Promise<OpenedSession> {
+    const next = newRefreshToken();
+    const { count } = await this.prisma.db.authSession.updateMany({
+      where: { id: sessionId, revokedAt: null },
+      data: {
+        schoolId,
+        membershipRoleId: profileId,
+        supportSchoolId: null,
+        supportReason: null,
+        supportEndsAt: null,
+        refreshTokenHash: sha256Hex(next),
+        lastUsedAt: now,
+      },
+    });
+    if (count !== 1) throw new UnauthorizedException(messages.sessionEnded);
+    const session = await this.prisma.db.authSession.findUniqueOrThrow({
+      where: { id: sessionId },
+      select: { userId: true, expiresAt: true },
+    });
+    return {
+      sessionId,
+      refreshToken: next,
+      expiresAt: session.expiresAt,
+      userId: session.userId,
+      schoolId,
+      profileId,
+    };
   }
 
   /**
@@ -114,29 +164,40 @@ export class SessionsService {
       expiresAt: session.expiresAt,
       userId: session.userId,
       schoolId: session.schoolId,
+      profileId: session.membershipRoleId,
       support: supportOf(session),
     };
   }
 
-  /** Builds the request's AuthContext, or rejects if the session has ended. */
+  /**
+   * Builds the request's AuthContext, or rejects if the session has ended or
+   * the token was issued for a different school, role or profile than the
+   * session now has (e.g. before a profile switch).
+   */
   async resolve(
-    sessionId: string,
-    userId: string,
+    token: AccessTokenPayload,
     now = new Date(),
   ): Promise<AuthContext> {
     const session = await this.prisma.db.authSession.findUnique({
-      where: { id: sessionId },
+      where: { id: token.sid },
     });
-    if (!session || session.userId !== userId)
+    if (!session || session.userId !== token.sub)
       throw new UnauthorizedException(messages.sessionEnded);
     await this.assertOpen(session, now);
     const context = await this.context(
-      userId,
+      token.sub,
       session.schoolId,
       session.id,
       supportOf(session),
       now,
+      session.membershipRoleId,
     );
+    if (
+      context.schoolId !== token.sch ||
+      context.profileId !== (token.prf ?? null) ||
+      context.role !== token.rol
+    )
+      throw new UnauthorizedException(messages.sessionEnded);
     if (now.getTime() - session.lastUsedAt.getTime() > touchEveryMs) {
       await this.prisma.db.authSession.update({
         where: { id: session.id },
@@ -179,9 +240,13 @@ export class SessionsService {
    * After an email sign-in that opens several schools, this short-lived
    * token lets the user pick one without typing the password again.
    */
-  selectionToken(userId: string, method: SignInMethod): Promise<string> {
+  selectionToken(
+    userId: string,
+    method: SignInMethod,
+    schoolId: string | null = null,
+  ): Promise<string> {
     return this.jwt.signAsync(
-      { sub: userId, mth: method },
+      { sub: userId, mth: method, sch: schoolId },
       {
         expiresIn: authPolicy.selectionMinutes * 60,
         issuer: tokenIssuer,
@@ -195,12 +260,18 @@ export class SessionsService {
       const payload = await this.jwt.verifyAsync<{
         sub: string;
         mth: SignInMethod;
+        sch?: string | null;
       }>(token, {
         algorithms: ["HS256"],
         issuer: tokenIssuer,
         audience: selectionAudience,
       });
-      return { userId: payload.sub, method: payload.mth };
+      // A sign-in at one school's page chooses among that school's profiles.
+      return {
+        userId: payload.sub,
+        method: payload.mth,
+        schoolId: payload.sch ?? null,
+      };
     } catch {
       throw new UnauthorizedException(messages.selectionExpired);
     }
@@ -211,6 +282,8 @@ export class SessionsService {
       sub: context.userId,
       sid: context.sessionId,
       sch: context.schoolId,
+      prf: context.profileId,
+      rol: context.role,
     };
     return this.jwt.signAsync(payload, {
       expiresIn: authPolicy.accessTokenMinutes * 60,
@@ -232,9 +305,11 @@ export class SessionsService {
   }
 
   /**
-   * The user's current roles, permissions and features in the session's
-   * school. A platform session holds no school permissions; during an
-   * unexpired support session it acts as that school's School Admin.
+   * What the session may do: the permissions and record access of its one
+   * profile (role assignment) in the session's school. Someone holding
+   * several roles never gets them combined; they switch profiles instead.
+   * A platform session holds no school permissions; during an unexpired
+   * support session it acts as that school's School Admin.
    */
   async context(
     userId: string,
@@ -242,6 +317,7 @@ export class SessionsService {
     sessionId: string,
     support: SupportAccess | null = null,
     now = new Date(),
+    profileId: string | null = null,
   ): Promise<AuthContext> {
     const user = await this.prisma.db.user.findUnique({
       where: { id: userId },
@@ -263,8 +339,10 @@ export class SessionsService {
           sessionId,
           schoolId: null,
           membershipId: null,
+          profileId: null,
           role: "super-admin",
           roles: ["super-admin"],
+          roleName: isPlatformOwner ? "Platform Owner" : "Super Admin",
           permissions: new Set(),
           features: new Set(featureKeys),
           modules: new Set(moduleKeys),
@@ -275,62 +353,74 @@ export class SessionsService {
       );
     }
 
-    const membership = await this.prisma.db.schoolMembership.findUnique({
-      where: { schoolId_userId: { schoolId, userId } },
+    // A school session always names its profile.
+    if (!profileId) throw new UnauthorizedException(messages.sessionEnded);
+    const assignment = await this.prisma.db.membershipRole.findUnique({
+      where: { id: profileId },
       select: {
-        id: true,
+        schoolId: true,
         isActive: true,
-        school: {
+        membership: {
           select: {
+            id: true,
+            userId: true,
             isActive: true,
-            plan: true,
-            featureOverrides: true,
-            moduleSwitches: true,
+            school: {
+              select: {
+                isActive: true,
+                plan: true,
+                featureOverrides: true,
+                moduleSwitches: true,
+              },
+            },
           },
         },
-        roles: {
-          where: { role: { isActive: true } },
+        role: {
           select: {
-            role: {
-              select: {
-                code: true,
-                permissions: {
-                  select: { permission: { select: { code: true } } },
-                },
-              },
+            code: true,
+            name: true,
+            baseRole: true,
+            isActive: true,
+            permissions: {
+              select: { permission: { select: { code: true } } },
             },
           },
         },
       },
     });
-    const roles = membership?.roles.map(({ role }) => role.code) ?? [];
-    const role = primaryRole(roles);
-    if (!membership?.isActive || !membership.school.isActive || !role)
+    // A custom role opens the workspace of its base role.
+    const role = assignment
+      ? primaryRole([assignment.role.baseRole ?? assignment.role.code])
+      : undefined;
+    if (
+      !assignment ||
+      !role ||
+      assignment.schoolId !== schoolId ||
+      assignment.membership.userId !== userId ||
+      !assignment.isActive ||
+      !assignment.role.isActive ||
+      !assignment.membership.isActive ||
+      !assignment.membership.school.isActive
+    )
       throw new UnauthorizedException(messages.sessionEnded);
 
+    const school = assignment.membership.school;
     return {
       userId,
       sessionId,
       schoolId,
-      membershipId: membership.id,
+      membershipId: assignment.membership.id,
+      profileId,
       role,
-      roles: roles.filter(
-        (code): code is AppRole => primaryRole([code]) !== undefined,
-      ),
+      roles: [role],
+      roleName: assignment.role.name,
       permissions: new Set(
-        membership.roles.flatMap(({ role }) =>
-          role.permissions.map(({ permission }) => permission.code),
-        ),
+        assignment.role.permissions.map(({ permission }) => permission.code),
       ),
       features: new Set(
-        effectiveFeatures(
-          membership.school.plan,
-          membership.school.featureOverrides,
-        ),
+        effectiveFeatures(school.plan, school.featureOverrides),
       ),
-      modules: new Set(
-        accessibleModules(membership.school, this.entitlementsEnforced),
-      ),
+      modules: new Set(accessibleModules(school, this.entitlementsEnforced)),
       isSuperAdmin: false,
       isPlatformOwner: false,
       support: null,
@@ -365,8 +455,10 @@ export class SessionsService {
       sessionId,
       schoolId: support.schoolId,
       membershipId: null,
+      profileId: null,
       role: "school-admin",
       roles: ["school-admin"],
+      roleName: "School Admin",
       permissions: new Set(
         adminRole.permissions.map(({ permission }) => permission.code),
       ),

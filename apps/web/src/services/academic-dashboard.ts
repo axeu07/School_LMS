@@ -1,5 +1,5 @@
 import { academicRecords } from "@/mocks/academics";
-import type { DemoRole, SchoolId } from "@/types/demo";
+import type { DemoRole, Person, School, SchoolId } from "@/types/demo";
 import {
   currentEnrollment,
   linkedStudents,
@@ -10,27 +10,66 @@ import { assignmentsFor, localCalendarDate } from "./assignment-model";
 import { attendanceFor, attendancePercentage } from "./attendance-model";
 import { getDemoDashboard } from "./demo-service";
 
+/** A client school (records on the server): who is signed in. */
+export type ClientWorkspace = { school: School; person: Person };
+
+/**
+ * The dashboard layout for a client school: the same panels and stats as
+ * the demo, with every figure and row empty until the school's own records
+ * fill them in below.
+ */
+function blankDashboard(role: DemoRole, client: ClientWorkspace) {
+  const template = getDemoDashboard(role, "westfield");
+  if (!template) return;
+  return {
+    ...template,
+    school: client.school,
+    person: client.person,
+    children: [] as typeof template.children,
+    child: undefined as typeof template.child | undefined,
+    courses: [],
+    notifications: [],
+    stats: template.stats.map((item) => ({ ...item, value: "—", note: "" })),
+    chart: {
+      ...template.chart,
+      description: "No results recorded yet.",
+      labels: [],
+      values: [],
+    },
+    panels: template.panels.map((panel) => ({ ...panel, rows: [] })),
+  };
+}
+
 export function getAcademicDashboard(
   role: DemoRole,
   schoolId: SchoolId,
   school: AcademicSchool,
   childId: string,
+  client?: ClientWorkspace,
 ) {
-  const source = academicRecords.find((item) => item.schoolId === schoolId);
-  if (!source) return;
-  const children = linkedStudents(school, source.parent.id);
+  const source = client
+    ? undefined
+    : academicRecords.find((item) => item.schoolId === schoolId);
+  if (!source && !client) return;
+  const children = linkedStudents(
+    school,
+    client ? client.person.id : source!.parent.id,
+  );
   const child = children.find((item) => item.id === childId) ?? children[0];
   // A student workspace passes its own learner id in place of a child id.
-  const base = getDemoDashboard(
-    role,
-    schoolId,
-    role === "student" ? childId : child?.id,
-  );
+  const base = client
+    ? blankDashboard(role, client)
+    : getDemoDashboard(
+        role,
+        schoolId,
+        role === "student" ? childId : child?.id,
+      );
   if (!base) return;
   const person =
     role === "parent"
-      ? (school.guardians.find((item) => item.id === source.parent.id) ??
-        base.person)
+      ? (school.guardians.find(
+          (item) => item.id === (client ? client.person.id : source!.parent.id),
+        ) ?? base.person)
       : role === "student"
         ? (school.students.find((item) => item.id === base.person.id) ??
           base.person)
@@ -274,7 +313,9 @@ export function getAcademicDashboard(
       }),
     });
   const newChild =
-    role === "parent" && !source.learners.some((item) => item.id === child?.id);
+    !!source &&
+    role === "parent" &&
+    !source.learners.some((item) => item.id === child?.id);
   return {
     ...base,
     person,

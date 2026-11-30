@@ -1,20 +1,32 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type ReactNode,
+} from "react";
 import { useRouter } from "next/navigation";
-import { ArrowLeftRight, LifeBuoy, LogOut } from "lucide-react";
-import { roleProfiles } from "@/mocks/academics";
+import { ArrowLeftRight, LifeBuoy } from "lucide-react";
 import { useAcademicState } from "@/services/academic-store";
 import * as remote from "@/services/api-client";
-import type { SchoolOption } from "@/services/api-client";
-import { hasDemoWorkspace } from "@/services/api-session";
+import type { ProfileOption } from "@/services/api-client";
+import { toSchoolBranding } from "@/services/api-session";
+import { setClientBranding } from "@/services/branding-store";
+import { getClientSchool, setClientSchool } from "@/services/local-store";
+import {
+  clearServerAcademics,
+  loadServerAcademics,
+  serverRecords,
+  subscribeServerAcademics,
+  syncErrorEvent,
+} from "@/services/server-academics";
 import type { Session } from "@/services/auth-model";
 import { useAuthState } from "@/services/auth-store";
 import type { DemoRole } from "@/types/demo";
 import { errorText, enterWorkspace } from "../auth/api-entry";
-import { EmptyState } from "./dashboard-widgets";
 import { useNow } from "@/services/learning-store";
-import { signOutTo } from "./session-guard";
 
 /** The API session for this workspace's role, if any. */
 export function useApiSession(role: DemoRole) {
@@ -22,39 +34,91 @@ export function useApiSession(role: DemoRole) {
   return session?.api && session.role === role ? session : null;
 }
 
+const noSubscription = () => () => {};
+
 /**
- * A school onboarded through the API has no browser demo records, and its
- * modules move to the server in Phase 3. Until then its workspace explains
- * that instead of showing another school's demo data.
+ * Opens a client school's workspace: binds the school (so browser stores
+ * keep nothing for it), loads its branding and its records from the server,
+ * and waits until they are ready. Demo schools and the browser demo pass
+ * straight through.
  */
-export function WorkspacePending({ session }: { session: Session }) {
+export function ClientSchoolGate({
+  role,
+  children,
+}: {
+  role: DemoRole;
+  children: ReactNode;
+}) {
   const router = useRouter();
-  return (
-    <main className="route-message">
-      <EmptyState>
-        You&apos;re signed in to {session.api?.schoolCode || "your school"} as{" "}
-        {roleProfiles[session.role].label}. This school&apos;s workspace opens
-        once its records are set up on the server.
-      </EmptyState>
-      <div className="card-actions">
-        <SchoolSwitcher session={session} />
-        <button
-          type="button"
-          className="button button-outline"
-          onClick={() => signOutTo(router, session, "signedOut")}
-        >
-          <LogOut size={16} aria-hidden="true" />
-          Sign out
-        </button>
-      </div>
-    </main>
+  const { session: signedIn } = useAuthState();
+  const session = signedIn?.api && signedIn.role === role ? signedIn : null;
+  const client = session?.api?.client ? session.school : null;
+  // Records belong to the profile: a switch (even to another profile with
+  // the same workspace) loads them again.
+  const profile = session?.account ?? "";
+  // Signed in to another workspace (e.g. just switched profile): open that
+  // one instead of showing this workspace's demo.
+  const elsewhere =
+    remote.apiEnabled && signedIn?.api && !session ? signedIn.role : null;
+  // The first render can't see the browser's saved session; with the API on,
+  // wait for it so a client school never flashes the demo workspace.
+  const hydrated = useSyncExternalStore(
+    noSubscription,
+    () => true,
+    () => false,
   );
+  const loaded = useSyncExternalStore(
+    subscribeServerAcademics,
+    () => !!client && getClientSchool() === client && !!serverRecords(client),
+    () => false,
+  );
+  useEffect(() => {
+    if (elsewhere) {
+      router.replace("/demo/" + elsewhere);
+      return;
+    }
+    if (!client) {
+      setClientSchool(null);
+      clearServerAcademics();
+      return;
+    }
+    setClientSchool(client);
+    remote
+      .schoolBranding()
+      .then((branding) => setClientBranding(toSchoolBranding(branding)))
+      .catch(() => {});
+    void loadServerAcademics(client);
+  }, [client, profile, elsewhere, router]);
+  if (elsewhere)
+    return <main className="route-message">Opening your workspace…</main>;
+  if ((remote.apiEnabled && !hydrated) || (client && !loaded))
+    return <main className="route-message">Loading your school…</main>;
+  return <>{children}</>;
 }
 
-export const needsServerWorkspace = (session: Session | null) =>
-  !!session?.api &&
-  session.school !== "platform" &&
-  !hasDemoWorkspace(session.school);
+/** Announces a change the server refused (the change is undone). */
+export function SyncErrorNotice() {
+  const [message, setMessage] = useState("");
+  useEffect(() => {
+    const show = (event: Event) =>
+      setMessage(String((event as CustomEvent).detail ?? ""));
+    window.addEventListener(syncErrorEvent, show);
+    return () => window.removeEventListener(syncErrorEvent, show);
+  }, []);
+  if (!message) return null;
+  return (
+    <div className="support-banner sync-error" role="alert">
+      <span>Not saved: {message}</span>
+      <button
+        type="button"
+        className="button button-outline"
+        onClick={() => setMessage("")}
+      >
+        Dismiss
+      </button>
+    </div>
+  );
+}
 
 /** Shown while a Super Admin supports a school. Ends it on request or time. */
 export function SupportBanner({ session }: { session: Session }) {
@@ -97,38 +161,55 @@ export function SupportBanner({ session }: { session: Session }) {
   );
 }
 
-/** Lets someone with several schools (or the platform) move between them. */
-export function SchoolSwitcher({ session }: { session: Session }) {
+/**
+ * Lets someone with several profiles (roles in a school, other schools, or
+ * the platform console) move between them without signing in again.
+ */
+export function ProfileSwitcher({ session }: { session: Session }) {
   const router = useRouter();
   const academic = useAcademicState();
-  const [options, setOptions] = useState<SchoolOption[]>([]);
+  const [listed, setListed] = useState<{
+    account: string;
+    options: ProfileOption[];
+  }>({ account: "", options: [] });
   const [error, setError] = useState("");
-  const current = session.school;
+  const [busy, setBusy] = useState(false);
+  const account = session.account;
+  const support = !!session.api?.support;
 
   useEffect(() => {
-    if (!session.api || session.api.support) return;
+    if (support) return;
     let live = true;
     remote
-      .listMySchools()
-      .then((result) => live && setOptions(result.options))
+      .listMyProfiles()
+      .then((result) => {
+        if (live) setListed({ account, options: result.options });
+      })
       .catch(() => {});
     return () => {
       live = false;
     };
-  }, [session.api]);
+  }, [account, support]);
 
-  const others = options.filter(
-    (option) => (option.school?.slug ?? "platform") !== current,
+  const current = session.api?.profileId ?? null;
+  const others = (listed.account === account ? listed.options : []).filter(
+    (option) =>
+      option.profile
+        ? option.profile !== current
+        : session.school !== "platform",
   );
-  if (!others.length) return null;
+  if (!session.api || !others.length) return null;
 
-  async function go(choice: string) {
+  async function go(option: ProfileOption) {
     setError("");
+    setBusy(true);
     try {
-      const profile = await remote.switchSchool(choice);
+      const profile = await remote.switchProfile(option);
       enterWorkspace(router, academic, profile, session.method);
     } catch (failure) {
       setError(errorText(failure));
+    } finally {
+      setBusy(false);
     }
   }
 
@@ -139,14 +220,15 @@ export function SchoolSwitcher({ session }: { session: Session }) {
       </p>
       {others.map((option) => (
         <button
-          key={option.school?.id ?? "platform"}
+          key={option.profile ?? "platform"}
           type="button"
-          onClick={() => go(option.school?.id ?? "platform")}
+          disabled={busy}
+          onClick={() => go(option)}
         >
           {option.school?.displayName ?? "ACADMAXIS Platform"}
           <small>
             {" · "}
-            {option.roles.map((role) => roleProfiles[role].label).join(", ")}
+            {option.roleName}
           </small>
         </button>
       ))}
