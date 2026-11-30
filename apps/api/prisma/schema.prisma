@@ -83,6 +83,14 @@ model School {
   attendanceMarks  AttendanceMark[]
   leaveRequests    LeaveRequest[]
   leaveNotices     LeaveNotification[]
+  // Phase 4: fees and payments
+  feeSettings      FeeSettings?
+  feeItems         FeeItem[]
+  feeInvoices      FeeInvoice[]
+  feePayments      FeePayment[]
+  feeReminders     FeeReminder[]
+  paymentOrders    PaymentOrder[]
+  paymentEvents    PaymentWebhookEvent[]
   createdAt        DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime            @updatedAt @db.Timestamptz(3)
 }
@@ -145,6 +153,9 @@ model SchoolMembership {
   leaveSubmitted     LeaveRequest[]              @relation("LeaveSubmitter")
   leaveToReview      LeaveRequest[]              @relation("LeaveReviewer")
   leaveNotices       LeaveNotification[]         @relation("LeaveRecipient")
+  feeInvoices        FeeInvoice[]                @relation("FeeInvoiceStudent")
+  feePaymentsTaken   FeePayment[]                @relation("FeePaymentRecorder")
+  paymentOrders      PaymentOrder[]              @relation("PaymentOrderPayer")
   createdAt          DateTime                    @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime                    @updatedAt @db.Timestamptz(3)
 
@@ -232,6 +243,7 @@ model AcademicYear {
   status    String    @default("Draft") @db.VarChar(16)
   school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   sections  Section[]
+  feeItems  FeeItem[]
   createdAt DateTime  @default(now()) @db.Timestamptz(3)
   updatedAt DateTime  @updatedAt @db.Timestamptz(3)
 
@@ -606,4 +618,161 @@ model AuditEvent {
 
   @@index([schoolId, createdAt])
   @@index([userId, createdAt])
+}
+
+// ---------- Phase 4: fees and payments (fee-model.ts) ----------
+// Record ids are the LMS model's own ("<slug>-inv-12"), unique per school.
+// Amounts are whole rupees, as in the LMS. Payments are never deleted.
+
+/// A school's fee numbering and its Razorpay account. The secrets are
+/// AES-256-GCM encrypted (PAYMENT_CREDENTIALS_KEY) and never leave the API.
+model FeeSettings {
+  schoolId       String   @id @db.Uuid
+  invoiceCounter Int      @default(0)
+  receiptCounter Int      @default(0)
+  gatewayEnabled Boolean  @default(false)
+  /// test or live.
+  gatewayMode    String   @default("test") @db.VarChar(4)
+  /// Razorpay Key ID (public).
+  keyId          String   @default("") @db.VarChar(40)
+  keySecret      String?
+  webhookSecret  String?
+  school         School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt      DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime @updatedAt @db.Timestamptz(3)
+}
+
+/// One charge in the fee structure, billed to every student in a class.
+model FeeItem {
+  schoolId       String       @db.Uuid
+  id             String       @db.VarChar(120)
+  academicYearId String       @db.Uuid
+  /// A class label from Classes & Sections, or "All".
+  grade          String       @db.VarChar(80)
+  name           String       @db.VarChar(160)
+  amount         Int
+  dueOn          DateTime     @db.Date
+  /// [{ label, amount, due }] for an installment plan; null when paid at once.
+  installments   Json?
+  school         School       @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  year           AcademicYear @relation(fields: [schoolId, academicYearId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  invoices       FeeInvoice[]
+  createdAt      DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt      DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+}
+
+/// A student's fee allocation: one fee (or one installment of it).
+model FeeInvoice {
+  schoolId            String           @db.Uuid
+  id                  String           @db.VarChar(120)
+  number              String           @db.VarChar(40)
+  studentMembershipId String           @db.Uuid
+  feeId               String           @db.VarChar(120)
+  /// 1-based installment of the fee; null for a fee paid at once.
+  installment         Int?
+  amount              Int
+  issuedOn            DateTime         @db.Date
+  dueOn               DateTime         @db.Date
+  cancelled           Boolean          @default(false)
+  concessionAmount    Int?
+  concessionReason    String?          @db.VarChar(200)
+  concessionOn        DateTime?        @db.Date
+  school              School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student             SchoolMembership @relation("FeeInvoiceStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  fee                 FeeItem          @relation(fields: [schoolId, feeId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  payments            FeePayment[]
+  reminders           FeeReminder[]
+  orders              PaymentOrder[]
+  createdAt           DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+  @@unique([schoolId, number])
+  @@index([schoolId, studentMembershipId])
+}
+
+/// A payment and its receipt: offline (Recorded), demo (Simulated) or Razorpay (Captured).
+model FeePayment {
+  schoolId               String            @db.Uuid
+  id                     String            @db.VarChar(120)
+  receipt                String            @db.VarChar(40)
+  invoiceId              String            @db.VarChar(120)
+  amount                 Int
+  /// Cash, Cheque, Bank transfer, UPI or Online.
+  method                 String            @db.VarChar(16)
+  paidOn                 DateTime          @db.Date
+  reference              String            @db.VarChar(200)
+  status                 String            @db.VarChar(10)
+  provider               String            @default("") @db.VarChar(10)
+  razorpayOrderId        String            @default("") @db.VarChar(64)
+  razorpayPaymentId      String?           @db.VarChar(64)
+  razorpaySignature      String            @default("") @db.VarChar(256)
+  /// Gateway excess over the balance, to refund by hand.
+  refundDue              Int?
+  refundedOn             DateTime?         @db.Date
+  /// The refund recorded: always the full refund due.
+  refundedAmount         Int?
+  /// The refund's transaction reference (e.g. Razorpay rfnd_...).
+  refundReference        String?           @db.VarChar(100)
+  /// The staff member who recorded it; null for gateway payments.
+  recordedByMembershipId String?           @db.Uuid
+  school                 School            @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  invoice                FeeInvoice        @relation(fields: [schoolId, invoiceId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  recordedBy             SchoolMembership? @relation("FeePaymentRecorder", fields: [schoolId, recordedByMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt              DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+  @@unique([schoolId, receipt])
+  @@unique([schoolId, razorpayPaymentId])
+  @@index([schoolId, invoiceId])
+}
+
+model FeeReminder {
+  schoolId  String     @db.Uuid
+  id        String     @db.VarChar(120)
+  invoiceId String     @db.VarChar(120)
+  sentOn    DateTime   @db.Date
+  /// In-app, Email, SMS or WhatsApp.
+  channel   String     @db.VarChar(10)
+  school    School     @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  invoice   FeeInvoice @relation(fields: [schoolId, invoiceId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+}
+
+/// A Razorpay order opened for an invoice balance. The amount charged is
+/// taken from here, never from the browser.
+model PaymentOrder {
+  schoolId              String           @db.Uuid
+  /// Razorpay order ID (order_...).
+  id                    String           @db.VarChar(64)
+  invoiceId             String           @db.VarChar(120)
+  amount                Int
+  /// created or paid.
+  status                String           @default("created") @db.VarChar(10)
+  keyId                 String           @db.VarChar(40)
+  createdByMembershipId String           @db.Uuid
+  school                School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  invoice               FeeInvoice       @relation(fields: [schoolId, invoiceId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy             SchoolMembership @relation("PaymentOrderPayer", fields: [schoolId, createdByMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt             DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+}
+
+/// Razorpay webhook deliveries already handled (X-Razorpay-Event-Id), so a
+/// redelivery is acknowledged without being processed twice.
+model PaymentWebhookEvent {
+  schoolId   String   @db.Uuid
+  eventId    String   @db.VarChar(64)
+  event      String   @db.VarChar(40)
+  school     School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  receivedAt DateTime @default(now()) @db.Timestamptz(3)
+
+  @@id([schoolId, eventId])
 }

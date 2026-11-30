@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import type { NestExpressApplication } from "@nestjs/platform-express";
 import cookieParser from "cookie-parser";
 import helmet from "helmet";
+import { raw } from "express";
 import { HttpAdapterHost } from "@nestjs/core";
 import {
   ErrorLoggingFilter,
@@ -32,6 +33,12 @@ export function configureApp(app: NestExpressApplication): ApiConfiguration {
   );
   // Room for a branding logo (a data URL of up to ~280 KB) and a bulk
   // import of 1,000 rows (about 700 KB of JSON); nothing larger.
+  // Razorpay webhooks are verified against the exact bytes sent, so that
+  // route keeps its body raw (the JSON parser then skips it).
+  app.use(
+    "/api/payments/razorpay/webhook",
+    raw({ type: () => true, limit: "256kb" }),
+  );
   app.useBodyParser("json", { limit: "1mb" });
   app.use(cookieParser());
   app.useGlobalPipes(

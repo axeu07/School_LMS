@@ -32,7 +32,8 @@ const importer = await import("../src/services/import-model.ts");
 const privacy = await import("../src/services/privacy-model.ts");
 const audit = await import("../src/services/audit-model.ts");
 const { learningSeed } = await import("../src/services/learning-model.ts");
-const { feeSeed, recordPayment } = await import("../src/services/fee-model.ts");
+const { feeSeed } = await import("../src/services/fee-seed.ts");
+const { recordPayment } = await import("../src/services/fee-model.ts");
 
 const admin = {
   school: "westfield",

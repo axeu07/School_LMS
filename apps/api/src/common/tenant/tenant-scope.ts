@@ -36,6 +36,14 @@ export const schoolScopedModels = new Set([
   "AttendanceMark",
   "LeaveRequest",
   "LeaveNotification",
+  // Phase 4: fees and payments
+  "FeeSettings",
+  "FeeItem",
+  "FeeInvoice",
+  "FeePayment",
+  "FeeReminder",
+  "PaymentOrder",
+  "PaymentWebhookEvent",
 ]);
 
 const filtered = new Set([

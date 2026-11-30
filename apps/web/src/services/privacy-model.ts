@@ -544,6 +544,8 @@ export function buildExport(
         amount: invoice.amount,
         due: invoice.due,
         cancelled: invoice.cancelled,
+        installment: invoice.installment,
+        concession: invoice.concession,
         payments: fees!.payments
           .filter((row) => row.invoice === invoice.id)
           .map((row) => ({
@@ -551,6 +553,7 @@ export function buildExport(
             amount: row.amount,
             method: row.method,
             paidOn: row.paidOn,
+            refundDue: row.refundDue,
           })),
       })),
     leaveRequests: (leave?.requests ?? [])

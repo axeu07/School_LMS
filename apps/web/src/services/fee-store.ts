@@ -1,10 +1,13 @@
 "use client";
 
-import { decodeFeeState, feeSeed, type FeeState } from "./fee-model";
-import { createLocalStore, useLocalStore } from "./local-store";
+import { useSyncExternalStore } from "react";
+import type { FeeSchool, FeeState } from "./fee-model";
+import { decodeFeeState, feeSeed } from "./fee-seed";
+import { createLocalStore, getClientSchool } from "./local-store";
 import { getAcademicSnapshot } from "./academic-store";
 import { diffFees } from "./audit-model";
 import { recordAudit } from "./audit-store";
+import { saveServerFees, serverFees, subscribeServerFees } from "./server-fees";
 
 const store = createLocalStore(
   "school-lms-fees",
@@ -24,11 +27,55 @@ const store = createLocalStore(
   }),
 );
 
+/**
+ * Demo schools: fees in this browser. A signed-in client school: its
+ * records from the server (services/server-fees.ts), never stored here.
+ */
+let serverView:
+  { base: FeeState; doc: FeeSchool; slug: string; state: FeeState } | undefined;
+
+function snapshot(): FeeState {
+  const base = store.snapshot();
+  const slug = getClientSchool();
+  const doc = slug ? serverFees(slug) : undefined;
+  if (!slug || !doc) return base;
+  if (
+    serverView?.base !== base ||
+    serverView.doc !== doc ||
+    serverView.slug !== slug
+  )
+    serverView = {
+      base,
+      doc,
+      slug,
+      state: { ...base, schools: { ...base.schools, [slug]: doc } },
+    };
+  return serverView.state;
+}
+
+function subscribe(callback: () => void) {
+  const local = store.subscribe(callback);
+  const server = subscribeServerFees(callback);
+  return () => {
+    local();
+    server();
+  };
+}
+
 export function useFeeState() {
-  return useLocalStore(store);
+  return useSyncExternalStore(subscribe, snapshot, store.serverSnapshot);
 }
 
 export function updateFeeState(update: (state: FeeState) => FeeState) {
+  const slug = getClientSchool();
+  if (slug && serverFees(slug)) {
+    // The LMS rules run here first (their messages show at once); the
+    // server runs the same command again and records it.
+    const next = update(snapshot());
+    const school = (next.schools as Record<string, FeeSchool>)[slug];
+    if (school) saveServerFees(slug, school);
+    return;
+  }
   store.update(update);
 }
 
