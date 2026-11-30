@@ -84,6 +84,7 @@ import type { AcademicSchool } from "@/services/academic-model";
 import type { AssignmentActor } from "@/services/assignment-model";
 import type { DemoRole } from "@/types/demo";
 import { useDemo } from "../demo-context";
+import { useIsClientSchool } from "../school-modules";
 import { EmptyState } from "../dashboard-widgets";
 import {
   confirmAction,
@@ -1869,6 +1870,7 @@ function SchoolCalendar({
   const leave = useLeaveSchool(actor.school);
   const now = useNow(60_000);
   const toast = useToast();
+  const client = useIsClientSchool();
   const tabs: Tab[] =
     role === "school-admin"
       ? ["calendar", "ptm", "approvals"]
@@ -2243,9 +2245,11 @@ function SchoolCalendar({
             </select>
           </label>
         )}
-        <span className="field-hint">
-          Local demo · changes are saved in this browser only.
-        </span>
+        {!client && (
+          <span className="field-hint">
+            Local demo · changes are saved in this browser only.
+          </span>
+        )}
       </div>
 
       {tabs.length > 1 && (

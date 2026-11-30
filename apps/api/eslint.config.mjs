@@ -27,4 +27,10 @@ export default tseslint.config(
     },
     rules: { "@typescript-eslint/no-require-imports": "off" },
   },
+  {
+    // Generated copies of the web app's LMS models (sync-lms-models.js):
+    // the message cleaner strips control characters on purpose.
+    files: ["src/modules/attendance/lms/**/*.ts"],
+    rules: { "no-control-regex": "off" },
+  },
 );

@@ -46,6 +46,13 @@ export const schoolScopedModels = new Set([
   "TestAttempt",
   "Exam",
   "ExamMark",
+  "CalendarEvent",
+  "PtmSlot",
+  "PtmBooking",
+  "Conversation",
+  "Message",
+  "InAppNotification",
+  "Doubt",
 ]);
 
 const filtered = new Set([

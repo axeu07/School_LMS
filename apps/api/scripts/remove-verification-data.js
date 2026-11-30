@@ -28,6 +28,13 @@ async function main() {
     });
     for (const school of schools) {
       const where = { schoolId: school.id };
+      await db.doubt.deleteMany({ where });
+      await db.inAppNotification.deleteMany({ where });
+      await db.message.deleteMany({ where });
+      await db.conversation.deleteMany({ where });
+      await db.ptmBooking.deleteMany({ where });
+      await db.ptmSlot.deleteMany({ where });
+      await db.calendarEvent.deleteMany({ where });
       await db.examMark.deleteMany({ where });
       await db.exam.deleteMany({ where });
       await db.testAttempt.deleteMany({ where });

@@ -543,6 +543,49 @@ export class AcademicsService {
     });
   }
 
+  /**
+   * Conversations and meetings about an erased student stay as anonymised
+   * records (dates, participants' roles, status); their subject lines,
+   * message text, the teacher's private meeting notes and the notification
+   * text about them are removed. Anonymous doubts are kept as they are.
+   */
+  private async eraseCommunicationText(scoped: SchoolDb, studentId: string) {
+    const conversations = await scoped.conversation.findMany({
+      where: { studentMembershipId: studentId },
+      select: { id: true },
+    });
+    const bookings = await scoped.ptmBooking.findMany({
+      where: { studentMembershipId: studentId },
+      select: { id: true },
+    });
+    const conversationIds = conversations.map((item) => item.id);
+    await scoped.conversation.updateMany({
+      where: { id: { in: conversationIds } },
+      data: { title: ERASED_TEXT },
+    });
+    await scoped.message.updateMany({
+      where: { conversationId: { in: conversationIds } },
+      data: { body: "[Erased]" },
+    });
+    await scoped.ptmBooking.updateMany({
+      where: { studentMembershipId: studentId },
+      data: { notes: "" },
+    });
+    await scoped.inAppNotification.updateMany({
+      where: {
+        OR: [
+          { recipientMembershipId: studentId },
+          {
+            contextId: {
+              in: [...conversationIds, ...bookings.map((item) => item.id)],
+            },
+          },
+        ],
+      },
+      data: { body: ERASED_TEXT },
+    });
+  }
+
   async eraseStudent(scoped: SchoolDb, schoolId: string, studentId: string) {
     const before = await this.load(scoped);
     const member = await scoped.schoolMembership.findUnique({
@@ -585,6 +628,7 @@ export class AcademicsService {
       : anonymised;
     await this.persist(scoped, schoolId, before, after, []);
     await this.eraseLeaveText(scoped, studentId);
+    await this.eraseCommunicationText(scoped, studentId);
     // The work's text (as in the LMS) and the teacher's written feedback
     // are erased; status and marks stay as anonymised academic records.
     await scoped.submission.updateMany({

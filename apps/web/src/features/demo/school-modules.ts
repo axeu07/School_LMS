@@ -155,6 +155,9 @@ export function useNavigation(role: DemoRole): NavGroup[] {
  * a client school's records never sit in a browser.
  */
 export const serverReadySections = new Set([
+  "calendar",
+  "messages",
+  "doubt-board",
   "courses",
   "assessments",
   "quizzes",
@@ -184,6 +187,12 @@ export const serverReadySections = new Set([
   "branding",
   "roles",
 ]);
+
+/** True in a signed-in client school, whose records live on the server. */
+export function useIsClientSchool() {
+  const { session } = useAuthState();
+  return !!session?.api?.client;
+}
 
 /** True when this page isn't on the server yet for a client school. */
 export function useClientPending(role: DemoRole) {

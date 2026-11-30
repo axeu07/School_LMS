@@ -40,6 +40,7 @@ import {
 } from "@/services/import-model";
 import { useLearningState, useNow } from "@/services/learning-store";
 import { useLeaveState } from "@/services/leave-store";
+import { useCommunicationState } from "@/services/communication-store";
 import { localDateTime } from "@/services/learning-model";
 import {
   anonymizeStudent,
@@ -787,6 +788,7 @@ function RequestsAdmin() {
   const learning = useLearningState().schools[schoolId];
   const fees = useFeeState().schools[schoolId];
   const leave = useLeaveState().schools[schoolId];
+  const communication = useCommunicationState().schools[schoolId];
   const [form, setForm] = useState<FormConfig>();
   const { run, messages } = useMessages();
   const requests = [...privacy.requests].sort((a, b) =>
@@ -820,6 +822,7 @@ function RequestsAdmin() {
       request.student,
       new Date().toISOString(),
       leave,
+      communication,
     );
     downloadFile(
       "student-data-" +
@@ -1018,6 +1021,7 @@ export function ParentPrivacy() {
   const learning = useLearningState().schools[schoolId];
   const fees = useFeeState().schools[schoolId];
   const leave = useLeaveState().schools[schoolId];
+  const communication = useCommunicationState().schools[schoolId];
   const [choices, setChoices] =
     useState<Partial<Record<PurposeKey, boolean>>>();
   const { run, messages } = useMessages();
@@ -1310,6 +1314,7 @@ export function ParentPrivacy() {
                               child.id,
                               new Date().toISOString(),
                               leave,
+                              communication,
                             ),
                             null,
                             2,

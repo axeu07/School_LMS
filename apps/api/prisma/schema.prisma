@@ -92,6 +92,13 @@ model School {
   testAttempts     TestAttempt[]
   exams            Exam[]
   examMarks        ExamMark[]
+  calendarEvents   CalendarEvent[]
+  ptmSlots         PtmSlot[]
+  ptmBookings      PtmBooking[]
+  conversations    Conversation[]
+  messages         Message[]
+  notifications    InAppNotification[]
+  doubts           Doubt[]
   submissions      Submission[]
   createdAt        DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime            @updatedAt @db.Timestamptz(3)
@@ -126,43 +133,50 @@ model User {
 }
 
 model SchoolMembership {
-  id                  String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  schoolId            String                      @db.Uuid
-  userId              String                      @db.Uuid
-  isActive            Boolean                     @default(true)
+  id                     String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId               String                      @db.Uuid
+  userId                 String                      @db.Uuid
+  isActive               Boolean                     @default(true)
   /// Student number within the school (e.g. ST-1); a sign-in identifier.
-  studentNumber       String?                     @db.VarChar(40)
+  studentNumber          String?                     @db.VarChar(40)
   /// Teachers: when they are available, e.g. "Monday–Friday, 08:00–15:00".
-  availability        String?                     @db.VarChar(160)
+  availability           String?                     @db.VarChar(160)
   /// Set when a completed deletion request erased this student here: the
   /// records are kept, anonymised.
-  erasedAt            DateTime?                   @db.Timestamptz(3)
-  school              School                      @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  user                User                        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  roles               MembershipRole[]
-  enrollments         Enrollment[]
-  teacherAssignments  TeacherAssignment[]
-  coordinates         Section[]                   @relation("SectionCoordinator")
-  children            ParentStudentRelationship[] @relation("ParentMembership")
-  guardians           ParentStudentRelationship[] @relation("StudentMembership")
-  consents            ConsentRecord[]             @relation("ConsentStudent")
-  consentsGiven       ConsentRecord[]             @relation("ConsentGuardian")
-  dataRequests        DataRequest[]               @relation("DataRequestStudent")
-  dataRequestsMade    DataRequest[]               @relation("DataRequestGuardian")
-  attendanceMarks     AttendanceMark[]            @relation("AttendanceStudent")
-  marksGiven          AttendanceMark[]            @relation("AttendanceMarker")
-  leaveRequests       LeaveRequest[]              @relation("LeaveSubject")
-  leaveSubmitted      LeaveRequest[]              @relation("LeaveSubmitter")
-  leaveToReview       LeaveRequest[]              @relation("LeaveReviewer")
-  assignmentsSet      Assignment[]                @relation("AssignmentAuthor")
-  submissions         Submission[]                @relation("SubmissionStudent")
-  submissionsReviewed Submission[]                @relation("SubmissionReviewer")
-  testAttempts        TestAttempt[]               @relation("AttemptStudent")
-  examMarks           ExamMark[]                  @relation("MarkStudent")
-  marksEntered        ExamMark[]                  @relation("MarkEnterer")
-  leaveNotices        LeaveNotification[]         @relation("LeaveRecipient")
-  createdAt           DateTime                    @default(now()) @db.Timestamptz(3)
-  updatedAt           DateTime                    @updatedAt @db.Timestamptz(3)
+  erasedAt               DateTime?                   @db.Timestamptz(3)
+  school                 School                      @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user                   User                        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  roles                  MembershipRole[]
+  enrollments            Enrollment[]
+  teacherAssignments     TeacherAssignment[]
+  coordinates            Section[]                   @relation("SectionCoordinator")
+  children               ParentStudentRelationship[] @relation("ParentMembership")
+  guardians              ParentStudentRelationship[] @relation("StudentMembership")
+  consents               ConsentRecord[]             @relation("ConsentStudent")
+  consentsGiven          ConsentRecord[]             @relation("ConsentGuardian")
+  dataRequests           DataRequest[]               @relation("DataRequestStudent")
+  dataRequestsMade       DataRequest[]               @relation("DataRequestGuardian")
+  attendanceMarks        AttendanceMark[]            @relation("AttendanceStudent")
+  marksGiven             AttendanceMark[]            @relation("AttendanceMarker")
+  leaveRequests          LeaveRequest[]              @relation("LeaveSubject")
+  leaveSubmitted         LeaveRequest[]              @relation("LeaveSubmitter")
+  leaveToReview          LeaveRequest[]              @relation("LeaveReviewer")
+  assignmentsSet         Assignment[]                @relation("AssignmentAuthor")
+  submissions            Submission[]                @relation("SubmissionStudent")
+  submissionsReviewed    Submission[]                @relation("SubmissionReviewer")
+  testAttempts           TestAttempt[]               @relation("AttemptStudent")
+  examMarks              ExamMark[]                  @relation("MarkStudent")
+  marksEntered           ExamMark[]                  @relation("MarkEnterer")
+  conversationsAbout     Conversation[]              @relation("ConversationStudent")
+  conversationsAsParent  Conversation[]              @relation("ConversationParent")
+  conversationsAsTeacher Conversation[]              @relation("ConversationTeacher")
+  bookingsAbout          PtmBooking[]                @relation("BookingStudent")
+  bookingsAsParent       PtmBooking[]                @relation("BookingParent")
+  bookingsAsTeacher      PtmBooking[]                @relation("BookingTeacher")
+  doubts                 Doubt[]                     @relation("DoubtAuthor")
+  leaveNotices           LeaveNotification[]         @relation("LeaveRecipient")
+  createdAt              DateTime                    @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime                    @updatedAt @db.Timestamptz(3)
 
   @@unique([schoolId, id])
   @@unique([schoolId, userId])
@@ -531,6 +545,194 @@ model ExamMark {
 
   @@unique([schoolId, examId, studentMembershipId, subjectId])
   @@index([schoolId, studentMembershipId])
+}
+
+/// A school calendar event (calendar-model.ts): admin events, teacher
+/// class-activity proposals and PTM sessions. IDs are the web app's.
+/// Dates and "HH:mm" times are the school's local time.
+model CalendarEvent {
+  schoolId              String       @db.Uuid
+  id                    String       @db.VarChar(120)
+  academicYearId        String?      @db.Uuid
+  title                 String       @db.VarChar(200)
+  description           String       @db.VarChar(5000)
+  category              String       @db.VarChar(20)
+  startDate             DateTime     @db.Date
+  endDate               DateTime     @db.Date
+  startTime             String       @db.VarChar(5)
+  endTime               String       @db.VarChar(5)
+  allDay                Boolean
+  location              String       @db.VarChar(200)
+  meetingUrl            String       @db.VarChar(500)
+  /// Audience roles and section IDs (empty = whole school), as JSON arrays.
+  audience              Json
+  sectionIds            Json
+  /// Null when organised from the School Admin's shared inbox.
+  organizerMembershipId String?      @db.Uuid
+  organizerRole         String       @db.VarChar(16)
+  status                String       @db.VarChar(16)
+  created               DateTime     @db.Timestamptz(3)
+  updated               DateTime     @db.Timestamptz(3)
+  publishedAt           DateTime?    @db.Timestamptz(3)
+  cancelledAt           DateTime?    @db.Timestamptz(3)
+  cancelReason          String       @db.VarChar(500)
+  /// PTM settings { teachers, duration } for PTM sessions.
+  ptm                   Json?
+  school                School       @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  slots                 PtmSlot[]
+  bookings              PtmBooking[]
+  createdAt             DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+}
+
+model PtmSlot {
+  schoolId            String        @db.Uuid
+  /// "<event>~<teacher>~<HHmm>", as the LMS builds it.
+  id                  String        @db.VarChar(300)
+  eventId             String        @db.VarChar(120)
+  teacherMembershipId String        @db.Uuid
+  date                DateTime      @db.Date
+  start               String        @db.VarChar(5)
+  end                 String        @db.VarChar(5)
+  blocked             Boolean       @default(false)
+  school              School        @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  event               CalendarEvent @relation(fields: [schoolId, eventId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
+  bookings            PtmBooking[]
+  createdAt           DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+  @@index([schoolId, eventId])
+}
+
+/// A parent's PTM booking. At most one active booking per slot.
+model PtmBooking {
+  schoolId            String           @db.Uuid
+  id                  String           @db.VarChar(120)
+  eventId             String           @db.VarChar(120)
+  slotId              String           @db.VarChar(300)
+  teacherMembershipId String           @db.Uuid
+  parentMembershipId  String           @db.Uuid
+  studentMembershipId String           @db.Uuid
+  status              String           @db.VarChar(16)
+  created             DateTime         @db.Timestamptz(3)
+  updated             DateTime         @db.Timestamptz(3)
+  /// Private to the meeting's teacher.
+  notes               String           @db.VarChar(2000)
+  school              School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  event               CalendarEvent    @relation(fields: [schoolId, eventId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  slot                PtmSlot          @relation(fields: [schoolId, slotId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  teacher             SchoolMembership @relation("BookingTeacher", fields: [schoolId, teacherMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  parent              SchoolMembership @relation("BookingParent", fields: [schoolId, parentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  student             SchoolMembership @relation("BookingStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt           DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+  @@index([schoolId, slotId])
+}
+
+/// A private teacher–parent conversation about one child (messaging-model.ts).
+model Conversation {
+  schoolId            String           @db.Uuid
+  id                  String           @db.VarChar(120)
+  studentMembershipId String           @db.Uuid
+  parentMembershipId  String           @db.Uuid
+  teacherMembershipId String           @db.Uuid
+  sectionId           String           @db.Uuid
+  /// Subject names the teacher teaches the child, as a JSON array.
+  subjects            Json
+  topic               String           @db.VarChar(40)
+  title               String           @db.VarChar(120)
+  status              String           @db.VarChar(10)
+  startedBy           String           @db.VarChar(10)
+  created             DateTime         @db.Timestamptz(3)
+  updated             DateTime         @db.Timestamptz(3)
+  lastMessageAt       DateTime         @db.Timestamptz(3)
+  resolvedAt          DateTime?        @db.Timestamptz(3)
+  school              School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student             SchoolMembership @relation("ConversationStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  parent              SchoolMembership @relation("ConversationParent", fields: [schoolId, parentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  teacher             SchoolMembership @relation("ConversationTeacher", fields: [schoolId, teacherMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  messages            Message[]
+  createdAt           DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+  @@index([schoolId, parentMembershipId])
+  @@index([schoolId, teacherMembershipId])
+}
+
+model Message {
+  schoolId           String       @db.Uuid
+  id                 String       @db.VarChar(120)
+  conversationId     String       @db.VarChar(120)
+  senderMembershipId String       @db.Uuid
+  senderRole         String       @db.VarChar(10)
+  /// Plain text, never rendered as HTML.
+  body               String       @db.VarChar(2000)
+  created            DateTime     @db.Timestamptz(3)
+  readAt             DateTime?    @db.Timestamptz(3)
+  editedAt           DateTime?    @db.Timestamptz(3)
+  deletedAt          DateTime?    @db.Timestamptz(3)
+  school             School       @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  conversation       Conversation @relation(fields: [schoolId, conversationId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt          DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+  @@index([schoolId, conversationId])
+}
+
+/// In-app notifications (notification-model.ts) for calendar, PTM and
+/// messages. Nothing here is sent by email or SMS: external delivery is the
+/// Phase 5 notification worker's job, reading from this table.
+model InAppNotification {
+  schoolId              String    @db.Uuid
+  id                    String    @db.VarChar(400)
+  /// Null for the School Admin's shared inbox.
+  recipientMembershipId String?   @db.Uuid
+  recipientRole         String    @db.VarChar(16)
+  kind                  String    @db.VarChar(16)
+  title                 String    @db.VarChar(200)
+  body                  String    @db.VarChar(1000)
+  href                  String    @db.VarChar(300)
+  contextId             String    @db.VarChar(300)
+  dedupeKey             String    @db.VarChar(300)
+  created               DateTime  @db.Timestamptz(3)
+  readAt                DateTime? @db.Timestamptz(3)
+  count                 Int       @default(1)
+  school                School    @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt             DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime  @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+  @@index([schoolId, recipientMembershipId])
+}
+
+/// An anonymous doubt (doubt-model.ts). The author and voters are never
+/// shown to anyone else.
+model Doubt {
+  schoolId           String           @db.Uuid
+  id                 String           @db.VarChar(120)
+  sectionId          String           @db.Uuid
+  subjectId          String           @db.Uuid
+  text               String           @db.VarChar(500)
+  authorMembershipId String           @db.Uuid
+  /// Membership IDs of the students who upvoted, as a JSON array.
+  votes              Json
+  created            DateTime         @db.Timestamptz(3)
+  status             String           @db.VarChar(20)
+  reply              String           @db.VarChar(2000)
+  school             School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  author             SchoolMembership @relation("DoubtAuthor", fields: [schoolId, authorMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt          DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+  @@index([schoolId, sectionId])
 }
 
 /// A student's or teacher's leave request (leave-model.ts): drafts, the

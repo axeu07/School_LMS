@@ -283,8 +283,12 @@ export function eventsFor(
 
 export type Recipient = { person: string; role: DemoRole; child?: string };
 
+/** The School Admin's inbox: the demo admin, or "<school>-admin" for a client school. */
 export function adminId(school: SchoolId) {
-  return academicRecords.find((item) => item.schoolId === school)!.admin.id;
+  return (
+    academicRecords.find((item) => item.schoolId === school)?.admin.id ??
+    school + "-admin"
+  );
 }
 
 /** Everyone (teachers, students, guardians) who can see a published event. */

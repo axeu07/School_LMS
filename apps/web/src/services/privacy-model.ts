@@ -8,6 +8,7 @@ import {
   type AcademicState,
 } from "./academic-model";
 import type { AssignmentActor } from "./assignment-model";
+import type { CommunicationSchool } from "./communication-model";
 import type { FeeSchool } from "./fee-model";
 import type { LearningSchool } from "./learning-model";
 import type { LeaveSchool } from "./leave-model";
@@ -459,6 +460,8 @@ export function buildExport(
   generatedAt: string,
   /** Leave requests made for the student (drafts excluded). */
   leave?: LeaveSchool,
+  /** PTM meetings and teacher–parent conversations about the student. */
+  communication?: CommunicationSchool,
 ) {
   const student = school.students.find((item) => item.id === studentId);
   requireRule(student, "This student is unavailable.");
@@ -574,6 +577,30 @@ export function buildExport(
           status,
           note,
         })),
+      })),
+    // Meetings and conversations about the student: when, with whom and
+    // their status. Message text stays with the parent and teacher.
+    meetings: (communication?.ptmBookings ?? [])
+      .filter((item) => item.studentId === studentId)
+      .map((item) => {
+        const slot = communication!.ptmSlots.find((row) => row.id === item.slotId);
+        return {
+          date: slot?.date,
+          start: slot?.start,
+          teacher: school.teachers.find((row) => row.id === item.teacherId)?.name,
+          status: item.status,
+        };
+      }),
+    conversations: (communication?.conversations ?? [])
+      .filter((item) => item.studentId === studentId)
+      .map((item) => ({
+        topic: item.topic,
+        teacher: school.teachers.find((row) => row.id === item.teacherId)?.name,
+        status: item.status,
+        started: item.createdAt,
+        messages: communication!.messages.filter(
+          (row) => row.conversationId === item.id,
+        ).length,
       })),
     consent: privacy.consents
       .filter((item) => item.student === studentId)

@@ -145,16 +145,12 @@ after(async () => {
   await api?.app.close();
 });
 
-test("the API runs the web app's attendance, leave, assignment, learning and results models unchanged", () => {
-  for (const file of [
-    "attendance-model.ts",
-    "leave-model.ts",
-    "assignment-model.ts",
-    "learning-model.ts",
-    "results-model.ts",
-  ]) {
-    const web = sync.body(readFileSync(join(sync.web, file), "utf8"));
-    const copy = sync.body(readFileSync(join(sync.out, file), "utf8"));
+test("the API runs the web app's LMS models unchanged", () => {
+  // The generated header is dropped; everything after the imports must match.
+  const unheaded = (text) => text.replace(/^(\/\/ .*\r?\n){3}/, "");
+  for (const [file, [from]] of Object.entries(sync.files)) {
+    const web = sync.body(readFileSync(join(sync.src, from), "utf8"));
+    const copy = sync.body(unheaded(readFileSync(join(sync.out, file), "utf8")));
     assert.equal(copy, web, file + " drifted: run node apps/api/scripts/sync-lms-models.js");
   }
 });

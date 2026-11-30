@@ -40,6 +40,7 @@ import {
   type MessageTopic,
 } from "@/services/messaging-model";
 import { useDemo } from "../demo-context";
+import { useIsClientSchool } from "../school-modules";
 import { EmptyState, StatCards } from "../dashboard-widgets";
 import { FormDialog, type FormConfig } from "../form-dialog";
 import { formatDate, newId } from "../format";
@@ -86,6 +87,9 @@ function Loading() {
 }
 
 function LocalDemoNote() {
+  // A client school's messages are saved on the server.
+  const client = useIsClientSchool();
+  if (client) return null;
   return (
     <p className="msg-demo-note" role="note">
       <Info size={16} aria-hidden="true" />
