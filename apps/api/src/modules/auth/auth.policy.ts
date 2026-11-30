@@ -35,6 +35,8 @@ export const messages = {
     authPolicy.codeMinutes +
     " minutes.",
   codeInvalid: "That code is incorrect or has expired.",
+  alreadySetUp:
+    "This account is already set up. Sign in with your password, or use Forgot password.",
   codeExpired: "This code has expired. Request a new one.",
   codeTooManyTries: "Too many incorrect codes. Request a new one.",
   sessionEnded: "Your session has ended. Please sign in again.",

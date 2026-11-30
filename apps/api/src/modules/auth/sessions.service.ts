@@ -20,7 +20,7 @@ import type {
   RequestMeta,
   SupportAccess,
 } from "./auth.types";
-import { primaryRole } from "./permissions";
+import { primaryRole, schoolRoles } from "./permissions";
 import { newRefreshToken, sha256Hex } from "./tokens";
 
 const minute = 60_000;
@@ -343,6 +343,7 @@ export class SessionsService {
           role: "super-admin",
           roles: ["super-admin"],
           roleName: isPlatformOwner ? "Platform Owner" : "Super Admin",
+          customRole: false,
           permissions: new Set(),
           features: new Set(featureKeys),
           modules: new Set(moduleKeys),
@@ -359,6 +360,7 @@ export class SessionsService {
       where: { id: profileId },
       select: {
         schoolId: true,
+        confirmationRequestedAt: true,
         isActive: true,
         membership: {
           select: {
@@ -398,6 +400,8 @@ export class SessionsService {
       assignment.schoolId !== schoolId ||
       assignment.membership.userId !== userId ||
       !assignment.isActive ||
+      // A link to an existing account opens once its owner accepts it.
+      assignment.confirmationRequestedAt ||
       !assignment.role.isActive ||
       !assignment.membership.isActive ||
       !assignment.membership.school.isActive
@@ -414,6 +418,9 @@ export class SessionsService {
       role,
       roles: [role],
       roleName: assignment.role.name,
+      customRole: !(schoolRoles as readonly string[]).includes(
+        assignment.role.code,
+      ),
       permissions: new Set(
         assignment.role.permissions.map(({ permission }) => permission.code),
       ),
@@ -459,6 +466,7 @@ export class SessionsService {
       role: "school-admin",
       roles: ["school-admin"],
       roleName: "School Admin",
+      customRole: false,
       permissions: new Set(
         adminRole.permissions.map(({ permission }) => permission.code),
       ),

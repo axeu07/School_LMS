@@ -165,6 +165,58 @@ export function SupportBanner({ session }: { session: Session }) {
  * Lets someone with several profiles (roles in a school, other schools, or
  * the platform console) move between them without signing in again.
  */
+const profilesChanged = "acadmaxis-profiles-changed";
+
+/**
+ * Profiles other schools have linked to this account. They open only once
+ * the owner accepts them here, signed in with their own credentials.
+ */
+export function ProfileInvitations({ session }: { session: Session }) {
+  const [invitations, setInvitations] = useState<remote.Invitation[]>([]);
+  const [error, setError] = useState("");
+  const account = session.account;
+  const support = !!session.api?.support;
+  useEffect(() => {
+    if (support) return;
+    let live = true;
+    remote
+      .listInvitations()
+      .then((rows) => live && setInvitations(rows))
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [account, support]);
+  if (!session.api || support || !invitations.length) return null;
+
+  async function accept(id: string) {
+    setError("");
+    try {
+      await remote.acceptInvitation(id);
+      setInvitations((rows) => rows.filter((row) => row.id !== id));
+      window.dispatchEvent(new Event(profilesChanged));
+    } catch (failure) {
+      setError(errorText(failure));
+    }
+  }
+
+  return (
+    <div className="school-switcher">
+      <p className="popover-title">Invitations</p>
+      {invitations.map((item) => (
+        <button key={item.id} type="button" onClick={() => void accept(item.id)}>
+          Accept: {item.school}
+          <small>
+            {" · "}
+            {item.roleName}
+          </small>
+        </button>
+      ))}
+      {error && <p className="form-error">{error}</p>}
+    </div>
+  );
+}
+
 export function ProfileSwitcher({ session }: { session: Session }) {
   const router = useRouter();
   const academic = useAcademicState();
@@ -176,6 +228,12 @@ export function ProfileSwitcher({ session }: { session: Session }) {
   const [busy, setBusy] = useState(false);
   const account = session.account;
   const support = !!session.api?.support;
+  const [version, setVersion] = useState(0);
+  useEffect(() => {
+    const bump = () => setVersion((value) => value + 1);
+    window.addEventListener(profilesChanged, bump);
+    return () => window.removeEventListener(profilesChanged, bump);
+  }, []);
 
   useEffect(() => {
     if (support) return;
@@ -189,7 +247,7 @@ export function ProfileSwitcher({ session }: { session: Session }) {
     return () => {
       live = false;
     };
-  }, [account, support]);
+  }, [account, support, version]);
 
   const current = session.api?.profileId ?? null;
   const others = (listed.account === account ? listed.options : []).filter(

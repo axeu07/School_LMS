@@ -80,6 +80,7 @@ export function sessionFromProfile(
       profileId: profile.profileId,
       roleName: profile.roleName,
       permissions: profile.permissions,
+      customRole: !!profile.customRole,
       ...(profile.support ? { support: profile.support } : {}),
     },
   };

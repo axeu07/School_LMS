@@ -4,6 +4,8 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseUUIDPipe,
   Post,
   Req,
   Res,
@@ -103,6 +105,23 @@ export class AuthController {
     };
   }
 
+  /** Profiles schools linked to this account, waiting for the owner. */
+  @Get("invitations")
+  invitations(@CurrentAuth() auth: AuthContext) {
+    return this.auth.invitations(auth);
+  }
+
+  @Throttle(sensitive)
+  @Post("invitations/:id/accept")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async acceptInvitation(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Req() request: Request,
+  ) {
+    await this.auth.acceptInvitation(auth, id, requestMeta(request));
+  }
+
   @Throttle(sensitive)
   @Post("switch")
   @HttpCode(HttpStatus.OK)
@@ -122,7 +141,10 @@ export class AuthController {
     );
   }
 
-  /** First password for an onboarded School Admin, using the invite code. */
+  /**
+   * First password with a setup code: staff from their invite email,
+   * students with their student number and the school's activation code.
+   */
   @Public()
   @Throttle(sensitive)
   @Post("account/setup")

@@ -16,6 +16,10 @@ import {
   getAcademicSnapshot,
   updateAcademicState,
 } from "@/services/academic-store";
+import type { AcademicSchool } from "@/services/academic-model";
+import { ApiError } from "@/services/api-client";
+import { getClientSchool } from "@/services/local-store";
+import { importServerAcademics } from "@/services/server-academics";
 import { localCalendarDate } from "@/services/assignment-model";
 import {
   auditAreas,
@@ -195,8 +199,54 @@ export function BulkImport() {
     }
   }
 
+  const [importing, setImporting] = useState(false);
+
+  /** A client school: the server saves the valid rows together. */
+  async function commitToServer(client: string) {
+    if (!preview) return;
+    setError("");
+    setNotice("");
+    setImporting(true);
+    try {
+      const result = planImport(
+        getAcademicSnapshot(),
+        schoolId,
+        preview.kind,
+        preview.table,
+        () => crypto.randomUUID(),
+      );
+      if (!result.imported) throw new Error("No valid rows to import.");
+      await importServerAcademics(
+        client,
+        (result.next.schools as Record<string, AcademicSchool>)[client],
+      );
+      const skipped = result.rows.length - result.imported;
+      setNotice(
+        "Imported " +
+          result.imported +
+          " rows" +
+          (skipped ? ". " + skipped + " rows with errors were skipped" : "") +
+          ". New people are pending activation: invite them from Teachers, Students or Parents.",
+      );
+      setPreview(undefined);
+    } catch (failure) {
+      setError(
+        failure instanceof ApiError || failure instanceof Error
+          ? failure.message
+          : "The import couldn't be saved.",
+      );
+    } finally {
+      setImporting(false);
+    }
+  }
+
   function commit() {
     if (!preview) return;
+    const client = getClientSchool();
+    if (client) {
+      void commitToServer(client);
+      return;
+    }
     let result: ReturnType<typeof planImport> | undefined;
     const ok = run(() => {
       updateAcademicState((state) => {
@@ -415,7 +465,7 @@ export function BulkImport() {
               <button
                 type="button"
                 className="button button-primary"
-                disabled={!preview.imported}
+                disabled={!preview.imported || importing}
                 onClick={commit}
               >
                 Import {preview.imported}{" "}
@@ -792,9 +842,12 @@ function RequestsAdmin() {
         updatePrivacyState((state) =>
           resolveRequest(state, actor, request.id, "Completed", "", today()),
         );
-        updateAcademicState((state) =>
-          anonymizeStudent(state, schoolId, request.student),
-        );
+        // A client school's server erases the student when the request
+        // is completed, in the same transaction.
+        if (!getClientSchool())
+          updateAcademicState((state) =>
+            anonymizeStudent(state, schoolId, request.student),
+          );
       }, "Student data erased.");
       if (!ok) return;
       logAudit(

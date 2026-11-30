@@ -142,6 +142,8 @@ export interface Profile {
   role: string;
   /** The role's name, e.g. "Teacher" or a custom role's name. */
   roleName: string;
+  /** A custom role: the web app shows only the pages it is allowed. */
+  customRole: boolean;
   roles: string[];
   permissions: string[];
   plan: { code: SchoolPlan; name: string } | null;
@@ -169,6 +171,14 @@ export interface SchoolInvite {
   schoolName: string;
   schoolCode: string;
   slug: string;
+}
+
+/** Someone a school added, and the profile they were added to. */
+export interface ProfileInvite {
+  userId: string;
+  school: { id: string; name: string; code: string; slug: string };
+  /** e.g. "Teacher", or a custom role's name. */
+  roleName: string;
 }
 
 @Injectable()
@@ -312,7 +322,11 @@ export class AuthService {
           select: {
             school: { select: brandingSelect },
             roles: {
-              where: { isActive: true, role: { isActive: true } },
+              where: {
+                isActive: true,
+                confirmationRequestedAt: null,
+                role: { isActive: true },
+              },
               orderBy: { createdAt: "asc" },
               select: {
                 id: true,
@@ -555,6 +569,197 @@ export class AuthService {
     return "invited";
   }
 
+  // ---------- Account activation for people a school adds ----------
+
+  /**
+   * Teachers and custom staff: an email with a 72-hour code to choose their
+   * first password, or, when they already have one, a note that they've
+   * been added. An existing password is never reset.
+   */
+  async inviteStaff(invite: ProfileInvite): Promise<"invited" | "added"> {
+    const user = await this.prisma.db.user.findUniqueOrThrow({
+      where: { id: invite.userId },
+      select: { email: true, passwordHash: true },
+    });
+    if (!user.email)
+      throw new BadRequestException("Add an email address to invite them.");
+    const link = this.webAppUrl + "/login/" + invite.school.slug;
+    if (user.passwordHash) {
+      this.delivery.queueEmail({
+        to: user.email,
+        subject: "You've been added to " + invite.school.name,
+        text:
+          "You've been added as " +
+          invite.roleName +
+          " at " +
+          invite.school.name +
+          " on ACADMAXIS. Sign in at " +
+          link +
+          " with your existing password and choose the " +
+          invite.roleName +
+          " profile.",
+      });
+      return "added";
+    }
+    const code = await this.issueCode(
+      invite.userId,
+      invite.school.id,
+      "ACCOUNT_SETUP",
+      authPolicy.setupCodeMinutes,
+      true,
+    );
+    this.delivery.queueEmail({
+      to: user.email,
+      subject: "Set up your ACADMAXIS account for " + invite.school.name,
+      text:
+        invite.school.name +
+        " has added you as " +
+        invite.roleName +
+        " on ACADMAXIS. Go to " +
+        link +
+        '?setup=1, choose "Set up your account" and enter your email and the code ' +
+        code +
+        ". The code expires in 72 hours. School code: " +
+        invite.school.code +
+        ".",
+    });
+    return "invited";
+  }
+
+  /**
+   * A school linked someone's existing account (from another school): the
+   * new profile stays closed until the owner signs in with their own
+   * credentials and accepts it, so a matching email alone never adds a
+   * profile. Nothing about the account is changed.
+   */
+  async askToConfirm(invite: ProfileInvite) {
+    const user = await this.prisma.db.user.findUniqueOrThrow({
+      where: { id: invite.userId },
+      select: { email: true },
+    });
+    if (!user.email) return;
+    this.delivery.queueEmail({
+      to: user.email,
+      subject: invite.school.name + " wants to add you on ACADMAXIS",
+      text:
+        invite.school.name +
+        " has asked to add you as " +
+        invite.roleName +
+        ". Sign in to ACADMAXIS the way you usually do and accept it from your profile menu (Invitations). If you don't know this school, ignore this email: nothing changes until you accept.",
+    });
+  }
+
+  /** Profiles schools have linked to this account that wait for its owner. */
+  async invitations(auth: AuthContext) {
+    if (auth.support) return [];
+    const rows = await this.prisma.db.membershipRole.findMany({
+      where: {
+        confirmationRequestedAt: { not: null },
+        role: { isActive: true },
+        membership: {
+          userId: auth.userId,
+          isActive: true,
+          school: { isActive: true },
+        },
+      },
+      orderBy: { createdAt: "asc" },
+      select: {
+        id: true,
+        role: { select: { name: true } },
+        membership: { select: { school: { select: { id: true, name: true } } } },
+      },
+    });
+    return rows.map((row) => ({
+      id: row.id,
+      school: row.membership.school.name,
+      roleName: row.role.name,
+    }));
+  }
+
+  /** The owner accepts a profile a school linked to their account. */
+  async acceptInvitation(auth: AuthContext, id: string, meta: RequestMeta) {
+    if (auth.support) throw new ForbiddenException(messages.noSuchProfile);
+    const row = await this.prisma.db.membershipRole.findFirst({
+      where: {
+        id,
+        confirmationRequestedAt: { not: null },
+        membership: { userId: auth.userId, isActive: true },
+      },
+      select: { id: true, schoolId: true },
+    });
+    if (!row) throw new NotFoundException(messages.noSuchProfile);
+    await this.prisma.db.membershipRole.update({
+      where: { id: row.id },
+      data: { confirmationRequestedAt: null },
+    });
+    await this.audit.record({
+      action: "auth.profile_accepted",
+      schoolId: row.schoolId,
+      userId: auth.userId,
+      meta,
+      detail: { profile: row.id },
+    });
+  }
+
+  /**
+   * Parents and guardians sign in with their mobile number and a code
+   * texted to it; their account is active once that number is verified.
+   * Someone who already has a password gets a note by email instead.
+   */
+  async inviteParent(invite: ProfileInvite): Promise<"invited" | "added"> {
+    const user = await this.prisma.db.user.findUniqueOrThrow({
+      where: { id: invite.userId },
+      select: { email: true, phone: true, passwordHash: true },
+    });
+    const link = this.webAppUrl + "/login/" + invite.school.slug;
+    if (user.passwordHash && user.email) {
+      this.delivery.queueEmail({
+        to: user.email,
+        subject: "You've been added to " + invite.school.name,
+        text:
+          "You've been added as a parent or guardian at " +
+          invite.school.name +
+          " on ACADMAXIS. Sign in at " +
+          link +
+          " with your existing password and choose the " +
+          invite.roleName +
+          " profile" +
+          (user.phone ? ", or with your mobile number and a texted code." : "."),
+      });
+      return "added";
+    }
+    if (!user.phone)
+      throw new BadRequestException("Add a mobile number to invite them.");
+    this.delivery.queueSms({
+      to: user.phone,
+      text:
+        invite.school.name +
+        " has added you as a parent or guardian on ACADMAXIS. Sign in at " +
+        link +
+        " with this mobile number (school code " +
+        invite.school.code +
+        "). We'll text you a sign-in code.",
+    });
+    return "invited";
+  }
+
+  /**
+   * A student's activation code. The school hands it to the student, who
+   * enters it with their student number to choose a password, so a code is
+   * never a password. Unique to the student, it expires in 72 hours and
+   * replaces any earlier code.
+   */
+  async activationCode(userId: string, schoolId: string): Promise<string> {
+    const code = await this.issueCode(
+      userId,
+      schoolId,
+      "ACCOUNT_SETUP",
+      authPolicy.setupCodeMinutes,
+      true,
+    );
+    return code!;
+  }
+
   /** Emails a new Super Admin: a 72-hour setup code, or a note if they have a password. */
   async invitePlatformAdmin(userId: string, email: string) {
     const user = await this.prisma.db.user.findUniqueOrThrow({
@@ -681,6 +886,11 @@ export class AuthService {
     const parent = await this.findParentByPhone(dto.schoolCode, dto.phone);
     if (!parent) throw new BadRequestException(messages.codeInvalid);
     await this.consumeCode(parent.userId, "SIGN_IN_OTP", dto.code, meta);
+    // The code reached this phone, so the parent's number is verified.
+    await this.prisma.db.user.updateMany({
+      where: { id: parent.userId, phoneVerifiedAt: null },
+      data: { phoneVerifiedAt: new Date() },
+    });
     // A phone code signs in as the parent: open that profile directly.
     return this.startSession(
       parent.userId,
@@ -748,11 +958,18 @@ export class AuthService {
       dto.schoolCode && !school
         ? null
         : await this.findAccount(school?.id ?? null, dto.identifier);
-    if (!account?.email) throw new BadRequestException(messages.codeInvalid);
+    // Students have no email: with their school's code and student number,
+    // they activate with the code the school gave them.
+    if (!account || (!account.email && !(purpose === "ACCOUNT_SETUP" && school)))
+      throw new BadRequestException(messages.codeInvalid);
     await this.consumeCode(account.id, purpose, dto.code, meta);
+    // A setup code never replaces a password someone already chose.
+    if (purpose === "ACCOUNT_SETUP" && account.passwordHash)
+      throw new BadRequestException(messages.alreadySetUp);
     await this.setPassword(account.id, dto.newPassword);
     await this.sessions.revokeAll(account.id);
-    if (purpose === "PASSWORD_RESET") this.passwordChangedEmail(account.email);
+    if (purpose === "PASSWORD_RESET" && account.email)
+      this.passwordChangedEmail(account.email);
     await this.audit.record({
       action:
         purpose === "PASSWORD_RESET"
@@ -876,6 +1093,7 @@ export class AuthService {
       profileId: context.profileId,
       role: context.role,
       roleName: context.roleName,
+      customRole: context.customRole,
       roles: context.roles,
       permissions: [...context.permissions].sort(),
       plan: school
@@ -1074,6 +1292,7 @@ export class AuthService {
     if (!phone || !school) return null;
     const parentRole = {
       isActive: true,
+      confirmationRequestedAt: null,
       role: { code: "parent", isActive: true },
     };
     const membership = await this.prisma.db.schoolMembership.findFirst({

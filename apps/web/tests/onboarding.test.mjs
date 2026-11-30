@@ -742,3 +742,40 @@ test("audit diffs describe attendance, marks, fees and records changes", () => {
   assert.equal(log.entries[1].actorName, "Maya Patel");
   assert.equal(auditCsvRows(log.entries)[0][0], "Time (UTC)");
 });
+
+test("guardian mobile numbers: optional, normalised and unique (Phase 3b)", () => {
+  const save = (record) =>
+    saveAcademicRecord(academicSeed, admin, "guardians", record);
+  const next = save({ id: "g-new", name: "Mo Bile", email: "mo.bile@example.test", phone: "098200 11999" });
+  assert.equal(
+    next.schools.westfield.guardians.find((row) => row.id === "g-new").phone,
+    "+919820011999",
+  );
+  assert.throws(
+    () => save({ id: "g-bad", name: "Bad", email: "bad@example.test", phone: "12" }),
+    /valid mobile number/,
+  );
+  assert.throws(
+    () =>
+      saveAcademicRecord(next, admin, "guardians", {
+        id: "g-two",
+        name: "Two",
+        email: "two@example.test",
+        phone: "+91 98200 11999",
+      }),
+    /mobile number is already in use/,
+  );
+  // No number is fine (the browser demo never needs one).
+  save({ id: "g-none", name: "None", email: "none@example.test" });
+});
+
+test("import: a guardian's optional mobile column is kept (Phase 3b)", () => {
+  const table = [
+    importer.importTemplates.parents.columns,
+    ["Pia Phone", "pia.phone@example.test", "ST-1", "Parent", "No", "9820011777"],
+  ];
+  const plan = importer.planImport(academicSeed, "westfield", "parents", table, () => crypto.randomUUID());
+  assert.equal(plan.imported, 1, plan.rows[0].message);
+  const guardian = plan.next.schools.westfield.guardians.find((row) => row.email === "pia.phone@example.test");
+  assert.equal(guardian.phone, "+919820011777");
+});

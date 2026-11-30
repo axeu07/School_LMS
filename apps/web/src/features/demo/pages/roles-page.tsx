@@ -3,7 +3,12 @@
 import { useEffect, useState } from "react";
 import { Plus } from "lucide-react";
 import { roleProfiles } from "@/mocks/academics";
-import { api, apiEnabled } from "@/services/api-client";
+import {
+  api,
+  apiEnabled,
+  inviteAccounts,
+  type Activation,
+} from "@/services/api-client";
 import { errorText } from "../../auth/api-entry";
 import { useApiSession } from "../api-session-ui";
 import { EmptyState } from "../dashboard-widgets";
@@ -32,6 +37,8 @@ type Member = {
   studentNumber: string | null;
   roleIds: string[];
   isYou: boolean;
+  /** Staff profiles (School Admin, custom staff roles): email activation. */
+  staff?: Activation | null;
 };
 
 const recordRoles = new Set(["teacher", "student", "parent"]);
@@ -147,6 +154,22 @@ function ServerRoles() {
         reload();
       },
     });
+  }
+
+  /** Emails a staff member who hasn't set a password an invite to do so. */
+  async function inviteStaff(member: Member) {
+    try {
+      const result = await inviteAccounts("staff", [member.id]);
+      toast(
+        result.sent
+          ? "Invitation sent to " + member.name + "."
+          : (result.skipped[0]?.reason ?? "Nothing to send."),
+        result.sent ? undefined : "error",
+      );
+      reload();
+    } catch (failure) {
+      toast(errorText(failure), "error");
+    }
   }
 
   async function removeRole(role: Role) {
@@ -295,8 +318,47 @@ function ServerRoles() {
                       {member.isYou && <small>You</small>}
                     </th>
                     <td>{member.email ?? member.studentNumber ?? ""}</td>
-                    <td>{member.roleIds.map(roleName).join(", ")}</td>
                     <td>
+                      {member.roleIds.map(roleName).join(", ")}
+                      {member.staff &&
+                        ["pending", "invited", "unreachable"].includes(
+                          member.staff.state,
+                        ) && (
+                          <>
+                            {" "}
+                            <span
+                              className={
+                                "pill " +
+                                (member.staff.state === "invited"
+                                  ? "pill-info"
+                                  : "pill-warning")
+                              }
+                            >
+                              {member.staff.state === "invited"
+                                ? "Invited"
+                                : member.staff.state === "pending"
+                                  ? "Pending activation"
+                                  : "No email address"}
+                            </span>
+                          </>
+                        )}
+                    </td>
+                    <td>
+                      {member.staff &&
+                        (member.staff.state === "pending" ||
+                          member.staff.state === "invited") && (
+                          <>
+                            <button
+                              type="button"
+                              className="text-button"
+                              onClick={() => void inviteStaff(member)}
+                            >
+                              {member.staff.state === "invited"
+                                ? "Resend invite"
+                                : "Send invite"}
+                            </button>{" "}
+                          </>
+                        )}
                       {!member.isYou && (
                         <button
                           type="button"

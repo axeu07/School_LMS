@@ -1,6 +1,7 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { schoolProfile, type SchoolProfile } from "@/services/api-client";
 import { RotateCcw } from "lucide-react";
 import type { AcademicTable } from "@/services/academic-model";
 import { resetAcademicState } from "@/services/academic-store";
@@ -330,7 +331,117 @@ export function SchoolPerformance() {
 
 const planLimits: Record<string, number> = { Starter: 750, Professional: 2000 };
 
+/**
+ * A client school's settings: its real details from the server. There is
+ * no plan usage (no plans are enforced) and no demo data to reset; the
+ * modules are the ones ACADMAXIS switched on for the school.
+ */
+function ClientSchoolSettings() {
+  const { records } = useDemo();
+  const [profile, setProfile] = useState<SchoolProfile>();
+  const [error, setError] = useState("");
+  useEffect(() => {
+    schoolProfile()
+      .then(setProfile)
+      .catch(() => setError("The school's details couldn't load."));
+  }, []);
+  if (error) return <EmptyState>{error}</EmptyState>;
+  if (!profile) return <p role="status">Loading…</p>;
+  const signIn =
+    (typeof window === "undefined" ? "" : window.location.origin) +
+    "/login/" +
+    profile.slug;
+  return (
+    <>
+      <div className="dashboard-grid">
+        <SectionCard
+          title="School profile"
+          description="Your name, logo and colours are changed on the Branding page. Contact ACADMAXIS to change your school code or address."
+        >
+          <dl className="detail-list">
+            <div>
+              <dt>School</dt>
+              <dd>{profile.name}</dd>
+            </div>
+            <div>
+              <dt>School code</dt>
+              <dd>{profile.code}</dd>
+            </div>
+            <div>
+              <dt>Sign-in page</dt>
+              <dd>{signIn}</dd>
+            </div>
+            <div>
+              <dt>City</dt>
+              <dd>{profile.location || "—"}</dd>
+            </div>
+            <div>
+              <dt>Account status</dt>
+              <dd>
+                <span
+                  className={
+                    "pill " +
+                    (profile.status === "ACTIVE" ? "pill-success" : "pill-warning")
+                  }
+                >
+                  {profile.status === "ACTIVE" ? "Active" : "Trial"}
+                </span>
+              </dd>
+            </div>
+            <div>
+              <dt>Active academic year</dt>
+              <dd>
+                {records.years.find((item) => item.status === "Active")?.name ??
+                  "None"}
+              </dd>
+            </div>
+          </dl>
+        </SectionCard>
+        <SectionCard
+          title="How people sign in"
+          description="No one gets a shared or default password."
+        >
+          <ul className="usage-list">
+            <li>
+              Teachers and staff: an email invite to choose a password.
+            </li>
+            <li>
+              Parents and guardians: their mobile number and a texted code.
+            </li>
+            <li>
+              Students: their student number and an activation code from the
+              school, then a password they choose.
+            </li>
+          </ul>
+        </SectionCard>
+      </div>
+      <SectionCard
+        title="Modules"
+        description="Switched on for your school by ACADMAXIS. Contact ACADMAXIS to change them."
+        className="page-section"
+      >
+        <ul className="module-grid">
+          {profile.modules.map((item) => (
+            <li key={item.key}>
+              {item.label}
+              <span className="pill pill-success">
+                {item.foundation ? "Always on" : "On"}
+              </span>
+            </li>
+          ))}
+        </ul>
+      </SectionCard>
+    </>
+  );
+}
+
 export function SchoolSettings() {
+  const { schoolId } = useDemo();
+  if (getClientSchool() === schoolId) return <ClientSchoolSettings />;
+  return <DemoSchoolSettings />;
+}
+
+function DemoSchoolSettings() {
   const { school, records, schoolId } = useDemo();
   const dialog = useRef<HTMLDialogElement>(null);
   const [notice, setNotice] = useState("");

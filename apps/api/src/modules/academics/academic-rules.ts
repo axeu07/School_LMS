@@ -1,4 +1,5 @@
 import { BadRequestException } from "@nestjs/common";
+import { normalizePhone } from "../auth/phone";
 
 /**
  * The LMS's academic record rules, ported from saveAcademicRecord() and
@@ -26,7 +27,8 @@ export type AcademicTables = {
   allocations: { teacher: string; subject: string; section: string };
   students: { name: string; code: string };
   enrollments: { student: string; section: string; status: string };
-  guardians: { name: string; email: string };
+  /** phone: the mobile number a parent signs in with (optional). */
+  guardians: { name: string; email: string; phone: string };
   links: {
     guardian: string;
     student: string;
@@ -82,7 +84,7 @@ export const tableFields: {
   allocations: ["teacher", "subject", "section"],
   students: ["name", "code"],
   enrollments: ["student", "section", "status"],
-  guardians: ["name", "email"],
+  guardians: ["name", "email", "phone"],
   links: ["guardian", "student", "relationship", "primary"],
   sessions: ["allocation", "day", "start", "end", "room"],
   announcements: ["name", "message", "audience", "section", "status"],
@@ -225,6 +227,12 @@ export function saveRecord<K extends AcademicTable>(
       );
       rule(unique(table, ["email"]), "This email is already in use.");
       if (table === "teachers") allowed("status", ["Active", "Inactive"]);
+      if (table === "guardians" && fields.phone) {
+        const phone = normalizePhone(fields.phone);
+        rule(phone, "Enter a valid mobile number, e.g. 98200 11001.");
+        fields.phone = phone;
+        rule(unique(table, ["phone"]), "This mobile number is already in use.");
+      }
       break;
     case "allocations":
       get("subjects", fields.subject);
@@ -378,6 +386,43 @@ export function removeRecord(
     ...school,
     [table]: (school[table] as { id: string }[]).filter(
       (item) => item.id !== id,
+    ),
+  };
+}
+
+/**
+ * Carries out a deletion request (anonymizeStudent() in privacy-model.ts):
+ * removes the student's identity and guardian links and withdraws their
+ * enrollments. Anonymised academic history is kept, as schools are usually
+ * required to retain it.
+ */
+export function anonymizeStudent(
+  school: AcademicDoc,
+  studentId: string,
+): AcademicDoc {
+  rule(
+    school.students.some((item) => item.id === studentId),
+    "This student is unavailable.",
+  );
+  return {
+    ...school,
+    students: school.students.map((item) =>
+      item.id === studentId
+        ? {
+            ...item,
+            name: "Erased student",
+            code:
+              "ERASED-" +
+              studentId
+                .replace(/[^A-Za-z0-9]/g, "")
+                .slice(-6)
+                .toUpperCase(),
+          }
+        : item,
+    ),
+    links: school.links.filter((item) => item.student !== studentId),
+    enrollments: school.enrollments.map((item) =>
+      item.student === studentId ? { ...item, status: "Withdrawn" } : item,
     ),
   };
 }

@@ -90,6 +90,27 @@ export function clearServerAcademics() {
   emit();
 }
 
+/**
+ * A bulk import: the server checks every row again with the LMS rules and
+ * saves them together, or refuses the import as a whole with the reason.
+ * Imported people wait as pending activation until the school invites them.
+ */
+export async function importServerAcademics(slug: string, next: AcademicSchool) {
+  const epoch = profileEpoch();
+  if (!current || !isCurrent(slug, epoch))
+    throw new Error("The school's records are still loading. Try again.");
+  const changes = changesBetween(current.doc, next);
+  if (!changes.length) throw new Error("No valid rows to import.");
+  const doc = await api<AcademicSchool>("/school/academics/import", {
+    method: "POST",
+    body: { changes },
+  });
+  if (isCurrent(slug, epoch)) {
+    current = { slug, epoch, doc };
+    emit();
+  }
+}
+
 type Change = {
   table: string;
   record?: Record<string, string>;

@@ -183,6 +183,8 @@ after(async () => {
     const { db } = api;
     for (const { id: schoolId } of Object.values(schools)) {
       const where = { schoolId };
+      await db.consentRecord.deleteMany({ where });
+      await db.dataRequest.deleteMany({ where });
       await db.announcement.deleteMany({ where });
       await db.timetableSession.deleteMany({ where });
       await db.teacherAssignment.deleteMany({ where });
@@ -519,8 +521,10 @@ test("removing one role keeps the other and its records", async (t) => {
     "Active",
   );
   assert.ok(unlinked.json.allocations.some((r) => r.teacher === ids.teacher));
+  // Their last child unlinked: the Parent profile closes (approved rule);
+  // the teacher's records and profile are untouched.
   const kids = await call("/me/children", { token: parent });
-  assert.deepEqual(kids.json.children, []);
+  assert.equal(kids.status, 401, "Parent profile closed with no children");
   const relinked = await change(schools.a.admin, [
     { table: "links", record: { ...link, id: "relink" } },
   ]);
@@ -561,6 +565,34 @@ test("profiles span schools with strict isolation", async (t) => {
   ]);
   assert.equal(added.status, 200, JSON.stringify(added.json));
   assert.equal(await api.db.user.count({ where: { email: dual } }), 1);
+
+  // A matching email alone doesn't open the profile: the owner accepts it,
+  // signed in with their own credentials.
+  const before = await login({ identifier: dual, password });
+  assert.ok(
+    !before.json.options.some((o) => o.school.id === schools.b.id),
+    "B's profile waits for the owner",
+  );
+  const pick = await call("/auth/select", {
+    method: "POST",
+    body: {
+      selectionToken: before.json.selectionToken,
+      profile: before.json.options[0].profile,
+    },
+  });
+  const offers = await call("/auth/invitations", {
+    token: pick.json.accessToken,
+  });
+  assert.equal(offers.json.length, 1);
+  assert.equal(
+    (
+      await call("/auth/invitations/" + offers.json[0].id + "/accept", {
+        method: "POST",
+        token: pick.json.accessToken,
+      })
+    ).status,
+    204,
+  );
 
   const everywhere = await login({ identifier: dual, password });
   assert.equal(everywhere.json.chooseSchool, true);

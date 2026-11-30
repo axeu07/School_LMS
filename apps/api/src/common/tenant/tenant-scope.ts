@@ -31,6 +31,8 @@ export const schoolScopedModels = new Set([
   "ParentStudentRelationship",
   "TimetableSession",
   "Announcement",
+  "ConsentRecord",
+  "DataRequest",
 ]);
 
 const filtered = new Set([

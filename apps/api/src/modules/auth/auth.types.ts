@@ -31,6 +31,11 @@ export interface AuthContext {
   roles: AppRole[];
   /** The role's name, e.g. "Teacher" or a custom role such as "Exam Lead". */
   roleName: string;
+  /**
+   * A school's custom role (it opens a built-in workspace, see baseRole):
+   * the web app shows only the pages its permissions allow.
+   */
+  customRole: boolean;
   /** School permissions. A platform session holds none: see PlatformOnly. */
   permissions: ReadonlySet<string>;
   /** Plan features (future commercial use; every feature on the platform). */

@@ -9,6 +9,7 @@ import { randomBytes } from "node:crypto";
 import { AuditService } from "../../common/audit.service";
 import type { SchoolDb } from "../../common/tenant/tenant-scope";
 import { PrismaService } from "../../database/prisma.service";
+import { AccountsService, activationOf, kindOf } from "./accounts.service";
 import {
   auditActor,
   type AuthContext,
@@ -45,6 +46,7 @@ export class RolesService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly audit: AuditService,
+    private readonly accounts: AccountsService,
   ) {}
 
   private grantable(auth: AuthContext, baseRole: string) {
@@ -263,8 +265,23 @@ export class RolesService {
       select: {
         id: true,
         studentNumber: true,
-        user: { select: { displayName: true, email: true } },
-        roles: { select: { roleId: true } },
+        user: {
+          select: {
+            displayName: true,
+            email: true,
+            phone: true,
+            phoneVerifiedAt: true,
+            passwordHash: true,
+          },
+        },
+        roles: {
+          select: {
+            roleId: true,
+            isActive: true,
+            invitedAt: true,
+            role: { select: { code: true, baseRole: true, isActive: true } },
+          },
+        },
       },
     });
     return {
@@ -275,6 +292,14 @@ export class RolesService {
         studentNumber: row.studentNumber,
         roleIds: row.roles.map((role) => role.roleId),
         isYou: row.id === auth.membershipId,
+        // Staff profiles (School Admin, custom staff roles) sign in with a
+        // password set from an email invite.
+        staff:
+          activationOf(
+            "staff",
+            row.roles.filter((role) => role.role.isActive),
+            row.user,
+          ) ?? null,
       })),
     };
   }
@@ -354,13 +379,24 @@ export class RolesService {
             "The school must keep at least one School Admin.",
           );
         const names = (ids: string[]) => ids.map((id) => byId.get(id)!.code);
-        return { membershipId, added: names(added), removed: names(removed) };
+        return {
+          membershipId,
+          added: names(added),
+          removed: names(removed),
+          staff: added.some((id) => kindOf(byId.get(id)!) === "staff"),
+        };
       });
     await this.audit.record({
       action: "school.member_roles_changed",
       ...auditActor(auth, meta),
-      detail,
+      detail: { ...detail, staff: undefined },
     });
+    // A new staff profile: an email invite to set a password, or a note
+    // for someone who already has one. Sent once per profile.
+    if (detail.staff)
+      await this.accounts
+        .welcome(auth, [{ membershipId, kind: "staff" }], meta)
+        .catch(() => undefined);
   }
 
   private async customRole(scoped: SchoolDb, auth: AuthContext, id: string) {

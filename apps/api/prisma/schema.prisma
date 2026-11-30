@@ -53,6 +53,9 @@ model School {
   /// Branding: primary colour, tagline and welcome message.
   theme            Json?
   settings         Json?
+  /// IANA time zone for the school's calendar dates (attendance, consent).
+  /// Timestamps are always stored in UTC.
+  timeZone         String             @default("Asia/Kolkata") @db.VarChar(64)
   plan             SchoolPlan         @default(PROFESSIONAL)
   status           SchoolStatus       @default(ACTIVE)
   /// School-level module switches set by the Super Admin, always enforced,
@@ -75,6 +78,8 @@ model School {
   supportSessions  AuthSession[]      @relation("SupportSchool")
   oneTimeCodes     OneTimeCode[]
   auditEvents      AuditEvent[]
+  consents         ConsentRecord[]
+  dataRequests     DataRequest[]
   createdAt        DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime           @updatedAt @db.Timestamptz(3)
 }
@@ -85,6 +90,9 @@ model User {
   email             String?            @unique @db.VarChar(254)
   /// E.164 format, e.g. +919820011001. Used for parent OTP sign-in.
   phone             String?            @db.VarChar(20)
+  /// Set when the owner first signs in with a code sent to this phone: a
+  /// parent's account is active once their mobile number is verified.
+  phoneVerifiedAt   DateTime?          @db.Timestamptz(3)
   displayName       String             @db.VarChar(160)
   platformRole      PlatformRole?
   isActive          Boolean            @default(true)
@@ -113,6 +121,9 @@ model SchoolMembership {
   studentNumber      String?                     @db.VarChar(40)
   /// Teachers: when they are available, e.g. "Monday–Friday, 08:00–15:00".
   availability       String?                     @db.VarChar(160)
+  /// Set when a completed deletion request erased this student here: the
+  /// records are kept, anonymised.
+  erasedAt           DateTime?                   @db.Timestamptz(3)
   school             School                      @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   user               User                        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   roles              MembershipRole[]
@@ -121,6 +132,10 @@ model SchoolMembership {
   coordinates        Section[]                   @relation("SectionCoordinator")
   children           ParentStudentRelationship[] @relation("ParentMembership")
   guardians          ParentStudentRelationship[] @relation("StudentMembership")
+  consents           ConsentRecord[]             @relation("ConsentStudent")
+  consentsGiven      ConsentRecord[]             @relation("ConsentGuardian")
+  dataRequests       DataRequest[]               @relation("DataRequestStudent")
+  dataRequestsMade   DataRequest[]               @relation("DataRequestGuardian")
   createdAt          DateTime                    @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime                    @updatedAt @db.Timestamptz(3)
 
@@ -182,6 +197,12 @@ model MembershipRole {
   roleId       String           @db.Uuid
   /// This role's own status (e.g. an inactive teacher who is still a parent).
   isActive     Boolean          @default(true)
+  /// When the school last sent this profile an invitation (staff email,
+  /// parent SMS) or issued an activation code (students).
+  invitedAt    DateTime?        @db.Timestamptz(3)
+  /// Set when a school links an existing account from elsewhere: the
+  /// profile opens only after the account owner signs in and accepts it.
+  confirmationRequestedAt DateTime? @db.Timestamptz(3)
   membership   SchoolMembership @relation(fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
   role         Role             @relation(fields: [schoolId, roleId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
   sessions     AuthSession[]
@@ -352,6 +373,54 @@ model Announcement {
   updatedAt DateTime @updatedAt @db.Timestamptz(3)
 
   @@index([schoolId, createdAt])
+}
+
+/// A consent request for one student, answered by a linked guardian
+/// (privacy-model.ts). Purposes and history keep the LMS shape.
+model ConsentRecord {
+  id                   String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId             String           @db.Uuid
+  studentMembershipId  String           @db.Uuid
+  /// The guardian the request was sent to (the student's primary contact).
+  guardianMembershipId String           @db.Uuid
+  /// Pending, Granted, Declined or Withdrawn.
+  status               String           @db.VarChar(16)
+  /// { records, communication, media, ai, sharing } as booleans.
+  purposes             Json
+  version              String           @db.VarChar(20)
+  requestedOn          DateTime         @db.Date
+  respondedOn          DateTime?        @db.Date
+  /// [{ at, status, by }], oldest first.
+  history              Json
+  school               School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student              SchoolMembership @relation("ConsentStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  guardian             SchoolMembership @relation("ConsentGuardian", fields: [schoolId, guardianMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt            DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@index([schoolId, studentMembershipId, createdAt])
+}
+
+/// A guardian's request to export or delete a child's data.
+model DataRequest {
+  id                   String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId             String           @db.Uuid
+  studentMembershipId  String           @db.Uuid
+  guardianMembershipId String           @db.Uuid
+  /// Export or Deletion.
+  kind                 String           @db.VarChar(16)
+  /// Pending, Completed or Rejected.
+  status               String           @db.VarChar(16)
+  requestedOn          DateTime         @db.Date
+  resolvedOn           DateTime?        @db.Date
+  note                 String           @default("") @db.VarChar(1000)
+  school               School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student              SchoolMembership @relation("DataRequestStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  guardian             SchoolMembership @relation("DataRequestGuardian", fields: [schoolId, guardianMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt            DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@index([schoolId, studentMembershipId, createdAt])
 }
 
 /// One signed-in device. The refresh token is stored only as a SHA-256 hash.

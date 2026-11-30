@@ -14,6 +14,7 @@ import {
 } from "@/services/academic-model";
 import { updateAcademicState } from "@/services/academic-store";
 import { Plus } from "lucide-react";
+import { usePeopleAccounts } from "./people-accounts";
 
 type Field = [
   key: string,
@@ -168,6 +169,7 @@ function fieldType(key: string, table: AcademicTable) {
   if (key === "start" || key === "end")
     return table === "sessions" ? "time" : "date";
   if (key === "capacity") return "number";
+  if (key === "phone") return "tel";
   return key === "email" ? "email" : "text";
 }
 
@@ -209,7 +211,28 @@ export function AcademicWorkspace({
   const [typedEmail, setTypedEmail] = useState("");
   const formDialog = useRef<HTMLDialogElement>(null);
   const confirmDialog = useRef<HTMLDialogElement>(null);
-  const definition = config[table];
+  // Client schools: parents sign in with their mobile number.
+  const definition =
+    linkPeople && table === "guardians"
+      ? {
+          ...config.guardians,
+          fields: [
+            ...config.guardians.fields,
+            ["phone", "Mobile number", undefined, true] as Field,
+          ],
+        }
+      : config[table];
+  const accounts = usePeopleAccounts(
+    linkPeople,
+    table === "teachers"
+      ? "teacher"
+      : table === "students"
+        ? "student"
+        : table === "guardians"
+          ? "parent"
+          : undefined,
+    school,
+  );
   const choices = definition.fields.find(([key]) => key === "status")?.[2];
   const display = (row: Record<string, string>, [key, , source]: Field) =>
     typeof source === "string" ? label(school, source, row[key]) : row[key];
@@ -335,14 +358,22 @@ export function AcademicWorkspace({
   const selected = (school[table] as Record<string, string>[]).find(
     (item) => item.id === detail,
   );
-  /** Someone who is both an active teacher and a parent or guardian here. */
+  /**
+   * Someone who is both an active teacher and a parent or guardian here (a
+   * guardian counts while at least one child is linked to them).
+   */
+  const hasChild = (id: string) =>
+    school.links.some((item) => item.guardian === id);
   const teacherAndGuardian = (row: Record<string, string>) =>
     table === "teachers"
       ? row.status === "Active" &&
         school.guardians.some(
-          (item) => item.id === row.id || sameEmail(item.email, row.email),
+          (item) =>
+            (item.id === row.id || sameEmail(item.email, row.email)) &&
+            hasChild(item.id),
         )
       : table === "guardians" &&
+        hasChild(row.id) &&
         school.teachers.some(
           (item) =>
             item.status === "Active" &&
@@ -706,6 +737,7 @@ export function AcademicWorkspace({
             Clear filters
           </button>
         )}
+        {accounts.bulk(records.map((row) => row.id))}
         <button
           type="button"
           className="button button-primary"
@@ -716,6 +748,7 @@ export function AcademicWorkspace({
         </button>
       </div>
       <p role="status">{notice}</p>
+      {accounts.element}
       {table === "sessions" && (
         <div className="academic-week" aria-label="Weekly timetable">
           {days.map((day) => (
@@ -770,6 +803,7 @@ export function AcademicWorkspace({
                           </span>
                         </>
                       )}
+                      {index === 0 && accounts.pill(row.id)}
                     </td>
                   ))}
                   {table === "sections" && (
@@ -794,6 +828,7 @@ export function AcademicWorkspace({
                     >
                       {detail === row.id ? "Hide" : "View"}
                     </button>{" "}
+                    {accounts.action(row.id)}
                     <button
                       type="button"
                       className="text-button"

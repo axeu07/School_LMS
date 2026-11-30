@@ -104,6 +104,9 @@ StudioDeck's platform layer is the architectural reference: tenant context, auto
   - Switching (`POST auth/switch`) moves the session in place: same absolute end, new refresh token.
   - Phone-code sessions can only open Parent profiles.
   - In the web app, `api-client` keeps a profile epoch: responses to requests started before a switch are dropped (`StaleResponseError`) and never replayed, and `server-academics` keys its records by that epoch.
+- **Account activation** (`modules/academics/accounts.service.ts`): no shared or default passwords. Staff get an emailed `ACCOUNT_SETUP` code; students get a school-issued `ACCOUNT_SETUP` code used with their student number; parents are active once a texted sign-in code verifies `User.phoneVerifiedAt`. `MembershipRole.invitedAt` records each profile’s invite, and form saves invite newly opened profiles once.
+- **Privacy** (`modules/academics/privacy.service.ts`): the web app sends the consent and request records it changed; the server maps each one back to its LMS command and runs it with its own date and the signed-in person.
+- **Module dependencies** (`modules/platform/modules.ts` `requires`): checked by `dependencyProblems()` in the API and by `moduleDependencyProblems()` in the web app.
 - **Custom roles.** `Role.baseRole` names the workspace a custom role opens; sessions treat it as that role. The rules in `modules/academics/roles.service.ts`:
   - grant only permissions you hold (plus learner actions for student- or parent-based roles);
   - built-in roles can't be edited;

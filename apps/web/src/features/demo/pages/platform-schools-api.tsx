@@ -35,12 +35,32 @@ const text = (fields: FormData, name: string) =>
 
 /** Switchable modules (foundation modules are always on). */
 function moduleOptions(catalog: Catalog | null) {
+  const label = (key: string) => catalog?.modules[key]?.label ?? key;
   return Object.entries(catalog?.modules ?? {})
     .filter(([, info]) => !info.foundation)
     .map(([value, info]) => ({
       value,
-      label: info.label + (info.custom ? " (custom)" : ""),
+      label:
+        info.label +
+        (info.custom ? " (custom)" : "") +
+        (info.requires?.length
+          ? " (needs " + info.requires.map(label).join(" and ") + ")"
+          : ""),
     }));
+}
+
+/**
+ * Refuses a module selection that breaks a dependency, with the reason,
+ * before it is sent (the API refuses it too). Nothing is switched off
+ * on the Super Admin's behalf.
+ */
+function checkDependencies(
+  catalog: Catalog | null,
+  modules: string[],
+  before?: string[],
+) {
+  const problems = remote.moduleDependencyProblems(catalog, modules, before);
+  if (problems.length) throw new Error(problems.join(" "));
 }
 const foundationNote = (catalog: Catalog | null) =>
   "Always on: " +
@@ -160,6 +180,7 @@ export function ApiSchoolsDirectory() {
           .map(([key]) => key),
       },
       onSubmit: async (fields) => {
+        checkDependencies(catalog, fields.getAll("modules").map(String));
         const result = await remote
           .createSchool({
             name: text(fields, "name"),
@@ -221,6 +242,11 @@ export function ApiSchoolsDirectory() {
         modules: school.modules,
       },
       onSubmit: async (fields) => {
+        checkDependencies(
+          catalog,
+          fields.getAll("modules").map(String),
+          school.modules,
+        );
         await remote
           .updateSchool(school.id, {
             status: text(fields, "status") as SchoolStatus,

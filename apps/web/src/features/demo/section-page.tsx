@@ -7,7 +7,11 @@ import { AttendanceWorkspace } from "./attendance-workspace";
 import { useDemo } from "./demo-context";
 import { EmptyState } from "./dashboard-widgets";
 import { findNavItem } from "./navigation";
-import { useClientPending, useSectionAllowed } from "./school-modules";
+import {
+  useClientPending,
+  useSectionAllowed,
+  useSectionPermitted,
+} from "./school-modules";
 import { RolesPage } from "./pages/roles-page";
 import { apiEnabled } from "@/services/api-client";
 import { useApiSession } from "./api-session-ui";
@@ -239,9 +243,17 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
 export function SectionPage({ slug }: { slug: string }) {
   const { role } = useDemo();
   const allowed = useSectionAllowed(role);
+  const permitted = useSectionPermitted(role);
   const pending = useClientPending(role);
   const entry = findNavItem(role, slug);
   if (!entry) return <EmptyState>This page is unavailable.</EmptyState>;
+  if (!permitted(slug))
+    return (
+      <EmptyState>
+        Your role doesn&apos;t include {entry.title}. Ask your School Admin if
+        you need it.
+      </EmptyState>
+    );
   if (!allowed(slug))
     return (
       <EmptyState>

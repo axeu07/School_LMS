@@ -24,6 +24,7 @@ export const importTemplates: Record<
       "Guardian name",
       "Guardian email",
       "Relationship",
+      "Guardian mobile",
     ],
     required: ["Student name", "Student number", "Class", "Section"],
     sample: [
@@ -35,6 +36,7 @@ export const importTemplates: Record<
         "Lakshmi Iyer",
         "lakshmi.iyer@example.test",
         "Parent",
+        "",
       ],
     ],
   },
@@ -54,10 +56,11 @@ export const importTemplates: Record<
       "Student number",
       "Relationship",
       "Primary contact",
+      "Guardian mobile",
     ],
     required: ["Guardian name", "Guardian email", "Student number"],
     sample: [
-      ["Ravi Chen", "ravi.chen@example.test", "ST-1", "Grandparent", "No"],
+      ["Ravi Chen", "ravi.chen@example.test", "ST-1", "Grandparent", "No", ""],
     ],
   },
 };
@@ -472,7 +475,14 @@ function applyRow(
     if (existing) return { id: existing.id, created: false };
     requireRule(name, "Guardian name is required for a new guardian.");
     const id = makeId();
-    state = saveAcademicRecord(state, actor, "guardians", { id, name, email });
+    // Optional: the mobile number a parent signs in with (client schools).
+    const phone = values["Guardian mobile"];
+    state = saveAcademicRecord(state, actor, "guardians", {
+      id,
+      name,
+      email,
+      ...(phone ? { phone } : {}),
+    });
     return { id, created: true };
   };
   const relationship = (value: string) => {

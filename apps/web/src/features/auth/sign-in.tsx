@@ -576,14 +576,17 @@ export function SignIn({ scope: rawScope }: { scope: string }) {
                   </h2>
                   {view === "setup" && (
                     <p className="field-hint">
-                      Enter your email and the code from your invite email. The
-                      code works for 72 hours.
+                      {platform
+                        ? "Enter your email and the code from your invite email. The code works for 72 hours."
+                        : "Staff: enter your email and the code from your invite email. Students: enter your student number and the activation code from your school. Codes work for 72 hours."}
                     </p>
                   )}
                   <label>
-                    Email
+                    {view === "setup" && !platform
+                      ? "Email or student number"
+                      : "Email"}
                     <input
-                      type="email"
+                      type={view === "setup" && !platform ? "text" : "email"}
                       value={identifier}
                       onChange={(event) => setIdentifier(event.target.value)}
                       autoComplete="username"
@@ -599,7 +602,11 @@ export function SignIn({ scope: rawScope }: { scope: string }) {
                   {(codeSent || view === "setup") && (
                     <>
                       <label>
-                        {view === "setup" ? "Invite code" : "Reset code"}
+                        {view === "setup"
+                          ? platform
+                            ? "Invite code"
+                            : "Invite or activation code"
+                          : "Reset code"}
                         <input
                           value={code}
                           onChange={(event) =>

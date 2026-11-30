@@ -56,6 +56,8 @@ export type ApiProfile = {
   role: ApiRole;
   /** e.g. "Teacher", or a custom role's name. */
   roleName: string;
+  /** A school's custom role: only the pages its permissions allow show. */
+  customRole?: boolean;
   roles: ApiRole[];
   permissions: string[];
   plan: { code: Plan; name: string } | null;
@@ -386,7 +388,44 @@ export type ModuleInfo = {
   label: string;
   foundation?: boolean;
   custom?: boolean;
+  /** Modules this one's workflow reads (it can't be on without them). */
+  requires?: string[];
 };
+
+/**
+ * Why a set of switched-on modules breaks a dependency, one sentence each,
+ * worded as the API words it (modules/platform/modules.ts).
+ */
+export function moduleDependencyProblems(
+  catalog: Catalog | null,
+  next: string[],
+  before?: string[],
+) {
+  const modules = catalog?.modules ?? {};
+  const on = new Set(next);
+  const problems: string[] = [];
+  for (const [key, info] of Object.entries(modules)) {
+    if (!on.has(key)) continue;
+    for (const needed of info.requires ?? []) {
+      if (on.has(needed) || modules[needed]?.foundation) continue;
+      const label = info.label;
+      const neededLabel = modules[needed]?.label ?? needed;
+      problems.push(
+        before?.includes(needed) && before.includes(key)
+          ? neededLabel +
+              " can't be switched off while " +
+              label +
+              " is on, because " +
+              label +
+              " uses it. Switch off " +
+              label +
+              " first."
+          : label + " needs " + neededLabel + ". Switch on " + neededLabel + " too.",
+      );
+    }
+  }
+  return problems;
+}
 export type Catalog = {
   modules: Record<string, ModuleInfo>;
   /** Future commercial use. */
@@ -482,3 +521,61 @@ export async function startSupport(schoolId: string, reason: string) {
     }),
   );
 }
+
+/* ---------- People: account activation (client schools) ---------- */
+
+export type AccountKind = "teacher" | "student" | "parent" | "staff";
+export type Activation = {
+  state:
+    | "active"
+    | "invited"
+    | "confirming"
+    | "pending"
+    | "unreachable"
+    | "closed";
+  invitedAt: string | null;
+};
+export type AccountRow = { id: string } & Partial<
+  Record<AccountKind, Activation>
+>;
+export type InviteResult = {
+  sent: number;
+  skipped: { id: string; reason: string }[];
+  /** Students' activation codes: shown once, never stored. */
+  codes: { id: string; name: string; studentNumber: string; code: string }[];
+};
+
+export const listAccounts = () =>
+  api<{ people: AccountRow[] }>("/school/accounts");
+
+export const inviteAccounts = (kind: AccountKind, ids: string[]) =>
+  api<InviteResult>("/school/accounts/invite", {
+    method: "POST",
+    body: { kind, ids },
+  });
+
+/* ---------- The signed-in school (client settings page) ---------- */
+
+export type SchoolProfile = {
+  name: string;
+  code: string;
+  slug: string;
+  subdomain: string | null;
+  location: string | null;
+  status: "ACTIVE" | "TRIAL";
+  modules: { key: string; label: string; foundation: boolean }[];
+};
+
+export const schoolProfile = () => api<SchoolProfile>("/school/profile");
+
+/** A parent's linked children, from the server (AccessPolicyService). */
+export const myChildren = () =>
+  api<{ children: { id: string; name: string; studentNumber: string | null }[] }>(
+    "/me/children",
+  );
+
+/** Profiles other schools linked to this account, waiting for its owner. */
+export type Invitation = { id: string; school: string; roleName: string };
+export const listInvitations = () => api<Invitation[]>("/auth/invitations");
+export const acceptInvitation = (id: string) =>
+  api("/auth/invitations/" + id + "/accept", { method: "POST" });

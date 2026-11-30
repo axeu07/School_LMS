@@ -12,6 +12,7 @@ import { initials } from "@/services/branding-model";
 import { getClientSchool } from "@/services/local-store";
 import type { AcademicSchool } from "@/services/academic-model";
 import { useAcademicState } from "@/services/academic-store";
+import { useServerChildren } from "@/services/server-children";
 import type { AssignmentActor } from "@/services/assignment-model";
 import { listDemoSchools } from "@/services/demo-service";
 import { studentStage, type StudentStage } from "@/services/student-stage";
@@ -82,6 +83,15 @@ export function DemoProvider({
   const clientBranding = useSchoolBranding(schoolId);
   const [childId, setChild] = usePreference(childPreferenceKey(schoolId), "");
   const records = useAcademicState().schools[schoolId];
+  // A client school's parent: the switcher offers the children the server
+  // links to this profile (GET /me/children), and a remembered choice that
+  // isn't one of them falls back to the first.
+  const serverChildren = useServerChildren(!!clientSlug && role === "parent");
+  const shownChild = serverChildren
+    ? serverChildren.some((item) => item.id === childId)
+      ? childId
+      : (serverChildren[0]?.id ?? "")
+    : childId;
   // A signed-in student sees their own records; in demo mode the profile
   // picker chooses between the Class 8 and Class 10 demo students.
   const session = useWorkspaceSession(role, schoolId);
@@ -114,15 +124,25 @@ export function DemoProvider({
           },
         }
       : undefined;
-  const data = records
+  const dashboard = records
     ? getAcademicDashboard(
         role,
         schoolId,
         records,
-        role === "student" ? studentId : childId,
+        role === "student" ? studentId : shownChild,
         client,
       )
     : undefined;
+  const data =
+    dashboard && serverChildren
+      ? {
+          ...dashboard,
+          children: serverChildren.flatMap(
+            (item) =>
+              dashboard.children.filter((child) => child.id === item.id),
+          ),
+        }
+      : dashboard;
   if (!data) return fallback;
   const value: DemoContextValue = {
     role,

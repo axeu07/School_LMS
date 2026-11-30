@@ -12,6 +12,12 @@ import type { SchoolPlan } from "../../generated/prisma/client";
  * - foundation: always on; other modules and the role workspaces depend on them.
  * - custom: built for particular schools; off unless switched on for a school.
  * - otherwise: a standard LMS module, on unless switched off for a school.
+ * - requires: modules whose records this one's workflow reads, checked
+ *   against the LMS (apps/web/src/services): Leave management raises
+ *   absence alerts from attendance marks and shows approved leave on them;
+ *   the Performance pages compute attendance and grades from attendance
+ *   marks and assignment marks. A change that breaks one is refused with
+ *   the reason; dependent modules are never switched off silently.
  */
 export const moduleCatalog = {
   academics: {
@@ -28,21 +34,34 @@ export const moduleCatalog = {
   "online-tests": { label: "Online tests and quizzes" },
   results: { label: "Exams and results" },
   messages: { label: "Communication" },
-  leave: { label: "Leave management" },
+  leave: { label: "Leave management", requires: ["attendance"] },
   fees: { label: "Fees and payments" },
   courses: { label: "Courses and lessons" },
   "doubt-board": { label: "Anonymous doubt board" },
   import: { label: "Bulk import" },
-  insights: { label: "Performance, marketing, leads and recruitment" },
+  insights: {
+    label: "Performance, marketing, leads and recruitment",
+    requires: ["attendance", "assignments"],
+  },
   "ai-tools": { label: "AI teaching and homework tools" },
 } as const satisfies Record<
   string,
-  { label: string; foundation?: boolean; custom?: boolean }
+  {
+    label: string;
+    foundation?: boolean;
+    custom?: boolean;
+    requires?: readonly string[];
+  }
 >;
 
 export type ModuleKey = keyof typeof moduleCatalog;
 export const moduleKeys = Object.keys(moduleCatalog) as ModuleKey[];
-type Entry = { label: string; foundation?: boolean; custom?: boolean };
+type Entry = {
+  label: string;
+  foundation?: boolean;
+  custom?: boolean;
+  requires?: readonly ModuleKey[];
+};
 const entry = (key: ModuleKey): Entry => moduleCatalog[key];
 
 export type ModuleSwitches = Partial<Record<ModuleKey, boolean>>;
@@ -85,6 +104,46 @@ export function accessibleModules(
     effectiveFeatures(school.plan, school.featureOverrides),
   );
   return enabled.filter((key) => entry(key).foundation || planned.has(key));
+}
+
+/**
+ * Why a set of switched-on modules breaks a dependency, one sentence each
+ * (empty when it doesn't). With the modules on before the change, the
+ * reason names what was switched off.
+ */
+export function dependencyProblems(
+  next: Iterable<string>,
+  before?: Iterable<string>,
+): string[] {
+  const on = new Set(next);
+  const was = before ? new Set(before) : undefined;
+  const problems: string[] = [];
+  for (const key of moduleKeys) {
+    if (!on.has(key)) continue;
+    for (const needed of entry(key).requires ?? []) {
+      if (on.has(needed) || entry(needed).foundation) continue;
+      const label = entry(key).label;
+      const neededLabel = entry(needed).label;
+      problems.push(
+        was?.has(needed) && was.has(key)
+          ? neededLabel +
+              " can't be switched off while " +
+              label +
+              " is on, because " +
+              label +
+              " uses it. Switch off " +
+              label +
+              " first."
+          : label +
+              " needs " +
+              neededLabel +
+              ". Switch on " +
+              neededLabel +
+              " too.",
+      );
+    }
+  }
+  return problems;
 }
 
 /** Switches to store so that exactly `wanted` (plus foundation) is on. */

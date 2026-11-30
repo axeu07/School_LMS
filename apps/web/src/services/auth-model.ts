@@ -58,6 +58,8 @@ export type Session = {
     roleName?: string;
     /** School permissions (custom roles may hold fewer than the defaults). */
     permissions?: string[];
+    /** A custom role: only the pages its permissions allow are shown. */
+    customRole?: boolean;
     /** A Super Admin supporting this school. */
     support?: { reason: string; endsAt: string };
   };

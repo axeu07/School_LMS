@@ -50,6 +50,10 @@ Future provisions, not built:
 | 30 Nov 2026 | Mandatory modules            | Academics, People, Privacy and Audit are always on; every other module is configurable per school, with dependency validation.                                         |
 | 30 Nov 2026 | Role administration          | Built-in roles keep their defaults; School Admins create school-specific custom roles under delegation and anti-escalation rules; platform roles stay separate.        |
 | 30 Nov 2026 | One person, several roles    | One account per person; each role in a school is a separate profile with its own status; sessions and tokens are bound to one profile; permissions are never combined. |
+| 1 Dec 2026  | Multi-role choices approved  | A phone-code sign-in opens only Parent profiles; each custom role is its own profile; with the API on, another role's workspace address opens your own. |
+| 1 Dec 2026  | Module dependencies          | Validated against the LMS workflows and enforced in the API and the UI: a change that breaks one is refused with the reason; dependent modules are never switched off silently. |
+| 1 Dec 2026  | Account activation           | Teachers and custom staff: email invite with password setup. Parents: verified mobile code. Students: student number plus a school-issued activation code, then a password they choose. Existing accounts are linked with no password reset. Bulk imports wait as pending activation with individual and bulk invites. No shared default passwords. |
+| 1 Dec 2026  | Unlinked parents             | The last unlinked child closes only the Parent profile and ends its sessions; records are kept; a new link reopens it. |
 
 ## Phase 1: Core SaaS ✅
 
@@ -89,7 +93,11 @@ Future provisions, not built:
 
 - 💤 **Plan matrix:** a deferred commercial decision. It's only needed if fixed plans are introduced. It no longer blocks anything.
 - ✅ **Foundation modules** (academics, people, privacy, audit) are mandatory (confirmed 30 Nov 2026). Every other module can be switched on or off for each school.
-- ⛔ **Module dependency validation** (requested 30 Nov 2026): the LMS modules depend on each other only loosely, so the dependency map needs confirming before it's enforced. Proposed: Leave management needs Attendance (absence alerts); Performance insights needs Attendance and Exams and results; AI homework tools needs Assignments and homework. Also decide: refuse a change that breaks a dependency, or switch the dependent modules off with it.
+- ✅ **Module dependency validation** (1 Dec 2026), checked against the LMS code:
+  - Leave management needs Attendance: absence alerts and the approved-leave view read attendance marks.
+  - Performance, marketing, leads and recruitment needs Attendance and **Assignments**: the Performance pages calculate grades from assignment marks, not exam results.
+  - AI tools: no dependency. The AI pages are standalone previews.
+  - A change that breaks a dependency is refused with the reason, in the Super Admin dialogs and by the API (onboarding and updates). Dependent modules are never switched off silently. The catalogue lists each module's `requires`.
 - ⏳ **Newly onboarded schools:** their workspace shows a notice until their records move to the API (Phase 3).
 - ⏳ **Dashboard widgets:** they still summarise every module, including switched-off ones. Pages and navigation already respect the switches. Fix this as each module moves in Phase 3.
 - ⏳ **Logos:** stored as data URLs until S3 (Phase 5).
@@ -179,8 +187,8 @@ Each module:
 
 Open items:
 
-- ⛔ **Passwords for new people:** new teachers, students and guardians have no password yet. They can use "Forgot password?" with the school code, but students have no email. Decide whether to send setup invites automatically when people are added, and how students get their first password.
-- ⏳ **Custom roles:** pages are hidden only by module, not by permission. A page the role can't use loads but can't save, and the server refuses the change. Filtering pages by permission is planned with 3b.
+- ✅ **Passwords for new people:** resolved by account activation in 3b.
+- ✅ **Custom roles:** pages are filtered by permission (3b).
 - ✅ **Shared accounts:** resolved by profiles (below). Making a teacher inactive no longer affects their Parent profile.
 
 ### 3a+: One person, several roles ✅ (30 Nov 2026)
@@ -221,7 +229,7 @@ A teacher can also be a parent at the same school, a parent at another school, a
   - API: 7 new tests (one account, chooser, explicit role, Parent code, switching, forged-token refusal, restore, role removal, consistency, cross-school isolation), plus a rate-limit unit test.
   - Browser: 12 checks in Edge, and the Phase 1–2 browser checks still pass.
 
-Decisions made while building this (say if any should change):
+Decisions made while building this (approved 1 Dec 2026):
 
 - A Parent phone-code sign-in can open only Parent profiles. Staff profiles need a password, so a phone code can't reach a staff workspace.
 - Each custom role is its own profile: a teacher given "Exam coordinator" sees two profiles rather than one combined set.
@@ -229,15 +237,42 @@ Decisions made while building this (say if any should change):
 
 Open items:
 
-- ⛔ **Guardians have no status in the LMS:** a parent whose children are all unlinked keeps an empty Parent profile. Should that profile close when no children are linked?
+- ✅ **Unlinked parents:** decided 1 Dec 2026 and built in 3b.
 
-### 3b: People tools, consent and privacy ⏳
+### 3b: People tools, consent and privacy ✅ (1 Dec 2026, checkpoint on `phase-3-academic`)
 
-- Bulk import
-- Consent requests, responses and withdrawal; data export and deletion (`privacy-model.ts`)
-- Parent child switcher from `/me/children`
-- Settings page for client schools
-- Pages filtered by permission for custom roles
+Additive migration `20261201090000_activation_privacy`: `User.phoneVerifiedAt`, `MembershipRole.invitedAt`, and the `ConsentRecord` and `DataRequest` tables. Both tables are school-scoped and audited, with database checks for status values, one open consent per student, one pending request per child and kind, and a reason on every rejection.
+
+- ✅ **Account activation** (`/school/accounts`, People pages):
+  - Each person on the Teachers, Students and Parents pages shows their status: Invited, Code issued, Pending activation, No email address, No mobile number or No linked children. Active people show no pill.
+  - Teachers added with the form get an email invite to set a password. Custom staff get one when a staff role is given to them on the Roles page, which can also resend it.
+  - Parents get a text once a child is linked to them. They sign in with their mobile number and are active once it is verified. Guardians now have an optional **Mobile number** field, in client schools only, normalised and unique within the school.
+  - Students: the school issues activation codes, one at a time or to everyone pending. Codes are shown once with a CSV download and never stored in plain text. The student enters their student number and code on "Set up your account" and chooses a password.
+  - Existing accounts are linked and told by email. A setup code never replaces a password someone already chose.
+  - A school can't change the name, email or mobile number of an account another school also uses.
+- ✅ **Unlinked parents:** the last unlinked child closes only the Parent profile and ends its sessions. The guardian stays listed, the records are kept, and a new link reopens the profile. The "Teacher + Parent/Guardian" tag shows only while a child is linked. The migration closed existing childless Parent profiles in client schools.
+- ✅ **Bulk import** (`POST /school/academics/import`, needs Bulk import permission and module): the same LMS planning and rules run in the browser preview and again on the server, and the rows are saved together or refused with the reason. Duplicates are refused by the LMS rules. Existing people are linked by email, and imported people wait as pending activation. Templates gained an optional "Guardian mobile" column.
+- ✅ **Consent and privacy** (`/school/privacy`): the LMS privacy pages are unchanged. Each change is turned back into its LMS command (request consent, respond, withdraw, request data, resolve) and run on the server with the server's date and the signed-in person. Administrators see all requests, a parent sees only their children's, and others see none. Completing a deletion erases the student on the server in the same transaction: identity, sign-in, guardian links and enrolments; anonymised records are kept.
+- ✅ **Child switcher** offers the children the server links to the Parent profile (`/me/children`). The Children page now works for client schools.
+- ✅ **Client-school settings:** the school's real profile, sign-in page, status, active year, how people sign in, and its modules. There is no plan usage and no demo reset.
+- ✅ **Pages filtered by permission for custom roles:** navigation, search and the page guard hide pages the role's permissions don't open ("Your role doesn't include…"). Built-in roles are unchanged, and the API enforces the same permissions.
+- ✅ Browser audit log: a client school's activity is never written to the browser (the server audits it).
+- ✅ **Verified:** 10 new API tests (dependencies, activation for each role, unlinked parents, import, existing accounts, consent, data requests, settings), affected suites rerun, 2 new web tests (81/81), 13 new checks in Edge, and the 3a browser regression (15 checks) still passes.
+
+Safeguards added on approval (1 Dec 2026, additive migration `20261201150000_profile_confirmation_timezone`):
+
+- **Activation codes:** single-use, stored only as a keyed hash, 5 tries per code, sign-in routes rate-limited, cancelled when reissued and refused after expiry. Tests cover each case.
+- **Time zone:** `School.timeZone` (default Asia/Kolkata) sets calendar dates; timestamps are stored in UTC.
+- **Linking existing accounts:** a matching email alone never adds a profile. An account from another school must be verified (activated), and the new profile stays closed ("Awaiting their acceptance") until the owner signs in with their own credentials and accepts it under Invitations in the profile menu. Within one school, the person is already known to that school.
+- **Student deletion:** each erasure is audited (`privacy.student_erased`) and marked on the membership (`erasedAt`). Anonymised enrolments, consent history and requests are kept. A shared account (the person also uses ACADMAXIS elsewhere or in another role) keeps its identity and sign-in; only that school’s student record is anonymised and its student profile closed.
+- **Privacy exports** grow as each module moves to the server (attendance and leave in 3c).
+
+Choices made in 3b (approved 1 Dec 2026):
+
+- People added with a form are invited straight away: teachers when added, parents when their first child is linked. Students get codes only when the school issues them, since the school hands them over.
+- Student activation codes are the same 6-digit codes as invites, and expire after 72 hours. A new code replaces the old one.
+- Dates on consent and data requests use India time (Asia/Kolkata) until schools have their own time zone.
+- A data export covers the records already on the server. Attendance, assignments, tests and fees join it as those modules move in 3c to 3f and Phase 4.
 
 ### 3c: Attendance, leave ⏳
 

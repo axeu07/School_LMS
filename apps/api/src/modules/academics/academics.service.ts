@@ -16,8 +16,10 @@ import {
   type RequestMeta,
 } from "../auth/auth.types";
 import type { PermissionCode } from "../auth/permissions";
+import { AccountsService, type OpenedProfile } from "./accounts.service";
 import {
   academicTables,
+  anonymizeStudent,
   cleanRecord,
   removableTables,
   removeRecord,
@@ -63,6 +65,9 @@ export type AcademicChange = {
   remove?: string;
 };
 
+/** A form save in People management, or a bulk import (Bulk import page). */
+export type ChangeSource = "form" | "import";
+
 const roleOf = (role: { code: string; baseRole: string | null }) =>
   role.baseRole ?? role.code;
 const day = (date: Date) => date.toISOString().slice(0, 10);
@@ -78,6 +83,7 @@ export class AcademicsService {
     private readonly prisma: PrismaService,
     private readonly access: AccessPolicyService,
     private readonly audit: AuditService,
+    private readonly accounts: AccountsService,
   ) {}
 
   private async clientSchool(auth: AuthContext) {
@@ -117,7 +123,8 @@ export class AcademicsService {
           isActive: true,
           studentNumber: true,
           availability: true,
-          user: { select: { displayName: true, email: true } },
+          erasedAt: true,
+          user: { select: { displayName: true, email: true, phone: true } },
           roles: {
             where: { role: { isActive: true } },
             select: {
@@ -174,19 +181,23 @@ export class AcademicsService {
         availability: member.availability ?? "",
         status: activeAs(member, "teacher") ? "Active" : "Inactive",
       })),
+      // An erased student stays listed, anonymised (privacy deletion).
       students: holding("student")
-        .filter((member) => activeAs(member, "student"))
+        .filter((member) => activeAs(member, "student") || member.erasedAt)
         .map((member) => ({
           id: member.id,
-          name: member.user.displayName,
+          name: member.erasedAt ? "Erased student" : member.user.displayName,
           code: member.studentNumber ?? "",
         })),
+      // A guardian stays listed while their Parent profile is closed (no
+      // linked children), so a child can be linked to them again.
       guardians: holding("parent")
-        .filter((member) => activeAs(member, "parent"))
+        .filter((member) => member.isActive)
         .map((member) => ({
           id: member.id,
           name: member.user.displayName,
           email: member.user.email ?? "",
+          phone: member.user.phone ?? "",
         })),
       allocations: allocations.map((item) => ({
         id: item.id,
@@ -302,10 +313,28 @@ export class AcademicsService {
     };
   }
 
-  /** Applies a batch of saves and removals atomically, then returns the view. */
-  async apply(auth: AuthContext, changes: AcademicChange[], meta: RequestMeta) {
+  /**
+   * Applies a batch of saves and removals atomically, then returns the view.
+   * People added with a form are invited straight away (teachers by email,
+   * parents by text once a child is linked); people added by a bulk import
+   * wait as pending activation until the school invites them.
+   */
+  async apply(
+    auth: AuthContext,
+    changes: AcademicChange[],
+    meta: RequestMeta,
+    source: ChangeSource = "form",
+  ) {
     await this.clientSchool(auth);
     rule(changes.length > 0, "Nothing to save.");
+    if (source === "import") {
+      if (!auth.permissions.has("import.run"))
+        throw new ForbiddenException("You don't have access to this.");
+      if (!auth.modules.has("import"))
+        throw new ForbiddenException(
+          "This module isn't switched on for your school.",
+        );
+    }
     for (const change of changes) {
       rule(
         (academicTables as readonly string[]).includes(change.table),
@@ -323,6 +352,7 @@ export class AcademicsService {
     }
     const schoolId = auth.schoolId!;
     const tables = new Set<string>();
+    const opened: OpenedProfile[] = [];
     try {
       await this.prisma.forRequest(auth).$transaction(
         async (scoped) => {
@@ -362,19 +392,106 @@ export class AcademicsService {
             }
             doc = saveRecord(doc, change.table, record);
           }
-          await this.persist(store, schoolId, before, doc);
+          await this.persist(store, schoolId, before, doc, opened);
         },
-        { timeout: 15_000 },
+        { timeout: source === "import" ? 120_000 : 15_000 },
       );
     } catch (error) {
       throw this.friendly(error);
     }
     await this.audit.record({
-      action: "academics.changed",
+      action: source === "import" ? "academics.imported" : "academics.changed",
       ...auditActor(auth, meta),
       detail: { tables: [...tables], changes: changes.length },
     });
+    // The records are saved; an invitation that can't go out leaves the
+    // person pending, and the school can send it again from People.
+    if (source === "form" && opened.length)
+      await this.accounts.welcome(auth, opened, meta).catch(() => undefined);
     return this.view(auth);
+  }
+
+  /**
+   * A completed deletion request (privacy): the LMS anonymisation, run in
+   * the caller's transaction, and the account can no longer sign in.
+   * Closing the last link also closes those guardians' Parent profiles.
+   */
+  async eraseStudent(scoped: SchoolDb, schoolId: string, studentId: string) {
+    const before = await this.load(scoped);
+    const member = await scoped.schoolMembership.findUnique({
+      where: { id: studentId },
+      select: {
+        userId: true,
+        erasedAt: true,
+        roles: { select: { id: true, role: { select: { baseRole: true } } } },
+        user: {
+          select: {
+            platformRole: true,
+            _count: { select: { schoolMemberships: true } },
+          },
+        },
+      },
+    });
+    rule(member && !member.erasedAt, "This student is unavailable.");
+    // The account is erased only when it is this student's alone. An
+    // account the person also uses elsewhere, or in another role here, is
+    // shared: its identity and sign-in stay; only this school's student
+    // record is anonymised and closed.
+    const shared =
+      !!member.user.platformRole ||
+      member.user._count.schoolMemberships > 1 ||
+      member.roles.some((item) => item.role.baseRole !== "student");
+    const anonymised = anonymizeStudent(before, studentId);
+    const after = shared
+      ? {
+          ...anonymised,
+          students: anonymised.students.map((item) =>
+            item.id === studentId
+              ? {
+                  ...item,
+                  name: before.students.find((row) => row.id === studentId)!
+                    .name,
+                }
+              : item,
+          ),
+        }
+      : anonymised;
+    await this.persist(scoped, schoolId, before, after, []);
+    const now = new Date();
+    await scoped.schoolMembership.update({
+      where: { id: studentId },
+      data: { erasedAt: now },
+    });
+    const studentProfiles = member.roles
+      .filter((item) => item.role.baseRole === "student")
+      .map((item) => item.id);
+    await scoped.membershipRole.updateMany({
+      where: { id: { in: studentProfiles } },
+      data: { isActive: false },
+    });
+    await scoped.authSession.updateMany({
+      where: shared
+        ? { membershipRoleId: { in: studentProfiles }, revokedAt: null }
+        : { userId: member.userId, revokedAt: null },
+      data: { revokedAt: now },
+    });
+    if (!shared) {
+      await scoped.user.update({
+        where: { id: member.userId },
+        data: {
+          displayName: "Erased student",
+          email: null,
+          phone: null,
+          phoneVerifiedAt: null,
+          passwordHash: null,
+        },
+      });
+      await scoped.oneTimeCode.updateMany({
+        where: { userId: member.userId, consumedAt: null },
+        data: { consumedAt: now },
+      });
+    }
+    return { shared };
   }
 
   private friendly(error: unknown) {
@@ -394,6 +511,7 @@ export class AcademicsService {
     schoolId: string,
     before: AcademicDoc,
     after: AcademicDoc,
+    opened: OpenedProfile[],
   ) {
     const changed = <K extends AcademicTable>(table: K) =>
       (after[table] as unknown as Entry<K>[]).filter((row) => {
@@ -465,33 +583,57 @@ export class AcademicsService {
     const remember = (id: string, membershipId: string) => {
       if (membershipId !== id) alias.set(id, membershipId);
     };
-    for (const teacher of changed("teachers"))
-      remember(
+    const roleIds = new Map<string, string>();
+    for (const teacher of changed("teachers")) {
+      const saved = await this.person(
+        scoped,
+        schoolId,
+        "teacher",
         teacher.id,
-        await this.person(scoped, schoolId, "teacher", teacher.id, {
+        {
           name: teacher.name,
           email: teacher.email,
           availability: teacher.availability,
           isActive: teacher.status === "Active",
-        }),
+        },
+        roleIds,
       );
+      remember(teacher.id, saved.id);
+      if (saved.opened)
+        opened.push({ membershipId: saved.id, kind: "teacher" });
+    }
     for (const student of changed("students"))
       remember(
         student.id,
-        await this.person(scoped, schoolId, "student", student.id, {
-          name: student.name,
-          studentNumber: student.code,
-          isActive: true,
-        }),
+        (
+          await this.person(
+            scoped,
+            schoolId,
+            "student",
+            student.id,
+            { name: student.name, studentNumber: student.code, isActive: true },
+            roleIds,
+          )
+        ).id,
       );
     for (const guardian of changed("guardians"))
       remember(
         guardian.id,
-        await this.person(scoped, schoolId, "parent", guardian.id, {
-          name: guardian.name,
-          email: guardian.email,
-          isActive: true,
-        }),
+        (
+          await this.person(
+            scoped,
+            schoolId,
+            "parent",
+            guardian.id,
+            {
+              name: guardian.name,
+              email: guardian.email,
+              phone: guardian.phone,
+              isActive: true,
+            },
+            roleIds,
+          )
+        ).id,
       );
     for (const section of changed("sections")) {
       const classId = await this.gradeClass(scoped, schoolId, section.grade);
@@ -559,6 +701,42 @@ export class AcademicsService {
       };
       await save("announcements", scoped.announcement, notice.id, data);
     }
+
+    // A Parent profile is open while at least one child is linked: the last
+    // unlink closes it (and ends its sessions) and a new link reopens it.
+    // Records and the person's other roles are kept.
+    const guardians = new Set<string>();
+    for (const link of before.links)
+      if (
+        !after.links.some(
+          (item) => item.id === link.id && real(item.guardian) === link.guardian,
+        )
+      )
+        guardians.add(link.guardian);
+    for (const link of changed("links")) guardians.add(real(link.guardian));
+    for (const guardian of changed("guardians")) guardians.add(real(guardian.id));
+    for (const membershipId of guardians) {
+      const open =
+        (await scoped.parentStudentRelationship.count({
+          where: { parentMembershipId: membershipId },
+        })) > 0;
+      const profiles = await scoped.membershipRole.findMany({
+        where: { membershipId, isActive: !open, role: { baseRole: "parent" } },
+        select: { id: true },
+      });
+      if (!profiles.length) continue;
+      const ids = profiles.map((item) => item.id);
+      await scoped.membershipRole.updateMany({
+        where: { id: { in: ids } },
+        data: { isActive: open },
+      });
+      if (open) opened.push({ membershipId, kind: "parent" });
+      else
+        await scoped.authSession.updateMany({
+          where: { membershipRoleId: { in: ids }, revokedAt: null },
+          data: { revokedAt: new Date() },
+        });
+    }
   }
 
   /** The class level for a section's grade, created on first use. */
@@ -588,10 +766,13 @@ export class AcademicsService {
    * One person has one account and one membership per school, whatever
    * roles they hold: a new teacher or guardian whose email already belongs
    * to someone (here, e.g. a teacher who is also a parent, or elsewhere) is
-   * linked to that account, never duplicated. Name and email are shared, so
-   * they can only be changed here while the account belongs to this school
-   * alone. Each role keeps its own status: a teacher's status covers the
-   * roles that open the teacher workspace and nothing else.
+   * linked to that account, never duplicated. Name, email and mobile number
+   * are shared, so they can only be changed here while the account belongs
+   * to this school alone (a number set elsewhere could open this person's
+   * Parent profiles there). Each role keeps its own status: a teacher's
+   * covers the roles that open the teacher workspace and nothing else; a
+   * Parent profile opens when a child is linked (persist). "opened" is true
+   * when this save opened the profile.
    */
   private async person(
     scoped: SchoolDb,
@@ -601,11 +782,13 @@ export class AcademicsService {
     data: {
       name: string;
       email?: string;
+      phone?: string;
       studentNumber?: string;
       availability?: string;
       isActive: boolean;
     },
-  ): Promise<string> {
+    roleIds: Map<string, string>,
+  ): Promise<{ id: string; opened: boolean }> {
     const email = data.email?.toLowerCase();
     const membershipFields = {
       ...(data.studentNumber !== undefined
@@ -616,6 +799,9 @@ export class AcademicsService {
         : {}),
     };
     let membershipId = id;
+    // Set when the profile joins an account the school doesn't already
+    // hold: it opens only once the account's owner accepts it.
+    let needsConsent = false;
     const existing = await scoped.schoolMembership.findUnique({
       where: { id },
       select: {
@@ -624,6 +810,7 @@ export class AcademicsService {
           select: {
             displayName: true,
             email: true,
+            phone: true,
             platformRole: true,
             _count: { select: { schoolMemberships: true } },
           },
@@ -632,19 +819,26 @@ export class AcademicsService {
     });
     if (existing) {
       const user = existing.user;
+      const phoneChanged =
+        data.phone !== undefined && (user.phone ?? "") !== data.phone;
       const identityChanged =
         user.displayName !== data.name ||
-        (email !== undefined && (user.email ?? "") !== email);
+        (email !== undefined && (user.email ?? "") !== email) ||
+        phoneChanged;
       if (identityChanged) {
         rule(
           user._count.schoolMemberships === 1 && !user.platformRole,
-          "This person also uses ACADMAXIS elsewhere, so their name and email can't be changed here. Contact ACADMAXIS support.",
+          "This person also uses ACADMAXIS elsewhere, so their name, email and mobile number can't be changed here. Contact ACADMAXIS support.",
         );
         await scoped.user.update({
           where: { id: existing.userId },
           data: {
             displayName: data.name,
             ...(email !== undefined ? { email: email || null } : {}),
+            // A new number has to be verified again.
+            ...(phoneChanged
+              ? { phone: data.phone || null, phoneVerifiedAt: null }
+              : {}),
           },
         });
       }
@@ -657,15 +851,41 @@ export class AcademicsService {
       const account = email
         ? await scoped.user.findUnique({
             where: { email },
-            select: { id: true, isActive: true },
+            select: {
+              id: true,
+              isActive: true,
+              phone: true,
+              platformRole: true,
+              passwordHash: true,
+              phoneVerifiedAt: true,
+              _count: { select: { schoolMemberships: true } },
+            },
           })
         : null;
       if (account) {
         rule(account.isActive, "This email belongs to a deactivated account.");
         const member = await scoped.schoolMembership.findUnique({
           where: { schoolId_userId: { schoolId, userId: account.id } },
-          select: { id: true },
+          select: {
+            id: true,
+            _count: {
+              select: { roles: { where: { confirmationRequestedAt: null } } },
+            },
+          },
         });
+        // A matching email isn't enough to join someone's account: it must
+        // be a verified account, and its owner accepts the new profile.
+        // Within this school the person is already known (same membership),
+        // unless they haven't accepted this school yet either.
+        const elsewhere =
+          !member &&
+          (account._count.schoolMemberships > 0 || !!account.platformRole);
+        if (elsewhere)
+          rule(
+            account.passwordHash || account.phoneVerifiedAt,
+            "This email belongs to an ACADMAXIS account that hasn't been activated yet. Ask the person to activate it first, then add them here.",
+          );
+        needsConsent = elsewhere || (!!member && member._count.roles === 0);
         if (member) {
           // Already in this school in another role: same person, new role.
           membershipId = member.id;
@@ -675,13 +895,27 @@ export class AcademicsService {
               data: membershipFields,
             });
         }
+        // An existing account keeps its own number; one with none gets this
+        // school's only if it belongs to nobody else yet.
+        const solelyHere =
+          !account.platformRole &&
+          account._count.schoolMemberships === (member ? 1 : 0);
+        if (data.phone && !account.phone && solelyHere)
+          await scoped.user.update({
+            where: { id: account.id },
+            data: { phone: data.phone },
+          });
       }
       if (membershipId === id) {
         const userId =
           account?.id ??
           (
             await scoped.user.create({
-              data: { displayName: data.name, email: email || null },
+              data: {
+                displayName: data.name,
+                email: email || null,
+                phone: data.phone || null,
+              },
               select: { id: true },
             })
           ).id;
@@ -690,27 +924,38 @@ export class AcademicsService {
         });
       }
     }
-    const roleRow = await scoped.role.findUnique({
-      where: { schoolId_code: { schoolId, code: role } },
-      select: { id: true },
+    let roleId = roleIds.get(role);
+    if (!roleId) {
+      const roleRow = await scoped.role.findUnique({
+        where: { schoolId_code: { schoolId, code: role } },
+        select: { id: true },
+      });
+      rule(roleRow, "This school is missing its " + role + " role.");
+      roleId = roleRow.id;
+      roleIds.set(role, roleId);
+    }
+    const key = { schoolId, membershipId, roleId };
+    const current = await scoped.membershipRole.findUnique({
+      where: { schoolId_membershipId_roleId: key },
+      select: { isActive: true },
     });
-    rule(roleRow, "This school is missing its " + role + " role.");
-    await scoped.membershipRole.upsert({
-      where: {
-        schoolId_membershipId_roleId: {
-          schoolId,
-          membershipId,
-          roleId: roleRow.id,
+    // A Parent profile opens and closes with the links (persist).
+    const isActive =
+      role === "parent" ? (current?.isActive ?? false) : data.isActive;
+    if (!current)
+      await scoped.membershipRole.create({
+        data: {
+          ...key,
+          isActive,
+          ...(needsConsent ? { confirmationRequestedAt: new Date() } : {}),
         },
-      },
-      create: {
-        schoolId,
-        membershipId,
-        roleId: roleRow.id,
-        isActive: data.isActive,
-      },
-      update: { isActive: data.isActive },
-    });
+      });
+    else if (current.isActive !== isActive)
+      await scoped.membershipRole.update({
+        where: { schoolId_membershipId_roleId: key },
+        data: { isActive },
+      });
+    const opened = isActive && !current?.isActive;
     // An inactive teacher can't open the teacher workspace through a custom
     // role either; their other roles (e.g. Parent) are untouched.
     if (role === "teacher") {
@@ -733,6 +978,6 @@ export class AcademicsService {
         });
       }
     }
-    return membershipId;
+    return { id: membershipId, opened };
   }
 }

@@ -35,6 +35,7 @@ import {
   type FeatureKey,
 } from "./features";
 import {
+  dependencyProblems,
   enabledModules,
   moduleCatalog,
   readSwitches,
@@ -44,11 +45,21 @@ import {
 /** Largest per-school configuration object, as JSON. */
 const maxSettingsBytes = 16_000;
 
-function checkModules(keys: string[]) {
+/**
+ * Switches for exactly these modules. Refused, with the reason, when a
+ * module would be on without a module it depends on.
+ */
+function checkModules(keys: string[], before?: unknown) {
   for (const key of keys)
     if (!(key in moduleCatalog))
       throw new BadRequestException("Unknown module: " + key);
-  return switchesFor(keys);
+  const switches = switchesFor(keys);
+  const problems = dependencyProblems(
+    enabledModules(switches),
+    before === undefined ? undefined : enabledModules(before),
+  );
+  if (problems.length) throw new BadRequestException(problems.join(" "));
+  return switches;
 }
 
 const schoolSelect = {
@@ -271,7 +282,9 @@ export class PlatformService {
       }
       featureOverrides = next;
     }
-    const moduleSwitches = dto.modules ? checkModules(dto.modules) : undefined;
+    const moduleSwitches = dto.modules
+      ? checkModules(dto.modules, current.moduleSwitches ?? {})
+      : undefined;
     if (dto.settings && JSON.stringify(dto.settings).length > maxSettingsBytes)
       throw new BadRequestException("This configuration is too large.");
 

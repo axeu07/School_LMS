@@ -30,8 +30,9 @@ export function configureApp(app: NestExpressApplication): ApiConfiguration {
       crossOriginResourcePolicy: { policy: "same-site" },
     }),
   );
-  // Room for a branding logo (a data URL of up to ~280 KB); nothing larger.
-  app.useBodyParser("json", { limit: "400kb" });
+  // Room for a branding logo (a data URL of up to ~280 KB) and a bulk
+  // import of 1,000 rows (about 700 KB of JSON); nothing larger.
+  app.useBodyParser("json", { limit: "1mb" });
   app.use(cookieParser());
   app.useGlobalPipes(
     new ValidationPipe({
