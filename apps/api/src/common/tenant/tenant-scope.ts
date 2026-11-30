@@ -36,6 +36,8 @@ export const schoolScopedModels = new Set([
   "AttendanceMark",
   "LeaveRequest",
   "LeaveNotification",
+  "Assignment",
+  "Submission",
 ]);
 
 const filtered = new Set([

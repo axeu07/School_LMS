@@ -144,6 +144,29 @@ function changesBetween(before: AcademicSchool, after: AcademicSchool) {
 }
 
 /**
+ * Assignment work that changed: an assignment by its ID, a submission by
+ * its assignment and student (one each). The server turns each back into
+ * the LMS command (save, submit, grade, ask for a revision).
+ */
+function workBetween(before: AcademicSchool, after: AcademicSchool) {
+  const changes: { table: "assignments" | "submissions"; record: object }[] =
+    [];
+  for (const row of after.assignments) {
+    const previous = before.assignments.find((item) => item.id === row.id);
+    if (!previous || JSON.stringify(previous) !== JSON.stringify(row))
+      changes.push({ table: "assignments", record: row });
+  }
+  for (const row of after.submissions) {
+    const previous = before.submissions.find(
+      (item) => item.assignment === row.assignment && item.student === row.student,
+    );
+    if (!previous || JSON.stringify(previous) !== JSON.stringify(row))
+      changes.push({ table: "submissions", record: row });
+  }
+  return changes;
+}
+
+/**
  * Shows the change straight away, then saves it. If the server refuses it,
  * the records go back to how they were and the reason is announced.
  */
@@ -151,14 +174,16 @@ export function saveServerAcademics(slug: string, next: AcademicSchool) {
   const epoch = profileEpoch();
   if (!current || !isCurrent(slug, epoch)) return;
   const before = current.doc;
-  const changes = changesBetween(before, next);
+  // Assignment work has its own endpoint; other records are academic.
+  const work = workBetween(before, next);
+  const changes = work.length ? work : changesBetween(before, next);
   if (!changes.length) return;
   current = { slug, epoch, doc: next };
   emit();
-  api<AcademicSchool>("/school/academics/changes", {
-    method: "POST",
-    body: { changes },
-  })
+  api<AcademicSchool>(
+    work.length ? "/school/assignments/changes" : "/school/academics/changes",
+    { method: "POST", body: { changes } },
+  )
     .then((doc) => {
       if (isCurrent(slug, epoch)) current = { slug, epoch, doc };
     })

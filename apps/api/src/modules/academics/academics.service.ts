@@ -16,6 +16,7 @@ import {
   type RequestMeta,
 } from "../auth/auth.types";
 import type { PermissionCode } from "../auth/permissions";
+import type { Assignment, Submission } from "../attendance/lms/academic";
 import { AccountsService, type OpenedProfile } from "./accounts.service";
 import {
   academicTables,
@@ -113,6 +114,8 @@ export class AcademicsService {
       sessions,
       announcements,
       marks,
+      work,
+      handedIn,
     ] = await Promise.all([
       scoped.academicYear.findMany({ orderBy: { startsOn: "asc" } }),
       scoped.section.findMany({
@@ -154,6 +157,8 @@ export class AcademicsService {
           status: true,
         },
       }),
+      scoped.assignment.findMany({ orderBy: { createdAt: "asc" } }),
+      scoped.submission.findMany({ orderBy: { createdAt: "asc" } }),
     ]);
     // Attendance in the LMS shape: one record per section and date.
     const attendance = new Map<
@@ -262,8 +267,23 @@ export class AcademicsService {
         section: item.sectionId ?? "",
         status: item.status,
       })),
-      assignments: [],
-      submissions: [],
+      assignments: work.map((item) => ({
+        id: item.id,
+        allocation: item.teacherAssignmentId,
+        title: item.title,
+        instructions: item.instructions,
+        due: day(item.dueOn),
+        maximum: item.maximum,
+        published: item.published,
+      })),
+      submissions: handedIn.map((item) => ({
+        assignment: item.assignmentId,
+        student: item.studentMembershipId,
+        text: item.text,
+        status: item.status,
+        ...(item.marks === null ? {} : { marks: item.marks }),
+        ...(item.feedback === null ? {} : { feedback: item.feedback }),
+      })),
       attendance: [...attendance.values()],
     };
   }
@@ -279,6 +299,8 @@ export class AcademicsService {
         ? filtered.announcements
         : [],
       attendance: auth.modules.has("attendance") ? filtered.attendance : [],
+      assignments: auth.modules.has("assignments") ? filtered.assignments : [],
+      submissions: auth.modules.has("assignments") ? filtered.submissions : [],
     };
   }
 
@@ -315,6 +337,26 @@ export class AcademicsService {
       ...(teaching ? [me] : []),
     ]);
     const audiences = new Set<string>(["All", ...auth.roles]);
+    // Published work in the profile's classes; a teacher also sees their own
+    // unpublished work. A student's draft stays theirs until submitted.
+    const ownAllocations = new Set(
+      allocations
+        .filter((item) => teaching && item.teacher === me)
+        .map((item) => item.id),
+    );
+    const assignments = (doc.assignments as Assignment[]).filter(
+      (item) =>
+        allocationIds.has(item.allocation) &&
+        (item.published || ownAllocations.has(item.allocation)),
+    );
+    const assignmentIds = new Set(assignments.map((item) => item.id));
+    const submissions = (doc.submissions as Submission[]).filter(
+      (item) =>
+        assignmentIds.has(item.assignment) &&
+        studentIds.has(item.student) &&
+        (item.status !== "Draft" ||
+          (auth.role === "student" && item.student === me)),
+    );
     return {
       ...doc,
       sections: doc.sections.filter((item) => sectionIds.has(item.id)),
@@ -342,6 +384,8 @@ export class AcademicsService {
           audiences.has(item.audience) &&
           (!item.section || sectionIds.has(item.section)),
       ),
+      assignments,
+      submissions,
       // Marks of the students this profile may see: a teacher's classes, a
       // student's own, a parent's linked children.
       attendance: (
@@ -541,6 +585,12 @@ export class AcademicsService {
       : anonymised;
     await this.persist(scoped, schoolId, before, after, []);
     await this.eraseLeaveText(scoped, studentId);
+    // The work's text (as in the LMS) and the teacher's written feedback
+    // are erased; status and marks stay as anonymised academic records.
+    await scoped.submission.updateMany({
+      where: { studentMembershipId: studentId },
+      data: { text: "[Erased]", feedback: null },
+    });
     const now = new Date();
     await scoped.schoolMembership.update({
       where: { id: studentId },

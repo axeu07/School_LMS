@@ -83,6 +83,8 @@ model School {
   attendanceMarks  AttendanceMark[]
   leaveRequests    LeaveRequest[]
   leaveNotices     LeaveNotification[]
+  assignments      Assignment[]
+  submissions      Submission[]
   createdAt        DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime            @updatedAt @db.Timestamptz(3)
 }
@@ -116,37 +118,40 @@ model User {
 }
 
 model SchoolMembership {
-  id                 String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  schoolId           String                      @db.Uuid
-  userId             String                      @db.Uuid
-  isActive           Boolean                     @default(true)
+  id                  String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId            String                      @db.Uuid
+  userId              String                      @db.Uuid
+  isActive            Boolean                     @default(true)
   /// Student number within the school (e.g. ST-1); a sign-in identifier.
-  studentNumber      String?                     @db.VarChar(40)
+  studentNumber       String?                     @db.VarChar(40)
   /// Teachers: when they are available, e.g. "Monday–Friday, 08:00–15:00".
-  availability       String?                     @db.VarChar(160)
+  availability        String?                     @db.VarChar(160)
   /// Set when a completed deletion request erased this student here: the
   /// records are kept, anonymised.
-  erasedAt           DateTime?                   @db.Timestamptz(3)
-  school             School                      @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  user               User                        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  roles              MembershipRole[]
-  enrollments        Enrollment[]
-  teacherAssignments TeacherAssignment[]
-  coordinates        Section[]                   @relation("SectionCoordinator")
-  children           ParentStudentRelationship[] @relation("ParentMembership")
-  guardians          ParentStudentRelationship[] @relation("StudentMembership")
-  consents           ConsentRecord[]             @relation("ConsentStudent")
-  consentsGiven      ConsentRecord[]             @relation("ConsentGuardian")
-  dataRequests       DataRequest[]               @relation("DataRequestStudent")
-  dataRequestsMade   DataRequest[]               @relation("DataRequestGuardian")
-  attendanceMarks    AttendanceMark[]            @relation("AttendanceStudent")
-  marksGiven         AttendanceMark[]            @relation("AttendanceMarker")
-  leaveRequests      LeaveRequest[]              @relation("LeaveSubject")
-  leaveSubmitted     LeaveRequest[]              @relation("LeaveSubmitter")
-  leaveToReview      LeaveRequest[]              @relation("LeaveReviewer")
-  leaveNotices       LeaveNotification[]         @relation("LeaveRecipient")
-  createdAt          DateTime                    @default(now()) @db.Timestamptz(3)
-  updatedAt          DateTime                    @updatedAt @db.Timestamptz(3)
+  erasedAt            DateTime?                   @db.Timestamptz(3)
+  school              School                      @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user                User                        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  roles               MembershipRole[]
+  enrollments         Enrollment[]
+  teacherAssignments  TeacherAssignment[]
+  coordinates         Section[]                   @relation("SectionCoordinator")
+  children            ParentStudentRelationship[] @relation("ParentMembership")
+  guardians           ParentStudentRelationship[] @relation("StudentMembership")
+  consents            ConsentRecord[]             @relation("ConsentStudent")
+  consentsGiven       ConsentRecord[]             @relation("ConsentGuardian")
+  dataRequests        DataRequest[]               @relation("DataRequestStudent")
+  dataRequestsMade    DataRequest[]               @relation("DataRequestGuardian")
+  attendanceMarks     AttendanceMark[]            @relation("AttendanceStudent")
+  marksGiven          AttendanceMark[]            @relation("AttendanceMarker")
+  leaveRequests       LeaveRequest[]              @relation("LeaveSubject")
+  leaveSubmitted      LeaveRequest[]              @relation("LeaveSubmitter")
+  leaveToReview       LeaveRequest[]              @relation("LeaveReviewer")
+  assignmentsSet      Assignment[]                @relation("AssignmentAuthor")
+  submissions         Submission[]                @relation("SubmissionStudent")
+  submissionsReviewed Submission[]                @relation("SubmissionReviewer")
+  leaveNotices        LeaveNotification[]         @relation("LeaveRecipient")
+  createdAt           DateTime                    @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime                    @updatedAt @db.Timestamptz(3)
 
   @@unique([schoolId, id])
   @@unique([schoolId, userId])
@@ -304,6 +309,57 @@ model AttendanceMark {
   @@index([schoolId, studentMembershipId, date])
 }
 
+/// Homework or an assignment a teacher sets for one of their teaching
+/// allocations (assignment-model.ts). Unpublished work is the teacher's
+/// draft; students and parents see published work only.
+model Assignment {
+  id                  String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId            String            @db.Uuid
+  teacherAssignmentId String            @db.Uuid
+  title               String            @db.VarChar(200)
+  instructions        String            @db.VarChar(5000)
+  dueOn               DateTime          @db.Date
+  maximum             Int
+  published           Boolean           @default(false)
+  /// The teacher who saved it last.
+  savedByMembershipId String            @db.Uuid
+  school              School            @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  allocation          TeacherAssignment @relation(fields: [schoolId, teacherAssignmentId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  savedBy             SchoolMembership  @relation("AssignmentAuthor", fields: [schoolId, savedByMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  submissions         Submission[]
+  createdAt           DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, teacherAssignmentId])
+}
+
+/// A student's work on an assignment: one per assignment and student.
+/// Draft → Submitted → Graded, or Revision required and back to Submitted.
+model Submission {
+  id                     String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId               String            @db.Uuid
+  assignmentId           String            @db.Uuid
+  studentMembershipId    String            @db.Uuid
+  text                   String            @db.VarChar(20000)
+  /// Draft, Submitted, Graded or Revision required.
+  status                 String            @db.VarChar(20)
+  marks                  Float?
+  feedback               String?           @db.VarChar(2000)
+  submittedAt            DateTime?         @db.Timestamptz(3)
+  reviewedByMembershipId String?           @db.Uuid
+  reviewedAt             DateTime?         @db.Timestamptz(3)
+  school                 School            @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assignment             Assignment        @relation(fields: [schoolId, assignmentId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  student                SchoolMembership  @relation("SubmissionStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  reviewedBy             SchoolMembership? @relation("SubmissionReviewer", fields: [schoolId, reviewedByMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt              DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, assignmentId, studentMembershipId])
+  @@index([schoolId, studentMembershipId])
+}
+
 /// A student's or teacher's leave request (leave-model.ts): drafts, the
 /// class teacher and School Admin review chain, cancellation and cover.
 model LeaveRequest {
@@ -430,6 +486,7 @@ model TeacherAssignment {
   subject             Subject            @relation(fields: [schoolId, subjectId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
   teacher             SchoolMembership   @relation(fields: [schoolId, teacherMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
   sessions            TimetableSession[]
+  assignments         Assignment[]
   createdAt           DateTime           @default(now()) @db.Timestamptz(3)
   updatedAt           DateTime           @updatedAt @db.Timestamptz(3)
 

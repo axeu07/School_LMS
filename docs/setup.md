@@ -48,6 +48,7 @@ Endpoints, all under `/api`:
 | `GET school/accounts`, `POST school/accounts/invite` | Activation state of each person (teacher, student, parent, staff). `{ kind, ids }` sends invites (email or text) or returns students’ activation codes once |
 | `POST school/academics/import` | A bulk import: up to 4,000 changes checked with the LMS rules and saved together; people stay pending activation |
 | `GET school/privacy`, `POST school/privacy/changes` | Consent and data requests in the LMS shape; changes are run as the LMS commands (permission and child checks on the server) |
+| `POST school/assignments/changes` | Assignment and submission changes, run as the LMS assignment commands: set, submit, grade, ask for a revision (Assignments module) |
 | `POST school/attendance` | `{ section, date, marks }`: the assigned teacher saves a section's attendance (Attendance module, `attendance.mark`) |
 | `GET school/leave`, `POST school/leave/changes` | Leave requests and notices for this profile; changes run as the LMS leave commands (Leave module) |
 | `GET auth/invitations`, `POST auth/invitations/:id/accept` | Profiles other schools linked to this account; the owner accepts them |

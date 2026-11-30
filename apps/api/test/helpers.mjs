@@ -57,4 +57,13 @@ export async function startApi() {
   return { app, call, outbox, db: app.get(PrismaService).db };
 }
 
-export const codeIn = (text) => /\b(\d{6})\b/.exec(text)?.[1];
+/**
+ * The one-time code in a message, read from the phrases the API uses ("the
+ * code 123456", "Use code 123456", "123456 is your ACADMAXIS sign-in code").
+ * Not just the first six digits: test school names and addresses carry a
+ * random hex suffix, which is all digits about 6% of the time.
+ */
+export const codeIn = (text) => {
+  const match = /\bcode (\d{6})\b|\b(\d{6}) is your ACADMAXIS\b/.exec(text ?? "");
+  return match?.[1] ?? match?.[2];
+};

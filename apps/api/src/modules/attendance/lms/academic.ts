@@ -1,5 +1,5 @@
 /**
- * What the LMS attendance and leave models (copied from the web app, see
+ * What the LMS attendance, leave and assignment models (copied from the web app, see
  * scripts/sync-lms-models.js) import from the web's academic and
  * assignment models: the same types and helpers, ported verbatim.
  */
@@ -24,8 +24,30 @@ export type Attendance = {
   date: string;
   marks: Record<string, AttendanceStatus>;
 };
-export type AcademicSchool = Omit<AcademicDoc, "attendance"> & {
+export type Assignment = {
+  id: string;
+  allocation: string;
+  title: string;
+  instructions: string;
+  due: string;
+  maximum: number;
+  published: boolean;
+};
+export type Submission = {
+  assignment: string;
+  student: string;
+  text: string;
+  status: "Draft" | "Submitted" | "Graded" | "Revision required";
+  marks?: number;
+  feedback?: string;
+};
+export type AcademicSchool = Omit<
+  AcademicDoc,
+  "attendance" | "assignments" | "submissions"
+> & {
   attendance: Attendance[];
+  assignments: Assignment[];
+  submissions: Submission[];
 };
 export type AcademicState = {
   version: 1;

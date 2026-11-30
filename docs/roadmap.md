@@ -294,13 +294,29 @@ Decisions (approved 2 Dec 2026) and their safeguards:
 - ✅ **Leave privacy for teachers:** a teacher sees student leave in their classes, but the reason, contact note, attachment and reviewer notes only when they review it (the LMS `teacherInbox` rule: the reviewer, or a teacher who acted on it). Others see the dates, type and status, with "Visible to the reviewer only." as the reason. A cover teacher sees a colleague's leave the same way. The School Admin, the student and linked parents see it in full.
 - ✅ **Erasure:** a student's leave keeps its dates, type, status and decisions; the reason, contact note, attachment, reviewer notes and the alert messages naming the student are removed. Migration `20261202120000_leave_text_privacy` makes the audit trail record that leave text changed, never the text itself, and masks the leave events already recorded. No retention rule currently requires keeping that text.
 
-### 3d: Assignments, online tests, exams and results ⏳
+### 3d: Homework, assignments, submissions and grading ✅ (3 Dec 2026)
+
+Additive migration `20261203090000_assignments`. `Assignment` belongs to a teaching allocation; `Submission` is unique per assignment and student, so work is never duplicated. Both are school-scoped, with database checks (positive maximum, known statuses, marks exactly when graded and never negative) and audit triggers.
+
+- ✅ **Same rules as the LMS:** `assignment-model.ts` runs unchanged on the server, copied by `scripts/sync-lms-models.js` and covered by the parity test.
+- ✅ **Endpoint** `POST /school/assignments/changes` (Assignments module): each changed assignment or submission is turned back into its LMS command (save an assignment, save or submit work, grade, ask for a revision) and run for the signed-in profile with the school's date. Teachers need `assignments.manage` and set or grade work only for their own allocations; students need `assignments.submit` and act only as themselves; parents can only view.
+- ✅ **Kept LMS behaviour:** submission deadlines, one submission per student, no resubmitting once sent (except after a revision request), marks between zero and the maximum, and the class, maximum and publication locked once students have started.
+- ✅ **Who sees what** (read with `GET /school/academics`): the School Admin sees all; a teacher sees published work in their classes, their own unpublished work, and submitted work of their students (so a class's teachers see its graded work in a student's overview, as in the LMS); a student sees published work for their class and their own submissions, drafts included; a parent sees their linked children's submitted work. Nothing is returned while the module is off. A teacher who is also a parent can't grade in Parent mode.
+- ✅ **Privacy:** exports include the student's submissions. A deletion erases the work's text ("[Erased]", as in the LMS) and the teacher's written feedback (approved 3 Dec 2026), and keeps status and marks as anonymised records. The audit trail records that a submission's text or feedback changed, never the text itself.
+- ✅ **Web:** the Assignments and Homework pages work for client schools without storing anything in the browser. Demo schools are unchanged.
+- ✅ **Verified:** 5 new API tests (own allocations and unpublished work, submit once and no duplicates, deadline, grading and revision, dual role, tenant isolation and module switch, retention), the full API suite passes (71), web 81/81, and 8 checks in Edge.
+
+- ✅ **Test fix:** an activation test failed now and then because the test helper took the first six digits in an email as the code, and the test school's random suffix is all digits about 6% of the time. `codeIn` now reads the code from the API's own phrasing; the assertions are unchanged.
+
+### 3d+: Online tests, exams and results ⏳
 
 ### 3e: Messaging, calendar ⏳
 
 ### 3f: Courses, doubt board, progress ⏳
 
 ## Phase 4: Financial backend ⏳
+
+Built separately in the worktree `../School_LMS-phase-4-finance` (branch `phase-4-finance`, from the 3c checkpoint `cf952ca`), with its own database `school_lms_finance_db`, the API on port 3011 and the web app on port 3010. It merges back after review.
 
 - ⏳ Fee structures, invoices, discounts, receipts and payments, following `fee-model.ts`
 - ⏳ Razorpay with each school's own keys, encrypted at rest; verified webhooks (StudioDeck pattern)
