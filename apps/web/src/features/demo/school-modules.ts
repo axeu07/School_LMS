@@ -126,6 +126,18 @@ export function useSectionAllowed(role: DemoRole) {
   };
 }
 
+/** Whether a module is on for this workspace (always, outside API sessions). */
+export function useModuleOn(role: DemoRole, key: string) {
+  const { session } = useAuthState();
+  return !(
+    role !== "super-admin" &&
+    session?.api &&
+    session.role === role &&
+    session.api.modules &&
+    !session.api.modules.includes(key)
+  );
+}
+
 /** The role's navigation without switched-off modules (and empty groups). */
 export function useNavigation(role: DemoRole): NavGroup[] {
   const allowed = useSectionAllowed(role);
@@ -143,6 +155,9 @@ export function useNavigation(role: DemoRole): NavGroup[] {
  * a client school's records never sit in a browser.
  */
 export const serverReadySections = new Set([
+  "attendance",
+  "leave-management",
+  "leave-requests",
   "import",
   "privacy",
   "children",

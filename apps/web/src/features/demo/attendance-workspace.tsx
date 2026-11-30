@@ -27,6 +27,7 @@ import {
   StudentAttendanceCalendar,
   TeacherAttendanceCalendar,
 } from "./attendance-heatmap";
+import { useModuleOn } from "./school-modules";
 
 const statuses: AttendanceStatus[] = ["Present", "Absent", "Late"];
 
@@ -38,6 +39,8 @@ export function AttendanceWorkspace({
   actor: AssignmentActor;
 }) {
   const teacher = actor.role === "teacher";
+  // Absence alerts belong to Leave management.
+  const alerts = useModuleOn(actor.role, "leave");
   const sections = school.sections.filter(
     (group) =>
       !teacher ||
@@ -173,7 +176,7 @@ export function AttendanceWorkspace({
               recordAttendance(actor, section, date, marks);
               setError("");
               setNotice(
-                Object.values(marks).includes("Absent")
+                alerts && Object.values(marks).includes("Absent")
                   ? "Attendance saved. Linked parents have an in-app absence alert."
                   : "Attendance saved.",
               );

@@ -274,7 +274,25 @@ Choices made in 3b (approved 1 Dec 2026):
 - Dates on consent and data requests use India time (Asia/Kolkata) until schools have their own time zone.
 - A data export covers the records already on the server. Attendance, assignments, tests and fees join it as those modules move in 3c to 3f and Phase 4.
 
-### 3c: Attendance, leave ⏳
+### 3c: Attendance and leave ✅ (2 Dec 2026)
+
+Additive migrations `20261202090000_attendance_leave` and `20261202093000_teacher_leave_approval`. The new tables are `AttendanceMark` (unique per school, section, date and student), `LeaveRequest` and `LeaveNotification` (unique absence-alert key). All three are school-scoped, with database checks on statuses, types, durations, dates and the student/teacher shape; marks and requests are audited by triggers and the API.
+
+- ✅ **Same rules as the LMS:** `attendance-model.ts` and `leave-model.ts` run unchanged on the server. `scripts/sync-lms-models.js` copies them (only the imports differ), and a test fails if the copies drift.
+- ✅ **Attendance** (`POST /school/attendance`, Attendance module, `attendance.mark`): only the teacher of an assigned section marks, within the academic year and up to today in the school's time zone, for the whole roster. Re-saving updates the marks and never duplicates them. The academic records carry each profile's marks only: a teacher's classes, a student's own, a parent's linked children.
+- ✅ **Absence alerts:** one per absence and guardian, resolved when the mark is corrected, reactivated if it is set back to Absent. Generated when Leave management is on.
+- ✅ **Leave** (`/school/leave`, Leave module): drafts, submission, class teacher approve/reject/forward, School Admin decisions, cancellation, substitute cover, notices and reading. Each change is turned back into its LMS command and run for the signed-in profile with the school's clock. Overlaps and status order are enforced by the LMS rules under a per-school lock.
+- ✅ **Who sees what:** the School Admin sees submitted requests and admin notices. A teacher sees their own leave, student leave in the classes they coordinate or teach, and cover assigned to them. A student sees their own; a parent sees their linked children's; drafts stay with their author. A teacher who is also a parent sees only their children's leave in Parent mode and can't decide there.
+- ✅ **Fix (matches the LMS):** the built-in Teacher role now holds `leave.approve`, because class teachers review their students' leave. The rules still limit it to their own classes.
+- ✅ **Privacy:** data exports include the student's leave requests (attendance was already included). A deletion keeps the anonymised attendance marks and leave requests.
+- ✅ **Web:** the attendance and leave pages work for client schools, and their records never touch browser storage. Demo schools are unchanged.
+- ✅ **Verified:** 9 new API tests (parity, marking rules and duplicates, per-profile views, absence alerts, the student leave chain, drafts, teacher leave and dual role, tenant isolation and module switch, reason privacy, retention), all 66 API tests pass, web 81/81, and 7 checks in Edge.
+
+Decisions (approved 2 Dec 2026) and their safeguards:
+
+- ✅ **Absence alerts** stay part of Leave management, as in the LMS (they live in its notices). Attendance works on its own; with Leave management off, saving no longer says parents were alerted.
+- ✅ **Leave privacy for teachers:** a teacher sees student leave in their classes, but the reason, contact note, attachment and reviewer notes only when they review it (the LMS `teacherInbox` rule: the reviewer, or a teacher who acted on it). Others see the dates, type and status, with "Visible to the reviewer only." as the reason. A cover teacher sees a colleague's leave the same way. The School Admin, the student and linked parents see it in full.
+- ✅ **Erasure:** a student's leave keeps its dates, type, status and decisions; the reason, contact note, attachment, reviewer notes and the alert messages naming the student are removed. Migration `20261202120000_leave_text_privacy` makes the audit trail record that leave text changed, never the text itself, and masks the leave events already recorded. No retention rule currently requires keeping that text.
 
 ### 3d: Assignments, online tests, exams and results ⏳
 

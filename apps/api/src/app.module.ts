@@ -17,6 +17,7 @@ import { AccessTokenGuard, PermissionsGuard } from "./modules/auth/guards";
 import { InstitutionsModule } from "./modules/institutions/institutions.module";
 import { PlatformModule } from "./modules/platform/platform.module";
 import { AcademicsModule } from "./modules/academics/academics.module";
+import { AttendanceModule } from "./modules/attendance/attendance.module";
 
 @Module({
   imports: [
@@ -52,6 +53,7 @@ import { AcademicsModule } from "./modules/academics/academics.module";
     InstitutionsModule,
     PlatformModule,
     AcademicsModule,
+    AttendanceModule,
   ],
   controllers: [HealthController, AuditController],
   providers: [

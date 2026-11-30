@@ -31,6 +31,9 @@ import {
 } from "./academic-rules";
 
 /** Who may change each kind of record (School Admins hold all of these). */
+/** What remains of free text a deletion removed. */
+const ERASED_TEXT = "Removed after a deletion request.";
+
 const tablePermission: Record<AcademicTable, PermissionCode> = {
   years: "classes.manage",
   sections: "classes.manage",
@@ -109,6 +112,7 @@ export class AcademicsService {
       allocations,
       sessions,
       announcements,
+      marks,
     ] = await Promise.all([
       scoped.academicYear.findMany({ orderBy: { startsOn: "asc" } }),
       scoped.section.findMany({
@@ -141,7 +145,31 @@ export class AcademicsService {
       scoped.teacherAssignment.findMany({ orderBy: { createdAt: "asc" } }),
       scoped.timetableSession.findMany({ orderBy: { createdAt: "asc" } }),
       scoped.announcement.findMany({ orderBy: { createdAt: "asc" } }),
+      scoped.attendanceMark.findMany({
+        orderBy: [{ date: "asc" }, { createdAt: "asc" }],
+        select: {
+          sectionId: true,
+          date: true,
+          studentMembershipId: true,
+          status: true,
+        },
+      }),
     ]);
+    // Attendance in the LMS shape: one record per section and date.
+    const attendance = new Map<
+      string,
+      { section: string; date: string; marks: Record<string, string> }
+    >();
+    for (const mark of marks) {
+      const key = mark.sectionId + "|" + day(mark.date);
+      const record = attendance.get(key) ?? {
+        section: mark.sectionId,
+        date: day(mark.date),
+        marks: {},
+      };
+      record.marks[mark.studentMembershipId] = mark.status;
+      attendance.set(key, record);
+    }
     // One person can hold several roles (e.g. Teacher and Parent): they
     // appear in each list under the same ID, and each role has its own
     // status.
@@ -236,7 +264,7 @@ export class AcademicsService {
       })),
       assignments: [],
       submissions: [],
-      attendance: [],
+      attendance: [...attendance.values()],
     };
   }
 
@@ -245,9 +273,13 @@ export class AcademicsService {
     await this.clientSchool(auth);
     const doc = await this.load(this.prisma.forRequest(auth));
     const filtered = await this.filter(auth, doc);
-    return auth.modules.has("announcements")
-      ? filtered
-      : { ...filtered, announcements: [] };
+    return {
+      ...filtered,
+      announcements: auth.modules.has("announcements")
+        ? filtered.announcements
+        : [],
+      attendance: auth.modules.has("attendance") ? filtered.attendance : [],
+    };
   }
 
   private async filter(auth: AuthContext, doc: AcademicDoc) {
@@ -310,6 +342,22 @@ export class AcademicsService {
           audiences.has(item.audience) &&
           (!item.section || sectionIds.has(item.section)),
       ),
+      // Marks of the students this profile may see: a teacher's classes, a
+      // student's own, a parent's linked children.
+      attendance: (
+        doc.attendance as {
+          section: string;
+          date: string;
+          marks: Record<string, string>;
+        }[]
+      ).flatMap((record) => {
+        const marks = Object.fromEntries(
+          Object.entries(record.marks).filter(([student]) =>
+            studentIds.has(student),
+          ),
+        );
+        return Object.keys(marks).length ? [{ ...record, marks }] : [];
+      }),
     };
   }
 
@@ -416,6 +464,41 @@ export class AcademicsService {
    * the caller's transaction, and the account can no longer sign in.
    * Closing the last link also closes those guardians' Parent profiles.
    */
+  /**
+   * Leave kept after a deletion stays as an anonymised operational record:
+   * dates, type, status and who decided. The reason, contact note,
+   * attachment, reviewer notes and the alert messages naming the student
+   * are removed.
+   */
+  private async eraseLeaveText(scoped: SchoolDb, studentId: string) {
+    const requests = await scoped.leaveRequest.findMany({
+      where: { subjectMembershipId: studentId },
+      select: { id: true, history: true },
+    });
+    for (const request of requests)
+      await scoped.leaveRequest.update({
+        where: { id: request.id },
+        data: {
+          reason: ERASED_TEXT,
+          contact: "",
+          attachment: Prisma.DbNull,
+          remarks: "",
+          history: (request.history as Record<string, unknown>[]).map(
+            (event) => ({ ...event, note: undefined }),
+          ) as Prisma.InputJsonValue,
+        },
+      });
+    await scoped.leaveNotification.updateMany({
+      where: {
+        OR: [
+          { studentMembershipId: studentId },
+          { requestId: { in: requests.map((item) => item.id) } },
+        ],
+      },
+      data: { message: ERASED_TEXT },
+    });
+  }
+
   async eraseStudent(scoped: SchoolDb, schoolId: string, studentId: string) {
     const before = await this.load(scoped);
     const member = await scoped.schoolMembership.findUnique({
@@ -457,6 +540,7 @@ export class AcademicsService {
         }
       : anonymised;
     await this.persist(scoped, schoolId, before, after, []);
+    await this.eraseLeaveText(scoped, studentId);
     const now = new Date();
     await scoped.schoolMembership.update({
       where: { id: studentId },

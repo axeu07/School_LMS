@@ -33,6 +33,9 @@ export const schoolScopedModels = new Set([
   "Announcement",
   "ConsentRecord",
   "DataRequest",
+  "AttendanceMark",
+  "LeaveRequest",
+  "LeaveNotification",
 ]);
 
 const filtered = new Set([

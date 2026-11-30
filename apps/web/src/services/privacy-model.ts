@@ -10,6 +10,7 @@ import {
 import type { AssignmentActor } from "./assignment-model";
 import type { FeeSchool } from "./fee-model";
 import type { LearningSchool } from "./learning-model";
+import type { LeaveSchool } from "./leave-model";
 
 /* ---------- Types ---------- */
 
@@ -456,6 +457,8 @@ export function buildExport(
   privacy: PrivacySchool,
   studentId: string,
   generatedAt: string,
+  /** Leave requests made for the student (drafts excluded). */
+  leave?: LeaveSchool,
 ) {
   const student = school.students.find((item) => item.id === studentId);
   requireRule(student, "This student is unavailable.");
@@ -549,6 +552,28 @@ export function buildExport(
             method: row.method,
             paidOn: row.paidOn,
           })),
+      })),
+    leaveRequests: (leave?.requests ?? [])
+      .filter(
+        (item) =>
+          item.kind === "student" &&
+          item.subject === studentId &&
+          item.status !== "Draft",
+      )
+      .map((item) => ({
+        type: item.type,
+        start: item.start,
+        end: item.end,
+        duration: item.duration,
+        reason: item.reason,
+        status: item.status,
+        remarks: item.remarks,
+        history: item.history.map(({ at, action, status, note }) => ({
+          at,
+          action,
+          status,
+          note,
+        })),
       })),
     consent: privacy.consents
       .filter((item) => item.student === studentId)

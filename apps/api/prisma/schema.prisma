@@ -40,14 +40,14 @@ enum SchoolPlan {
 }
 
 model School {
-  id               String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  slug             String             @unique @db.VarChar(80)
+  id               String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug             String              @unique @db.VarChar(80)
   /// Short code people type on the sign-in page, stored upper case (e.g. WFA26).
-  code             String             @unique @db.VarChar(16)
-  name             String             @db.VarChar(160)
+  code             String              @unique @db.VarChar(16)
+  name             String              @db.VarChar(160)
   /// Sign-in address <subdomain>.acadmaxis…; also accepted on "find your school".
-  subdomain        String?            @unique @db.VarChar(32)
-  location         String?            @db.VarChar(120)
+  subdomain        String?             @unique @db.VarChar(32)
+  location         String?             @db.VarChar(120)
   /// A logo as a data URL until file storage arrives (Phase 5).
   logoUrl          String?
   /// Branding: primary colour, tagline and welcome message.
@@ -55,9 +55,9 @@ model School {
   settings         Json?
   /// IANA time zone for the school's calendar dates (attendance, consent).
   /// Timestamps are always stored in UTC.
-  timeZone         String             @default("Asia/Kolkata") @db.VarChar(64)
-  plan             SchoolPlan         @default(PROFESSIONAL)
-  status           SchoolStatus       @default(ACTIVE)
+  timeZone         String              @default("Asia/Kolkata") @db.VarChar(64)
+  plan             SchoolPlan          @default(PROFESSIONAL)
+  status           SchoolStatus        @default(ACTIVE)
   /// School-level module switches set by the Super Admin, always enforced,
   /// e.g. {"fees": false}. Unset modules follow the catalogue default.
   moduleSwitches   Json?
@@ -65,23 +65,26 @@ model School {
   featureOverrides Json?
   /// Demo schools keep their records in the browser demo and never hold
   /// client data. Set only by the demo seed.
-  isDemo           Boolean            @default(false)
+  isDemo           Boolean             @default(false)
   /// False suspends the school: nobody can sign in and open sessions stop.
-  isActive         Boolean            @default(true)
+  isActive         Boolean             @default(true)
   memberships      SchoolMembership[]
   roles            Role[]
   announcements    Announcement[]
   academicYears    AcademicYear[]
   classes          Class[]
   subjects         Subject[]
-  authSessions     AuthSession[]      @relation("SessionSchool")
-  supportSessions  AuthSession[]      @relation("SupportSchool")
+  authSessions     AuthSession[]       @relation("SessionSchool")
+  supportSessions  AuthSession[]       @relation("SupportSchool")
   oneTimeCodes     OneTimeCode[]
   auditEvents      AuditEvent[]
   consents         ConsentRecord[]
   dataRequests     DataRequest[]
-  createdAt        DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime           @updatedAt @db.Timestamptz(3)
+  attendanceMarks  AttendanceMark[]
+  leaveRequests    LeaveRequest[]
+  leaveNotices     LeaveNotification[]
+  createdAt        DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt        DateTime            @updatedAt @db.Timestamptz(3)
 }
 
 model User {
@@ -136,6 +139,12 @@ model SchoolMembership {
   consentsGiven      ConsentRecord[]             @relation("ConsentGuardian")
   dataRequests       DataRequest[]               @relation("DataRequestStudent")
   dataRequestsMade   DataRequest[]               @relation("DataRequestGuardian")
+  attendanceMarks    AttendanceMark[]            @relation("AttendanceStudent")
+  marksGiven         AttendanceMark[]            @relation("AttendanceMarker")
+  leaveRequests      LeaveRequest[]              @relation("LeaveSubject")
+  leaveSubmitted     LeaveRequest[]              @relation("LeaveSubmitter")
+  leaveToReview      LeaveRequest[]              @relation("LeaveReviewer")
+  leaveNotices       LeaveNotification[]         @relation("LeaveRecipient")
   createdAt          DateTime                    @default(now()) @db.Timestamptz(3)
   updatedAt          DateTime                    @updatedAt @db.Timestamptz(3)
 
@@ -191,23 +200,23 @@ model RolePermission {
 /// A role someone holds in a school. Each one is a separate profile: a
 /// session acts as exactly one, and permissions are never combined.
 model MembershipRole {
-  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  schoolId     String           @db.Uuid
-  membershipId String           @db.Uuid
-  roleId       String           @db.Uuid
+  id                      String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId                String           @db.Uuid
+  membershipId            String           @db.Uuid
+  roleId                  String           @db.Uuid
   /// This role's own status (e.g. an inactive teacher who is still a parent).
-  isActive     Boolean          @default(true)
+  isActive                Boolean          @default(true)
   /// When the school last sent this profile an invitation (staff email,
   /// parent SMS) or issued an activation code (students).
-  invitedAt    DateTime?        @db.Timestamptz(3)
+  invitedAt               DateTime?        @db.Timestamptz(3)
   /// Set when a school links an existing account from elsewhere: the
   /// profile opens only after the account owner signs in and accepts it.
-  confirmationRequestedAt DateTime? @db.Timestamptz(3)
-  membership   SchoolMembership @relation(fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
-  role         Role             @relation(fields: [schoolId, roleId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
-  sessions     AuthSession[]
-  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
-  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
+  confirmationRequestedAt DateTime?        @db.Timestamptz(3)
+  membership              SchoolMembership @relation(fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
+  role                    Role             @relation(fields: [schoolId, roleId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
+  sessions                AuthSession[]
+  createdAt               DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime         @updatedAt @db.Timestamptz(3)
 
   @@unique([schoolId, membershipId, roleId])
   @@index([schoolId, roleId])
@@ -258,6 +267,8 @@ model Section {
   announcements           Announcement[]
   academicYear            AcademicYear        @relation(fields: [schoolId, academicYearId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
   class                   Class               @relation(fields: [schoolId, classId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  attendanceMarks         AttendanceMark[]
+  leaveRequests           LeaveRequest[]
   enrollments             Enrollment[]
   teacherAssignments      TeacherAssignment[]
   createdAt               DateTime            @default(now()) @db.Timestamptz(3)
@@ -267,6 +278,114 @@ model Section {
   @@unique([schoolId, academicYearId, id])
   @@unique([schoolId, academicYearId, classId, name])
   @@index([schoolId, classId])
+}
+
+/// One student's mark in one section on one date (attendance-model.ts).
+/// Marks are never rewritten by leave decisions; approved leave is shown
+/// over an Absent mark.
+model AttendanceMark {
+  id                   String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId             String           @db.Uuid
+  sectionId            String           @db.Uuid
+  date                 DateTime         @db.Date
+  studentMembershipId  String           @db.Uuid
+  /// Present, Absent or Late.
+  status               String           @db.VarChar(8)
+  /// The teacher who saved the mark last.
+  markedByMembershipId String           @db.Uuid
+  school               School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  section              Section          @relation(fields: [schoolId, sectionId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  student              SchoolMembership @relation("AttendanceStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  markedBy             SchoolMembership @relation("AttendanceMarker", fields: [schoolId, markedByMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt            DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, sectionId, date, studentMembershipId])
+  @@index([schoolId, studentMembershipId, date])
+}
+
+/// A student's or teacher's leave request (leave-model.ts): drafts, the
+/// class teacher and School Admin review chain, cancellation and cover.
+model LeaveRequest {
+  id                      String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId                String              @db.Uuid
+  /// student or teacher.
+  kind                    String              @db.VarChar(8)
+  subjectMembershipId     String              @db.Uuid
+  /// The student's section when the request was made.
+  sectionId               String?             @db.Uuid
+  submittedByMembershipId String              @db.Uuid
+  /// student, parent or teacher.
+  submittedRole           String              @db.VarChar(8)
+  /// The class teacher reviewing it; null while it waits for the School Admin.
+  reviewerMembershipId    String?             @db.Uuid
+  leaveType               String              @db.VarChar(40)
+  startsOn                DateTime            @db.Date
+  endsOn                  DateTime            @db.Date
+  /// Full day, First half or Second half.
+  duration                String              @db.VarChar(16)
+  reason                  String              @db.VarChar(500)
+  contact                 String              @default("") @db.VarChar(200)
+  /// File name, kind and size only; no file content is stored.
+  attachment              Json?
+  /// Teacher leave: the colleague suggested as cover.
+  substituteMembershipId  String?             @db.Uuid
+  /// Teacher leave: "date|sessionId" to the covering teacher.
+  plan                    Json                @default("{}")
+  /// Draft, Pending Teacher, Pending Admin, Approved, Rejected or Cancelled.
+  status                  String              @db.VarChar(16)
+  remarks                 String              @default("") @db.VarChar(500)
+  /// The school's local "YYYY-MM-DDTHH:mm" times the LMS shows.
+  createdStamp            String              @db.VarChar(16)
+  updatedStamp            String              @db.VarChar(16)
+  /// [{ at, actor, role, action, status, note }], oldest first.
+  history                 Json
+  school                  School              @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  subject                 SchoolMembership    @relation("LeaveSubject", fields: [schoolId, subjectMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  submittedBy             SchoolMembership    @relation("LeaveSubmitter", fields: [schoolId, submittedByMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  reviewer                SchoolMembership?   @relation("LeaveReviewer", fields: [schoolId, reviewerMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  section                 Section?            @relation(fields: [schoolId, sectionId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  notices                 LeaveNotification[]
+  createdAt               DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime            @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, subjectMembershipId, startsOn])
+  @@index([schoolId, status])
+}
+
+/// Leave notices and parents' absence alerts (leave-model.ts).
+model LeaveNotification {
+  schoolId              String            @db.Uuid
+  /// The LMS's own notice ID.
+  id                    String            @db.VarChar(200)
+  /// Null for notices to the School Admin.
+  recipientMembershipId String?           @db.Uuid
+  /// student, parent, teacher or school-admin.
+  recipientRole         String            @db.VarChar(16)
+  /// leave or absence.
+  kind                  String            @db.VarChar(8)
+  title                 String            @db.VarChar(200)
+  message               String            @db.VarChar(1000)
+  createdStamp          String            @db.VarChar(16)
+  read                  Boolean           @default(false)
+  studentMembershipId   String?           @db.Uuid
+  requestId             String?           @db.Uuid
+  /// Absence alerts: one per attendance record, student and guardian.
+  key                   String?           @db.VarChar(300)
+  sectionId             String?           @db.Uuid
+  date                  DateTime?         @db.Date
+  /// Absence alerts: Active or Resolved.
+  state                 String?           @db.VarChar(10)
+  school                School            @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  recipient             SchoolMembership? @relation("LeaveRecipient", fields: [schoolId, recipientMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  request               LeaveRequest?     @relation(fields: [schoolId, requestId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt             DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+  @@unique([schoolId, key])
+  @@index([schoolId, recipientMembershipId])
 }
 
 model Subject {

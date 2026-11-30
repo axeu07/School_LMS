@@ -83,6 +83,9 @@ export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
     "results.publish",
     "messages.send",
     "leave.request",
+    // Class teachers review their students' leave (leave-model.ts); the
+    // LMS rules limit it to their own classes.
+    "leave.approve",
     "doubts.answer",
   ],
   student: [

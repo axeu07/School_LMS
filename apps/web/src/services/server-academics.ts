@@ -85,6 +85,14 @@ export async function loadServerAcademics(slug: string) {
   }
 }
 
+/** Replaces the loaded records, e.g. with the server's reply to a save. */
+export function replaceServerAcademics(slug: string, doc: AcademicSchool) {
+  const epoch = profileEpoch();
+  if (current?.slug !== slug && current) return;
+  current = { slug, epoch, doc };
+  emit();
+}
+
 export function clearServerAcademics() {
   current = null;
   emit();

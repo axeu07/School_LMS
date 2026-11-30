@@ -163,7 +163,7 @@ test("school-owned tables are only queried through the school scope", () => {
     "database/seed.ts",
   ]);
   const models =
-    "schoolMembership|role|rolePermission|membershipRole|academicYear|class|section|subject|enrollment|teacherAssignment|parentStudentRelationship|timetableSession|announcement|consentRecord|dataRequest";
+    "schoolMembership|role|rolePermission|membershipRole|academicYear|class|section|subject|enrollment|teacherAssignment|parentStudentRelationship|timetableSession|announcement|consentRecord|dataRequest|attendanceMark|leaveRequest|leaveNotification";
   const pattern = new RegExp("\\b(?:db|tx)\\.(?:" + models + ")\\.", "g");
   const root = fileURLToPath(new URL("../src/", import.meta.url));
   const offenders = [];
