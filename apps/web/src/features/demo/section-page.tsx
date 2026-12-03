@@ -9,6 +9,7 @@ import { EmptyState } from "./dashboard-widgets";
 import { findNavItem } from "./navigation";
 import {
   useClientPending,
+  useIsClientSchool,
   useSectionAllowed,
   useSectionPermitted,
 } from "./school-modules";
@@ -89,14 +90,18 @@ function Attendance() {
 }
 
 /** Super Admins (API sign-in only) above the settings preview. */
-/** With an API sign-in, the server audit trail above the workspace log. */
+/**
+ * With an API sign-in, the server audit trail. Demo schools also show the
+ * workspace log kept in this browser; client schools never write one.
+ */
 function AuditPage() {
   const { role } = useDemo();
   const signedIn = useApiSession(role);
+  const client = useIsClientSchool();
   return (
     <>
       {apiEnabled && signedIn && <ServerAuditTrail />}
-      <AuditLog />
+      {!client && <AuditLog />}
     </>
   );
 }

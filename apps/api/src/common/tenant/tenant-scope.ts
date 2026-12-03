@@ -53,6 +53,14 @@ export const schoolScopedModels = new Set([
   "Message",
   "InAppNotification",
   "Doubt",
+  // Phase 4: fees and payments
+  "FeeSettings",
+  "FeeItem",
+  "FeeInvoice",
+  "FeePayment",
+  "FeeReminder",
+  "PaymentOrder",
+  "PaymentWebhookEvent",
 ]);
 
 const filtered = new Set([

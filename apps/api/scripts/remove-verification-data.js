@@ -45,6 +45,18 @@ async function main() {
       await db.chapter.deleteMany({ where });
       await db.submission.deleteMany({ where });
       await db.assignment.deleteMany({ where });
+      // Fee records are protected for retention; test schools are removed
+      // with triggers off for this one transaction (local superuser only).
+      await db.$transaction([
+        db.$executeRawUnsafe("SET LOCAL session_replication_role = replica"),
+        db.paymentWebhookEvent.deleteMany({ where }),
+        db.paymentOrder.deleteMany({ where }),
+        db.feeReminder.deleteMany({ where }),
+        db.feePayment.deleteMany({ where }),
+        db.feeInvoice.deleteMany({ where }),
+        db.feeItem.deleteMany({ where }),
+        db.feeSettings.deleteMany({ where }),
+      ]);
       await db.leaveNotification.deleteMany({ where });
       await db.leaveRequest.deleteMany({ where });
       await db.attendanceMark.deleteMany({ where });

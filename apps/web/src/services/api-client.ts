@@ -242,9 +242,20 @@ export function publicApi<T>(
   return send<T>(path, init);
 }
 
-/** Swaps the refresh cookie for a new access token (one request at a time). */
+/**
+ * Swaps the refresh cookie for a new access token (one request at a time).
+ * Each refresh token works once, so when another tab refreshed with the same
+ * cookie first, this request is refused although the session is open; the
+ * browser now holds that tab's new cookie, so one retry sends it. A session
+ * that really ended is refused again.
+ */
 export function refresh(): Promise<ApiProfile> {
-  refreshing ??= send<ApiProfile>("/auth/refresh", { method: "POST" })
+  const swap = () => send<ApiProfile>("/auth/refresh", { method: "POST" });
+  refreshing ??= swap()
+    .catch((error: unknown) => {
+      if (!(error instanceof ApiError) || error.status !== 401) throw error;
+      return new Promise((settle) => setTimeout(settle, 250)).then(swap);
+    })
     .then(remember)
     .catch((error) => {
       forgetToken();

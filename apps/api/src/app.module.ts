@@ -21,6 +21,7 @@ import { AssignmentsModule } from "./modules/assignments/assignments.module";
 import { AttendanceModule } from "./modules/attendance/attendance.module";
 import { CommunicationModule } from "./modules/communication/communication.module";
 import { LearningModule } from "./modules/learning/learning.module";
+import { FeesModule } from "./modules/fees/fees.module";
 
 @Module({
   imports: [
@@ -60,6 +61,7 @@ import { LearningModule } from "./modules/learning/learning.module";
     AssignmentsModule,
     LearningModule,
     CommunicationModule,
+    FeesModule,
   ],
   controllers: [HealthController, AuditController],
   providers: [

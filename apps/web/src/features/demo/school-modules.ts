@@ -75,7 +75,11 @@ export const sectionPermissions: Record<string, string[]> = {
   messages: ["messages.send"],
   fees: ["fees.read", "fees.manage", "fees.pay"],
   "school-admin/performance": ["insights.read"],
-  "teacher/performance": ["insights.read", "results.read", "assignments.manage"],
+  "teacher/performance": [
+    "insights.read",
+    "results.read",
+    "assignments.manage",
+  ],
   "parent/performance": ["results.read", "assignments.read"],
   marketing: ["insights.read"],
   leads: ["insights.read"],
@@ -86,7 +90,11 @@ export const sectionPermissions: Record<string, string[]> = {
   "school-admin/privacy": ["consent.manage"],
   "parent/privacy": ["consent.respond"],
   audit: ["audit.read"],
-  assessments: ["assessments.read", "assessments.manage", "assessments.attempt"],
+  assessments: [
+    "assessments.read",
+    "assessments.manage",
+    "assessments.attempt",
+  ],
   quizzes: ["assessments.read", "assessments.attempt"],
   "daily-quiz": ["assessments.attempt"],
   "doubt-board": ["doubts.post", "doubts.answer"],
@@ -96,9 +104,7 @@ export const sectionPermissions: Record<string, string[]> = {
 export function useSectionPermitted(role: DemoRole) {
   const { session } = useAuthState();
   const custom =
-    role !== "super-admin" &&
-    session?.api?.customRole &&
-    session.role === role
+    role !== "super-admin" && session?.api?.customRole && session.role === role
       ? session.api.permissions
       : undefined;
   return (slug: string) => {
@@ -186,6 +192,10 @@ export const serverReadySections = new Set([
   "announcements",
   "branding",
   "roles",
+  // The School Admin's audit log reads the server trail (GET /audit-events).
+  "audit",
+  // Phase 4
+  "fees",
 ]);
 
 /** True in a signed-in client school, whose records live on the server. */

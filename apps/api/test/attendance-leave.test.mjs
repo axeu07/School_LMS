@@ -150,7 +150,7 @@ test("the API runs the web app's LMS models unchanged", () => {
   const unheaded = (text) => text.replace(/^(\/\/ .*\r?\n){3}/, "");
   for (const [file, [from]] of Object.entries(sync.files)) {
     const web = sync.body(readFileSync(join(sync.src, from), "utf8"));
-    const copy = sync.body(unheaded(readFileSync(join(sync.out, file), "utf8")));
+    const copy = sync.body(unheaded(readFileSync(sync.target(file), "utf8")));
     assert.equal(copy, web, file + " drifted: run node apps/api/scripts/sync-lms-models.js");
   }
 });

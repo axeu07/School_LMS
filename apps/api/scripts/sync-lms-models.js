@@ -42,7 +42,10 @@ function header(from) {
 
 const lines = (...rows) => rows.join("\n") + "\n";
 
-/** Server copy → [web source under apps/web/src, the copy's imports]. */
+/**
+ * Server copy → [web source under apps/web/src, the copy's imports,
+ * optional folder under src/modules (default: attendance/lms)].
+ */
 const files = {
   // Demo records and their types, read only by the models' demo seeds.
   // They stay in memory: the API refuses demo schools and never stores them.
@@ -149,18 +152,30 @@ const files = {
       'import { activeAllocations, type AssignmentActor } from "./assignment-model";',
     ),
   ],
+  // Phase 4: the fee model lives with the fees module.
+  "fee-model.ts": [
+    "services/fee-model.ts",
+    'import {\n  currentEnrollment,\n  linkedStudents,\n  requireRule,\n  validDate,\n  type AcademicSchool,\n  type AssignmentActor,\n  type SchoolId,\n} from "../../attendance/lms/academic";\n',
+    "fees/lms",
+  ],
 };
 
+/** Where the server copy of a file in `files` is written. */
+function target(file) {
+  const dir = files[file][2];
+  return dir ? path.join(__dirname, "../src/modules", dir, file) : path.join(out, file);
+}
+
 if (require.main === module) {
-  fs.mkdirSync(out, { recursive: true });
   for (const [file, [from, imports]] of Object.entries(files)) {
     const source = fs.readFileSync(path.join(src, from), "utf8");
+    fs.mkdirSync(path.dirname(target(file)), { recursive: true });
     fs.writeFileSync(
-      path.join(out, file),
+      target(file),
       header(from) + imports + (imports ? "\n" : "") + body(source),
     );
   }
   console.log("synced");
 }
 
-module.exports = { body, src, web, out, files };
+module.exports = { body, src, web, out, files, target };

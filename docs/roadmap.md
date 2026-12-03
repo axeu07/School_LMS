@@ -40,20 +40,28 @@ Future provisions, not built:
 
 ### Decisions on record
 
-| Date        | Topic                        | Decision                                                                                                                                                               |
-| ----------- | ---------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 28 Nov 2026 | Plan gating                  | Store plans; don't enforce. ⇒ Superseded by the custom client model above.                                                                                             |
-| 28 Nov 2026 | First School Admin           | Invite email with a 72-hour setup code; the admin chooses their own password.                                                                                          |
-| 28 Nov 2026 | Super Admin "Open workspace" | Audited support session as School Admin, at most 60 minutes, reason required.                                                                                          |
-| 28 Nov 2026 | Centralised login            | School-code sign-in **and** email sign-in with a school chooser and in-app switching.                                                                                  |
-| 28 Nov 2026 | Super Admin provisioning     | Only the **Platform Owner** may add or remove Super Admins, after re-entering their password; every change is audited.                                                 |
-| 30 Nov 2026 | Mandatory modules            | Academics, People, Privacy and Audit are always on; every other module is configurable per school, with dependency validation.                                         |
-| 30 Nov 2026 | Role administration          | Built-in roles keep their defaults; School Admins create school-specific custom roles under delegation and anti-escalation rules; platform roles stay separate.        |
-| 30 Nov 2026 | One person, several roles    | One account per person; each role in a school is a separate profile with its own status; sessions and tokens are bound to one profile; permissions are never combined. |
-| 1 Dec 2026  | Multi-role choices approved  | A phone-code sign-in opens only Parent profiles; each custom role is its own profile; with the API on, another role's workspace address opens your own. |
-| 1 Dec 2026  | Module dependencies          | Validated against the LMS workflows and enforced in the API and the UI: a change that breaks one is refused with the reason; dependent modules are never switched off silently. |
+| Date        | Topic                        | Decision                                                                                                                                                                                                                                                                                                                                            |
+| ----------- | ---------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 28 Nov 2026 | Plan gating                  | Store plans; don't enforce. ⇒ Superseded by the custom client model above.                                                                                                                                                                                                                                                                          |
+| 28 Nov 2026 | First School Admin           | Invite email with a 72-hour setup code; the admin chooses their own password.                                                                                                                                                                                                                                                                       |
+| 28 Nov 2026 | Super Admin "Open workspace" | Audited support session as School Admin, at most 60 minutes, reason required.                                                                                                                                                                                                                                                                       |
+| 28 Nov 2026 | Centralised login            | School-code sign-in **and** email sign-in with a school chooser and in-app switching.                                                                                                                                                                                                                                                               |
+| 28 Nov 2026 | Super Admin provisioning     | Only the **Platform Owner** may add or remove Super Admins, after re-entering their password; every change is audited.                                                                                                                                                                                                                              |
+| 30 Nov 2026 | Mandatory modules            | Academics, People, Privacy and Audit are always on; every other module is configurable per school, with dependency validation.                                                                                                                                                                                                                      |
+| 30 Nov 2026 | Role administration          | Built-in roles keep their defaults; School Admins create school-specific custom roles under delegation and anti-escalation rules; platform roles stay separate.                                                                                                                                                                                     |
+| 30 Nov 2026 | One person, several roles    | One account per person; each role in a school is a separate profile with its own status; sessions and tokens are bound to one profile; permissions are never combined.                                                                                                                                                                              |
+| 1 Dec 2026  | Multi-role choices approved  | A phone-code sign-in opens only Parent profiles; each custom role is its own profile; with the API on, another role's workspace address opens your own.                                                                                                                                                                                             |
+| 1 Dec 2026  | Module dependencies          | Validated against the LMS workflows and enforced in the API and the UI: a change that breaks one is refused with the reason; dependent modules are never switched off silently.                                                                                                                                                                     |
 | 1 Dec 2026  | Account activation           | Teachers and custom staff: email invite with password setup. Parents: verified mobile code. Students: student number plus a school-issued activation code, then a password they choose. Existing accounts are linked with no password reset. Bulk imports wait as pending activation with individual and bulk invites. No shared default passwords. |
-| 1 Dec 2026  | Unlinked parents             | The last unlinked child closes only the Parent profile and ends its sessions; records are kept; a new link reopens it. |
+| 1 Dec 2026  | Unlinked parents             | The last unlinked child closes only the Parent profile and ends its sessions; records are kept; a new link reopens it.                                                                                                                                                                                                                              |
+| 30 Nov 2026 | Fee installments             | A fee may have an installment plan: 2 to 12 dated parts adding up to the amount, each billed as its own invoice.                                                                                                                                                                                                                                    |
+| 30 Nov 2026 | Discounts and concessions    | Per-invoice concession: a fixed rupee amount with a reason, at most the unpaid part of the invoice. No concession rules or percentages.                                                                                                                                                                                                             |
+| 30 Nov 2026 | Financial record retention   | Invoices, payments and receipts are kept, anonymised with the student, on erasure. No automatic purge.                                                                                                                                                                                                                                              |
+| 30 Nov 2026 | Online overpayment           | A captured Razorpay payment is always recorded, once; any excess over the balance is flagged "Refund due" and refunded by hand. No automatic refunds.                                                                                                                                                                                               |
+| 30 Nov 2026 | Waived invoices              | An invoice fully covered by a concession, with no payment, shows "Waived". Invoices settled by payments and a concession together show "Paid"; receipts and reports show collected and waived amounts separately.                                                                                                                                   |
+| 30 Nov 2026 | Online payment secrets       | Both the Razorpay key secret and the webhook secret are required before online payments can be switched on.                                                                                                                                                                                                                                         |
+| 30 Nov 2026 | Fee reminder delivery        | Deferred to the Phase 5 central notification pipeline. Phase 4 records reminders only, as the LMS does.                                                                                                                                                                                                                                             |
+| 30 Nov 2026 | Refund records               | Recording a refund needs `fees.manage`, the full refund due and a transaction reference. It is audited and can't be changed afterwards.                                                                                                                                                                                                             |
 
 ## Phase 1: Core SaaS ✅
 
@@ -348,28 +356,93 @@ Additive migration `20261205090000_communication_doubts`: `CalendarEvent`, `PtmS
 - ✅ API: 82/82 tests (unit, security, academics and roles, profiles, activation and privacy, attendance and leave, assignments, learning and results, communication and doubts), lint and typecheck clean.
 - ✅ Web: 81/81 tests, lint and typecheck clean.
 - ✅ Edge, every Phase 3 browser suite against the final code: 3a 15/15, one person and several roles 12/12, 3b 13/13, 3c 7/7, 3d 8/8, 3d+ 9/9, 3e/3f 8/8 (72 checks). The profile suite was updated for the approved 3b rule that the "Teacher + Parent/Guardian" tag appears once a child is linked.
-- Still showing "being connected" for client schools: Fees (Phase 4), the School Admin's audit-log page, and the insights previews (marketing, leads, recruitment) and AI tools, which are demo previews.
+- Still showing "being connected" for client schools: the insights previews (marketing, leads, recruitment) and AI tools, which are demo previews. Fees and the School Admin's audit-log page were connected at the Phase 3–4 integration.
 
-## Phase 4: Financial backend ⏳
+## Phase 4: Financial backend ✅ (30 Nov 2026; integrated with Phase 3 on `integration/phase-3-4`, 3 Dec 2026; not merged into `main`)
 
-### Integration checklist (from Phase 3)
+Additive migrations `20261210090000_fees_payments` and `20261210100000_fee_refund_reconciliation`. New tables: `FeeSettings`, `FeeItem`, `FeeInvoice`, `FeePayment`, `FeeReminder`, `PaymentOrder`, `PaymentWebhookEvent`. All are school-scoped with composite foreign keys and database checks.
 
-`phase-4-finance` branched at `cf952ca` (3c). Phase 3 has since added 3d, 3d+ and 3e/3f on `phase-3-academic`. Before Phase 4 merges:
+Student school fees are the school's own money, settled to the school's own Razorpay account. They are separate from ACADMAXIS software pricing; no plans or subscriptions were added.
 
-1. **Bring Phase 3 in first:** merge `phase-3-academic` into `phase-4-finance` (or rebase), then run `prisma migrate deploy` on `school_lms_finance_db`. Migration order is safe: Phase 3 ends at `20261205090000`, finance starts at `20261210090000`.
-2. **Expected conflicts** (both sides add lines; keep both): `schema.prisma` (School and SchoolMembership back-relations), `tenant-scope.ts` (`schoolScopedModels`), `app.module.ts`, `remove-verification-data.js`, `school-modules.ts` (`serverReadySections`), `privacy-model.ts` (`buildExport` now also takes `communication`), `roadmap.md` and `setup.md`.
-3. **Audit function:** `acadmaxis_audit_row()` was last redefined in `20261205090000` with a per-table list of private keys. Never redefine it from an older copy; to mask fee fields, add a table to its `CASE` in a new migration.
-4. **LMS model parity:** fold `scripts/sync-fee-model.js` into the `files` list of `scripts/sync-lms-models.js`, so one script and one parity test cover every copied model.
-5. **Retention vs. cleanup:** the fee retention triggers block updates and deletes. Check that `remove-verification-data.js` and each test's `after()` still clean up verification schools that have fee rows.
-6. **Privacy:** add fee records to `AcademicsService.eraseStudent` (keep financial records anonymised per retention), and confirm exports read fees from the server-backed store.
-7. **Notifications:** fee reminders and receipts should use `InAppNotification` (extend its `kind` check in an additive migration) and the shared School Admin inbox (`<school>-admin`). External delivery stays in Phase 5.
-8. **Conventions:** in client schools the actor's `person` is the membership ID; dates and times follow `School.timeZone` (`schoolClock`, `instantOf`); browser stores show server records for client schools and never write them to the browser (`getClientSchool()`).
-9. **Verify after the merge:** the full API and web suites, then the Phase 3 and Phase 4 browser suites on one database.
+- ✅ **Same rules as the LMS:** `fee-model.ts` runs unchanged on the server. `scripts/sync-lms-models.js` copies it to `modules/fees/lms` with the other LMS models, and the shared parity test fails if the copy drifts. The demo seed moved to `fee-seed.ts`.
+- ✅ **Fee structure and student fee allocation** (`/school/fees`, Fees module, `fees.manage`): fees per class and year, invoices generated for every eligible student. A student is billed once per fee and installment; the database also refuses duplicates.
+- ✅ **Installment plans:** 2 to 12 named, dated parts that add up to the fee. Each part is its own invoice. A plan is locked once invoiced.
+- ✅ **Concessions:** per invoice, with a reason, at most the unpaid part. An invoice fully covered by a concession with nothing paid shows **Waived**. Reports and receipts keep money collected apart from amounts waived: charged = waived + collected + outstanding, and billed = charged − waived. Collected counts only payments applied to invoices, never waived amounts or a refundable excess.
+- ✅ **Payments, dues and receipts:** front-office payments (cash, cheque, transfer, UPI) with receipts numbered `RCPT-<school code>-0001`. Outstanding, overdue and payment history follow the LMS. Reminders are recorded as in the LMS; sending them waits for the Phase 5 notification pipeline.
+- ✅ **Online payments (Razorpay):**
+  - Each school's own Key ID, key secret and webhook secret, saved under Payment gateway.
+  - Secrets are encrypted with AES-256-GCM (`PAYMENT_CREDENTIALS_KEY`), never returned, and never written to the audit log.
+  - The server opens the order for the invoice balance; the browser never sets the amount.
+  - The checkout signature is verified, the payment is fetched from Razorpay, and only a captured payment for the order's exact amount is recorded.
+  - Webhooks (`POST /payments/razorpay/webhook/:schoolId`, raw body) are verified with the school's webhook secret and de-duplicated by event ID.
+  - Each Razorpay payment is recorded once: in the model, by a unique index, and under a per-school lock.
+- ✅ **Overpayment and refunds:** an excess is flagged "Refund due" and shown in reports.
+  - The school refunds it in Razorpay, then records the refund. That needs `fees.manage`, the full refund due and the transaction reference (e.g. `rfnd_…`).
+  - Each refund is audited as `fees.refund_recorded`, with the receipt, Razorpay payment ID, amount, reference and who recorded it.
+  - A recorded refund can't be changed: the model, a database check and a trigger enforce this.
+- ✅ **Reports:** an overview "Download report" and `GET /school/fees/report` (JSON, or `?format=csv`). Both use the same `feeReport` and `feeReportCsv`, so the numbers match.
+  - The report covers each fee and installment: charged, waived (concessions), billed, collected, outstanding and overdue.
+  - It also shows collections by method, invoices fully waived, refunds due and refunds made.
+  - Cells are quoted, and spreadsheet formulas are defused.
+- ✅ **Who sees what:** the School Admin (or support session) sees everything; the gateway secret status and webhook URL need `fees.manage`. A parent sees only their linked children's invoices, payments and reminders, with no signatures or gateway details. Everyone else sees nothing.
+- ✅ **Audit:** database triggers on `FeeItem`, `FeeInvoice` and `FeePayment`. API events: `fees.changed` (receipts, concessions), `fees.refund_recorded`, `fees.gateway_saved` (records which secrets changed, never the values), `fees.checkout_started` and `fees.payment_captured`.
+- ✅ **Retention:** database triggers refuse to delete invoices or payments, and to change a payment's money facts or an invoice's amount, number or student. Student erasure keeps fee records, anonymised. Data exports include invoices, installments, concessions, payments and refunds due.
+- ✅ **Web:** the fee pages for client schools read and write the server (`server-fees.ts`). Parents pay through Razorpay Checkout. Demo schools are unchanged and still simulate payments.
+- ✅ **Verified:**
+  - **API:** 10 fee tests using a local Razorpay stand-in; all 76 API tests pass. The tests cover:
+    - concurrent payments: three parallel payments against one balance, and only one succeeds
+    - concurrent captures: checkout and three webhook deliveries at once record one payment and two events
+    - signature forgery, cross-school webhooks, refund rules, the waived ledger equations
+    - erasure: totals and records are unchanged and the student is anonymised
+  - **Web:** 5 new model tests; all 86 web tests pass.
+  - **Browser:** 19 checks in Edge on the isolated ports 3010/3011, with no console errors.
+  - **Fresh database:** all 14 migrations applied to a new, empty database (since dropped), with no drift against `schema.prisma`. The fee, security and attendance suites (25 tests) passed on it.
+- ⏳ **Real Razorpay sandbox:** pending until test credentials are provided. Still to confirm with real `rzp_test_` keys:
+  - an order opens and Checkout completes a payment
+  - the captured payment's signature verifies
+  - a dashboard webhook (`payment.captured` / `order.paid`) is delivered and verified
+  - a dashboard refund can then be recorded
 
-Built separately in the worktree `../School_LMS-phase-4-finance` (branch `phase-4-finance`, from the 3c checkpoint `cf952ca`), with its own database `school_lms_finance_db`, the API on port 3011 and the web app on port 3010. It merges back after review.
+  The automated tests use a local stand-in for Razorpay's REST API and sign requests exactly as Razorpay does.
 
-- ⏳ Fee structures, invoices, discounts, receipts and payments, following `fee-model.ts`
-- ⏳ Razorpay with each school's own keys, encrypted at rest; verified webhooks (StudioDeck pattern)
+- ⏳ **Reminder delivery:** deferred to the Phase 5 notification pipeline.
+
+Notes:
+
+- A new Key ID must be saved together with its key secret.
+- Only the payer's own checkout is verified from the browser. Other captures arrive by webhook.
+- In the isolated development database `school_lms_finance_db`, the first migration's recorded checksum was edited by hand on 30 Nov, after a trigger fix. The fresh-database check above confirms the committed migrations apply cleanly. No other database was changed, and no checksum will be edited again.
+
+### Phase 3–4 integration ✅ (3 Dec 2026, branch `integration/phase-3-4`; not merged into `main`, not pushed)
+
+`phase-3-academic` (`eedf430`) merged with `phase-4-finance` (`9e568bc`) in the worktree `../School_LMS-integration`, with its own database `school_lms_integration_db`, the web app on port 3020 and the API on 3021. Both source branches, their databases and `origin/main` are unchanged.
+
+Checklist, as done:
+
+1. **Merge order:** the finance migrations (`20261210…`) sort after the last academic one (`20261205090000`); no folder was renamed.
+2. **Conflicts** were the predicted additive ones (`schema.prisma`, `tenant-scope.ts`, `app.module.ts`, `remove-verification-data.js`, `roadmap.md`, `setup.md`); both sides kept. `app.setup.ts`, `school-modules.ts`, `privacy-model.ts` and `.env.example` merged cleanly.
+3. **Audit function:** finance never redefines `acadmaxis_audit_row()`. `FeeSettings` (the encrypted gateway secrets) has no audit trigger; fee rows hold no free text that the Phase 3 masks cover.
+4. **One parity script:** `sync-fee-model.js` was folded into `sync-lms-models.js` (a file can name its own folder: `fees/lms`). One script and one parity test now cover all 13 copied files; the regenerated `fee-model.ts` differs only in its header.
+5. **Cleanup:** only the fees module writes fee rows, so the Phase 3 suites' cleanup is unaffected; `remove-verification-data.js` removes academic rows, then fee rows (triggers off for that transaction), then memberships.
+6. **Privacy:** erasure keeps fee records, anonymised through the erased membership (as approved). Exports read fees through `useFeeState()`, which shows the server records for client schools.
+7. **Notifications:** ⛔ not built. Fee reminders reach parents on their Fees page, as the LMS model does; putting reminders or receipts in the notification bell is new behaviour and needs a decision (the `reminder` notification kind already exists).
+8. **Conventions:** fee dates use `schoolClock(School.timeZone)`; the actor is the membership ID.
+9. **Verified** (below).
+
+Fixes made during integration:
+
+- **Concurrent sign-out:** reproduced against the API (two refreshes with one cookie: one 200, one 401 "Your session has ended"; the session stays valid). Each refresh token works once, so a tab that lost the race to another tab was signed out. `refresh()` now retries once on 401; the browser then sends the cookie the other tab received. A session that really ended is still refused. Server rules are unchanged. Unit tests (`tests/api-client.test.mjs`) fail without the fix. A reload that aborts a refresh in flight can still lose the new cookie; only a server-side grace period would cover that (a security decision, not taken).
+- **School Admin audit log:** the API (`GET /audit-events`) already worked and was school-scoped, but the page sat behind the "being connected" notice for client schools. `audit` is now in `serverReadySections`; client schools see the server trail only (they never write a browser log); demo schools are unchanged.
+- **Net collections after refunds** (requested for this integration): the refund test now checks that money received = collected + refund due + refunded, before and after a refund; that a refund leaves gross collections and outstanding balances unchanged; and that net collections after refunds (received − refunded) equal collected.
+
+Verification on `school_lms_integration_db`:
+
+- Migrations: all 18 applied to the new, empty database; `prisma migrate diff` against `schema.prisma` reports no difference.
+- API: 91/91 tests (the fee parity test now runs inside the shared parity test). Web: 90/90 (4 new refresh tests). Lint and typecheck clean.
+- Edge, every Phase 1–4 browser suite against the integrated code: Phase 1–2 12/12, 3a 14/15, one person and several roles 12/12, 3b 13/13, 3c 7/7, 3d 8/8, 3d+ 9/9, 3e/3f 8/8, fees 19/19, integration checks 5/5. The one 3a failure is the old expectation that Fees shows "being connected"; Fees is now connected, and a page still off the server (marketing) shows the notice. Two failures seen first (a branding save that overlapped a typecheck, and 3c's teacher sign-in) passed when rerun alone.
+- Local setting: leave `API_PUBLIC_URL` unset in development (the webhook URL then follows the request). When set, it must end in `/api`.
+
+Still open: the real Razorpay sandbox check (needs `rzp_test_` keys), reminder delivery (Phase 5), and item 7.
 
 ## Phase 5: Infrastructure ⏳
 

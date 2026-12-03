@@ -23,7 +23,7 @@ The check builds the API and runs a read-only `SELECT 1` through the same Prisma
 
 ## Sign-in (API)
 
-`apps/api/.env.local` needs `AUTH_SECRET` (at least 32 random characters). Then seed the demo schools and accounts, the same ones the web demo uses (password `Demo@1234`):
+`apps/api/.env.local` needs `AUTH_SECRET` (at least 32 random characters). Online fee payments also need `PAYMENT_CREDENTIALS_KEY` (at least 32 random characters; it encrypts each school's Razorpay secrets, so never change it once schools have saved them). Then seed the demo schools and accounts, the same ones the web demo uses (password `Demo@1234`):
 
 ```powershell
 npm.cmd run db:seed -w @school-lms/api          # safe to re-run; keeps changed passwords
@@ -54,6 +54,11 @@ Endpoints, all under `/api`:
 | `POST school/assignments/changes` | Assignment and submission changes, run as the LMS assignment commands: set, submit, grade, ask for a revision (Assignments module) |
 | `POST school/attendance` | `{ section, date, marks }`: the assigned teacher saves a section's attendance (Attendance module, `attendance.mark`) |
 | `GET school/leave`, `POST school/leave/changes` | Leave requests and notices for this profile; changes run as the LMS leave commands (Leave module) |
+| `GET school/fees`, `POST school/fees/changes`                           | Fee records for this profile (admin: all; parent: linked children); changes run as the LMS fee commands (Fees module, `fees.manage`)                                                                                         |
+| `GET school/fees/report`                                                | Collection report (`?format=csv` for a spreadsheet)                                                                                                                                                                          |
+| `PUT school/fees/gateway`                                               | `{ enabled, mode, keyId, keySecret?, webhookSecret? }`: the school's own Razorpay keys, stored encrypted (`fees.manage`)                                                                                                     |
+| `POST school/fees/checkout`, `POST school/fees/checkout/verify`         | A parent opens Razorpay Checkout for an invoice balance, then the server verifies and records the payment (`fees.pay`)                                                                                                       |
+| `POST payments/razorpay/webhook/:schoolId`                              | Public; Razorpay webhook verified with that school's webhook secret, processed once per event                                                                                                                                |
 | `GET auth/invitations`, `POST auth/invitations/:id/accept` | Profiles other schools linked to this account; the owner accepts them |
 | `GET school/profile` | The signed-in school’s details and modules (client settings page) |
 | `POST auth/password/change`                                             | Signed in; keeps this device, signs out others                                                                                                                                                                      |
