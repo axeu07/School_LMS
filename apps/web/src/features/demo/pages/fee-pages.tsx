@@ -422,7 +422,143 @@ function FeeOverview({ onOpen }: { onOpen: (tab: AdminTab) => void }) {
           </ul>
         </SectionCard>
       </div>
+      <FeeInsights
+        payments={fees.payments}
+        overdue={overdue.map((item) => ({
+          due: item.invoice.due,
+          balance: item.balance,
+        }))}
+        today={today}
+      />
     </>
+  );
+}
+
+/** Admin charts: money in by month, how late the overdue money is, and how families pay. */
+function FeeInsights({
+  payments,
+  overdue,
+  today,
+}: {
+  payments: { amount: number; paidOn: string; method: string }[];
+  overdue: { due: string; balance: number }[];
+  today: string;
+}) {
+  const months: string[] = [];
+  const base = new Date(today.slice(0, 7) + "-01T00:00:00");
+  for (let back = 5; back >= 0; back--) {
+    const d = new Date(base.getFullYear(), base.getMonth() - back, 1);
+    months.push(
+      d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"),
+    );
+  }
+  const byMonth = months.map((month) => ({
+    month,
+    total: payments
+      .filter((p) => p.paidOn.startsWith(month))
+      .reduce((sum, p) => sum + p.amount, 0),
+  }));
+  const top = Math.max(1, ...byMonth.map((m) => m.total));
+  const name = (month: string) =>
+    new Date(month + "-01T00:00:00").toLocaleString("en-IN", {
+      month: "short",
+    });
+  const age = (due: string) =>
+    Math.max(0, Math.round((Date.parse(today) - Date.parse(due)) / 86_400_000));
+  const buckets = [
+    ["1–30 days", 1, 30, "warn"],
+    ["31–60 days", 31, 60, "warn"],
+    ["61–90 days", 61, 90, "bad"],
+    ["90+ days", 91, Infinity, "bad"],
+  ] as const;
+  const aged = buckets.map(([label, from, to, tone]) => ({
+    label,
+    tone,
+    total: overdue
+      .filter((o) => age(o.due) >= from && age(o.due) <= to)
+      .reduce((sum, o) => sum + o.balance, 0),
+    count: overdue.filter((o) => age(o.due) >= from && age(o.due) <= to).length,
+  }));
+  const agedTop = Math.max(1, ...aged.map((a) => a.total));
+  const methods = [...new Set(payments.map((p) => p.method))]
+    .map((method) => ({
+      method,
+      total: payments
+        .filter((p) => p.method === method)
+        .reduce((sum, p) => sum + p.amount, 0),
+    }))
+    .sort((a, b) => b.total - a.total);
+  const paid = Math.max(
+    1,
+    methods.reduce((sum, m) => sum + m.total, 0),
+  );
+  return (
+    <div className="ax-fee-insights">
+      <section className="ax-panel">
+        <header className="ax-panel-head">
+          <b>Collected by month</b>
+          <span className="ax-muted">Last 6 months</span>
+        </header>
+        <div
+          className="ax-bars"
+          role="img"
+          aria-label="Fees collected by month"
+        >
+          {byMonth.map((m) => (
+            <div
+              key={m.month}
+              className="ax-bar"
+              data-now={m.month === months[5] || undefined}
+              title={name(m.month) + ": " + formatRupees(m.total)}
+            >
+              <small>{m.total ? formatRupees(m.total) : ""}</small>
+              <i style={{ height: Math.max(2, (m.total / top) * 100) + "%" }} />
+              <span>{name(m.month)}</span>
+            </div>
+          ))}
+        </div>
+      </section>
+      <section className="ax-panel">
+        <header className="ax-panel-head">
+          <b>Overdue by age</b>
+          <span className="ax-muted">Older money is harder to collect</span>
+        </header>
+        <ul className="ax-hbars">
+          {aged.map((a) => (
+            <li key={a.label} data-tone={a.tone}>
+              <span>{a.label}</span>
+              <span className="ax-hbar" aria-hidden="true">
+                <i style={{ width: (a.total / agedTop) * 100 + "%" }} />
+              </span>
+              <b>{a.total ? formatRupees(a.total) : "—"}</b>
+              <small>{a.count} inv.</small>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="ax-panel">
+        <header className="ax-panel-head">
+          <b>How families pay</b>
+          <span className="ax-muted">Share of money received</span>
+        </header>
+        <ul className="ax-hbars">
+          {methods.length ? (
+            methods.map((m) => (
+              <li key={m.method}>
+                <span>{m.method}</span>
+                <span className="ax-hbar" aria-hidden="true">
+                  <i style={{ width: (m.total / paid) * 100 + "%" }} />
+                </span>
+                <b>{Math.round((m.total / paid) * 100)}%</b>
+                <small>{formatRupees(m.total)}</small>
+              </li>
+            ))
+          ) : (
+            <li className="ax-empty">No payments yet.</li>
+          )}
+        </ul>
+      </section>
+    </div>
   );
 }
 
