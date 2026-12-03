@@ -888,7 +888,7 @@ function Invoices() {
       {messages}
       {rows.length ? (
         <div className="table-wrap">
-          <table className="pro-table">
+          <table className="pro-table ax-inv-table">
             <thead>
               <tr>
                 <th scope="col">Invoice</th>
@@ -1028,7 +1028,7 @@ function Payments() {
     >
       {payments.length ? (
         <div className="table-wrap">
-          <table className="pro-table">
+          <table className="pro-table ax-pay-table">
             <thead>
               <tr>
                 <th scope="col">Receipt</th>

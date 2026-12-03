@@ -3259,3 +3259,217 @@
     &:hover, &[aria-pressed="true"] { background: var(--brand); }
   }
 }
+
+/* Payments table */
+.app-shell[data-role="school-admin"] {
+  .table-wrap:has(.ax-pay-table, .ax-inv-table) {
+    overflow-x: auto;
+  }
+  .ax-pay-table,
+  .ax-inv-table {
+    th,
+    td {
+      white-space: nowrap;
+    }
+    small,
+    .cell-note {
+      white-space: nowrap;
+    }
+    .pill,
+    .text-button {
+      white-space: nowrap;
+    }
+    .mono {
+      white-space: nowrap;
+      font-variant-numeric: tabular-nums;
+    }
+  }
+  /* Payments: Student(2) wraps; Amount(5) right */
+  .ax-pay-table {
+    th:nth-child(2),
+    td:nth-child(2) {
+      white-space: normal;
+      min-width: 9rem;
+      max-width: 14rem;
+      display: table-cell;
+      overflow-wrap: anywhere;
+    }
+    th:nth-child(5),
+    td:nth-child(5) {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    th:last-child,
+    td:last-child {
+      text-align: right;
+    }
+  }
+  /* Invoices: Student(2) wraps; Amount/Paid/Balance (3-5) right */
+  .ax-inv-table {
+    th:nth-child(2),
+    td:nth-child(2) {
+      white-space: normal;
+      min-width: 9rem;
+      max-width: 14rem;
+      overflow-wrap: anywhere;
+    }
+    th:nth-child(n + 3):nth-child(-n + 5),
+    td:nth-child(n + 3):nth-child(-n + 5) {
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    th:last-child,
+    td:last-child {
+      text-align: right;
+    }
+  }
+}
+
+/* Leave review modal */
+.app-shell[data-role="school-admin"] dialog.leave-drawer {
+  inset: 0;
+  margin: auto;
+  width: min(620px, calc(100vw - 32px));
+  height: auto;
+  max-height: min(86dvh, 760px);
+  max-width: calc(100vw - 32px);
+  border-radius: 16px;
+  overflow: hidden;
+  background: var(--ax-surface, #fff);
+  box-shadow: var(--ax-shadow-3);
+  &::backdrop { background: #15172a66; }
+  &[open] { animation: ax-pop 0.2s ease-out; }
+  .leave-drawer-panel {
+    height: auto;
+    max-height: min(86dvh, 760px);
+    border-radius: 16px;
+    background: var(--ax-surface, #fff);
+    box-shadow: none;
+    animation: none;
+  }
+  .leave-drawer-head {
+    padding: 18px 22px 14px;
+    border-bottom: 1px solid var(--ax-line);
+  }
+  .leave-drawer-body { padding: 18px 22px 22px; min-height: 0; }
+  .leave-drawer-foot {
+    position: sticky;
+    bottom: 0;
+    padding: 14px 22px;
+    border-top: 1px solid var(--ax-line);
+    background: var(--ax-surface-2);
+  }
+}
+
+/* Communication page */
+.app-shell[data-role="school-admin"] {
+  & .comm-grid { align-items: start; }
+  & .comm-rules, & .comm-notices { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+  & .comm-rules li { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--ax-line); border-radius: 10px; background: var(--ax-surface-2); }
+  & .comm-rules li > span:last-child { display: grid; gap: 2px; min-width: 0; }
+  & .comm-rules strong { font-size: 0.9rem; }
+  & .comm-rules small { color: var(--ax-muted); font-size: 0.8rem; line-height: 1.35; }
+  & .comm-tile { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: var(--brand-soft); color: var(--brand-text); }
+  & .comm-notices li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--ax-line); border-radius: 10px; background: var(--ax-surface-2); flex-wrap: wrap; }
+  & .comm-notices li > strong { flex: 1 1 140px; min-width: 0; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  & .comm-chip { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--brand-tint); color: var(--brand-text); white-space: nowrap; }
+  & .comm-chip-status { background: var(--ax-info-bg); color: var(--ax-info); }
+  & .comm-notices + .view-all { display: inline-block; margin-top: 10px; }
+  & .page-content, & main { padding-bottom: 96px; }
+}
+
+/* Payments table: actions in one row */
+.app-shell[data-role="school-admin"] .ax-inv-table .card-actions {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.5rem;
+  white-space: nowrap;
+}
+
+/* Payments table: contain scroll in card */
+.app-shell[data-role="school-admin"] .table-wrap:has(.ax-pay-table, .ax-inv-table) {
+  max-width: 100%;
+  min-width: 0;
+}
+.app-shell[data-role="school-admin"] .ax-inv-table td:nth-child(2),
+.app-shell[data-role="school-admin"] .ax-inv-table th:nth-child(2) {
+  min-width: 7rem;
+}
+
+/* Leads and recruitment */
+.app-shell[data-role="school-admin"] {
+  /* Filter selects on the leads / deals cards */
+  & .filter-bar label select,
+  & .page-section select:not(.row-select) {
+    min-height: 40px;
+    padding: 0 12px;
+    border: 1px solid var(--ax-line);
+    border-radius: 10px;
+    background: var(--ax-surface);
+    color: var(--ax-ink);
+    font-size: 13.5px;
+    font-weight: 600;
+  }
+  /* Compact pill select inside table rows */
+  & select.row-select {
+    min-height: 30px;
+    padding: 0 10px;
+    border: 1px solid var(--ax-line);
+    border-radius: 999px;
+    background: var(--ax-surface-2);
+    color: var(--brand-text);
+    font-size: 12.5px;
+    font-weight: 700;
+    &:hover {
+      border-color: var(--brand);
+      background: var(--brand-tint);
+    }
+    &:focus-visible {
+      outline: 2px solid var(--brand);
+      outline-offset: 2px;
+    }
+    &::picker-icon {
+      width: 10px;
+      height: 10px;
+    }
+  }
+  /* Quiet danger button (Reject) */
+  & .button-danger.button-outline {
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--ax-bad);
+    box-shadow: none;
+    &:hover:not(:disabled) {
+      background: var(--ax-bad-bg);
+      border-color: var(--ax-bad);
+      color: var(--ax-bad);
+    }
+  }
+  /* Candidate table: keep any sort/icon beside the label */
+  & .pro-table thead th {
+    white-space: nowrap;
+    & svg,
+    & .ax-icon {
+      display: inline-block;
+      vertical-align: -2px;
+      margin-inline-start: 6px;
+      position: static;
+    }
+  }
+}
+/* Leads and recruitment: label already draws the field frame */
+.app-shell[data-role="school-admin"] .filter-bar label select {
+  min-height: 0;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+}
+.app-shell[data-role="school-admin"] .page-section .filter-bar label select:not(.row-select) {
+  min-height: 0;
+  padding: 0 4px;
+  border: 0;
+  background: transparent;
+}
