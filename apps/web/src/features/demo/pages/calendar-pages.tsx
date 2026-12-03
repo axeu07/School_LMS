@@ -523,6 +523,78 @@ function EntryList({
   );
 }
 
+/** Days from `today` to `date`, both YYYY-MM-DD. */
+function daysUntil(today: string, date: string) {
+  return Math.round(
+    (Date.parse(date + "T00:00:00Z") - Date.parse(today + "T00:00:00Z")) /
+      86_400_000,
+  );
+}
+
+/** Admin: the next few events as one strip above the calendar. */
+function NextUp({
+  entries,
+  today,
+  records,
+  onOpen,
+}: {
+  entries: CalendarEntry[];
+  today: string;
+  records: AcademicSchool;
+  onOpen: (key: string) => void;
+}) {
+  if (!entries.length) return null;
+  return (
+    <section className="cal-nextup" aria-label="Next up">
+      {entries.map((entry) => {
+        const start = entry.startDate < today ? today : entry.startDate;
+        const days = daysUntil(today, start);
+        const when =
+          entry.startDate <= today
+            ? entry.endDate > today
+              ? "On now"
+              : "Today"
+            : days === 1
+              ? "Tomorrow"
+              : "In " + days + " days";
+        return (
+          <button
+            key={entry.key}
+            type="button"
+            className="cal-nu"
+            data-category={entry.category}
+            data-soon={days <= 1 || undefined}
+            onClick={() => onOpen(entry.key)}
+          >
+            <span className="cal-nu-date" aria-hidden="true">
+              <b>{Number(start.slice(8, 10))}</b>
+              {monthNames[Number(start.slice(5, 7)) - 1].slice(0, 3)}
+            </span>
+            <span className="cal-nu-body">
+              <strong>{entry.title}</strong>
+              <span>
+                {entry.allDay ? "All day" : entry.startTime}
+                {entry.sections.length
+                  ? " · " +
+                    entry.sections
+                      .map((id) => sectionName(records, id))
+                      .join(", ")
+                  : entry.location
+                    ? " · " + entry.location
+                    : ""}
+              </span>
+              <span className="cal-nu-when">
+                <span className="cal-dot" aria-hidden="true" />
+                {when}
+              </span>
+            </span>
+          </button>
+        );
+      })}
+    </section>
+  );
+}
+
 /* ---------- Views ---------- */
 
 type DayKeyHandler = (
@@ -565,9 +637,7 @@ function weekLayout(week: string[], entries: CalendarEntry[]) {
   const perDay = week.map((day) =>
     entriesOn(entries, day).filter(
       (item) =>
-        !isLongRunning(item) ||
-        item.startDate === day ||
-        item.endDate === day,
+        !isLongRunning(item) || item.startDate === day || item.endDate === day,
     ),
   );
   const inWeek = [
@@ -796,6 +866,40 @@ function MonthView({
   );
 }
 
+/** Multi-day entries show once: on their start day, or under "Ongoing" when
+    they began before the range. Stops a term-long test filling every day. */
+function splitSpans(entries: CalendarEntry[], from: string) {
+  const multi = (entry: CalendarEntry) => entry.startDate !== entry.endDate;
+  return {
+    ongoing: entries.filter(
+      (entry) =>
+        multi(entry) && entry.startDate < from && entry.endDate >= from,
+    ),
+    on: (day: string) =>
+      entriesOn(entries, day).filter(
+        (entry) => !multi(entry) || entry.startDate === day,
+      ),
+  };
+}
+
+function Ongoing({
+  entries,
+  records,
+  onOpen,
+}: {
+  entries: CalendarEntry[];
+  records: AcademicSchool;
+  onOpen: (key: string) => void;
+}) {
+  if (!entries.length) return null;
+  return (
+    <section className="cal-ongoing" aria-label="Ongoing">
+      <h3>Ongoing · {entries.length}</h3>
+      <EntryList entries={entries} records={records} onOpen={onOpen} empty="" />
+    </section>
+  );
+}
+
 function WeekView({
   selected,
   today,
@@ -815,49 +919,53 @@ function WeekView({
 }) {
   const start = startOfWeek(selected);
   const days = Array.from({ length: 7 }, (_, index) => addDays(start, index));
+  const spans = splitSpans(entries, start);
   return (
-    <div className="cal-week">
-      {days.map((day, index) => {
-        const items = entriesOn(entries, day);
-        return (
-          <section
-            key={day}
-            className="cal-week-day"
-            aria-label={longDate(day)}
-            data-today={day === today || undefined}
-            data-selected={day === selected || undefined}
-          >
-            <button
-              type="button"
-              className="cal-week-head"
-              data-date={day}
-              tabIndex={day === selected ? 0 : -1}
-              aria-pressed={day === selected}
-              onClick={() => onSelect(day)}
-              onKeyDown={(event) => onKey(event, day)}
+    <>
+      <Ongoing entries={spans.ongoing} records={records} onOpen={onOpen} />
+      <div className="cal-week">
+        {days.map((day, index) => {
+          const items = spans.on(day);
+          return (
+            <section
+              key={day}
+              className="cal-week-day"
+              aria-label={longDate(day)}
+              data-today={day === today || undefined}
+              data-selected={day === selected || undefined}
             >
-              <span>{dayNames[index].slice(0, 3)}</span>
-              <strong>{Number(day.slice(8))}</strong>
-            </button>
-            {items.length ? (
-              <ul className="cal-entry-list">
-                {items.map((item) => (
-                  <li key={item.key}>
-                    <EntryButton
-                      entry={item}
-                      records={records}
-                      onOpen={onOpen}
-                    />
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p className="cal-week-empty">No events</p>
-            )}
-          </section>
-        );
-      })}
-    </div>
+              <button
+                type="button"
+                className="cal-week-head"
+                data-date={day}
+                tabIndex={day === selected ? 0 : -1}
+                aria-pressed={day === selected}
+                onClick={() => onSelect(day)}
+                onKeyDown={(event) => onKey(event, day)}
+              >
+                <span>{dayNames[index].slice(0, 3)}</span>
+                <strong>{Number(day.slice(8))}</strong>
+              </button>
+              {items.length ? (
+                <ul className="cal-entry-list">
+                  {items.map((item) => (
+                    <li key={item.key}>
+                      <EntryButton
+                        entry={item}
+                        records={records}
+                        onOpen={onOpen}
+                      />
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="cal-week-empty">No events</p>
+              )}
+            </section>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
@@ -873,29 +981,33 @@ function AgendaView({
   onOpen: (key: string) => void;
 }) {
   const end = addDays(selected, 59);
+  const spans = splitSpans(entries, selected);
   const days: string[] = [];
   for (let day = selected; day <= end; day = addDays(day, 1))
-    if (entriesOn(entries, day).length) days.push(day);
-  if (!days.length)
+    if (spans.on(day).length) days.push(day);
+  if (!days.length && !spans.ongoing.length)
     return (
       <EmptyState>
         Nothing scheduled in the 60 days from {formatDate(selected)}.
       </EmptyState>
     );
   return (
-    <ol className="cal-agenda">
-      {days.map((day) => (
-        <li key={day}>
-          <h3>{longDate(day)}</h3>
-          <EntryList
-            entries={entriesOn(entries, day)}
-            records={records}
-            onOpen={onOpen}
-            empty=""
-          />
-        </li>
-      ))}
-    </ol>
+    <>
+      <Ongoing entries={spans.ongoing} records={records} onOpen={onOpen} />
+      <ol className="cal-agenda">
+        {days.map((day) => (
+          <li key={day}>
+            <h3>{longDate(day)}</h3>
+            <EntryList
+              entries={spans.on(day)}
+              records={records}
+              onOpen={onOpen}
+              empty=""
+            />
+          </li>
+        ))}
+      </ol>
+    </>
   );
 }
 
@@ -2277,6 +2389,15 @@ function SchoolCalendar({
         </div>
       )}
 
+      {tab === "calendar" && role === "school-admin" && (
+        <NextUp
+          entries={upcoming}
+          today={today}
+          records={records}
+          onOpen={setOpenKey}
+        />
+      )}
+
       {tab === "calendar" && (
         <div className="cal-layout">
           <section className="dash-card cal-main" aria-labelledby="cal-title">
@@ -2497,17 +2618,19 @@ function SchoolCalendar({
                 empty="Nothing scheduled."
               />
             </SectionCard>
-            <SectionCard
-              title="Upcoming"
-              description="The next events on your calendar"
-            >
-              <EntryList
-                entries={upcoming}
-                records={records}
-                onOpen={setOpenKey}
-                empty="Nothing coming up."
-              />
-            </SectionCard>
+            {role !== "school-admin" && (
+              <SectionCard
+                title="Upcoming"
+                description="The next events on your calendar"
+              >
+                <EntryList
+                  entries={upcoming}
+                  records={records}
+                  onOpen={setOpenKey}
+                  empty="Nothing coming up."
+                />
+              </SectionCard>
+            )}
             {role === "teacher" && (
               <SectionCard
                 title="My suggestions"

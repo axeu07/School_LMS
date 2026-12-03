@@ -222,7 +222,7 @@ export function AdminFees() {
   const [tab, setTab] = useState<AdminTab>("overview");
   return (
     <>
-      <nav className="segmented-tabs" aria-label="Fee management">
+      <nav className="segmented-tabs ax-page-tabs" aria-label="Fee management">
         {adminTabs.map(([value, label]) => (
           <button
             key={value}

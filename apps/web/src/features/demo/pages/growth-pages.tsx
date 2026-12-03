@@ -365,7 +365,7 @@ export function LeadsPreview() {
         ]}
       />
       <div
-        className="segmented-tabs leads-deals-tabs"
+        className="segmented-tabs leads-deals-tabs ax-page-tabs"
         role="group"
         aria-label="Leads or deals"
       >

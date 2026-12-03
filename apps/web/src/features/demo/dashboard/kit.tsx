@@ -12,6 +12,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { CountUp } from "@/components/common/count-up";
+import { Icon as AxIcon, type IconName } from "@/components/icons/icon";
 import { Ring, Sparkline } from "./charts";
 import type { TodaySession } from "./metrics";
 
@@ -51,6 +52,7 @@ export function DashboardIntro({
   date,
   context,
   aside,
+  hero = false,
 }: {
   greeting: ReactNode;
   date?: Date;
@@ -58,9 +60,12 @@ export function DashboardIntro({
   context?: ReactNode;
   /** Filters, child profile or school chip on the right. */
   aside?: ReactNode;
+  /** School-colour banner (school admin design system). */
+  hero?: boolean;
 }) {
   return (
-    <header className="db-intro">
+    <header className={"db-intro" + (hero ? " db-hero" : "")}>
+      {hero && <span className="db-hero-art" aria-hidden="true" />}
       <div className="db-intro-copy">
         <p className="db-eyebrow">
           <CalendarDays size={14} aria-hidden="true" />
@@ -89,7 +94,7 @@ export type Kpi = {
   /** Short supporting line: what the number means or what to do. */
   hint?: string;
   href?: string;
-  icon: LucideIcon;
+  icon: LucideIcon | IconName;
   /** Draws a ring for a 0–100 figure. */
   ring?: number;
   /** Draws a sparkline from recent values. */
@@ -123,7 +128,11 @@ function KpiCard({
     <>
       <span className="db-kpi-top">
         <span className="db-kpi-icon">
-          <Icon size={16} aria-hidden="true" />
+          {typeof Icon === "string" ? (
+            <AxIcon name={Icon} size={17} />
+          ) : (
+            <Icon size={16} aria-hidden="true" />
+          )}
         </span>
         <span className="db-kpi-label">{label}</span>
         {href && (
@@ -223,14 +232,17 @@ export function RowList({
   rows,
   empty,
   limit = 5,
+  actions = false,
 }: {
   rows: Row[];
   empty: ReactNode;
   limit?: number;
+  /** Show each row's meta as a same-width action button. */
+  actions?: boolean;
 }) {
   if (!rows.length) return <DashEmpty>{empty}</DashEmpty>;
   return (
-    <ul className="db-rows">
+    <ul className={"db-rows" + (actions ? " db-rows-actions" : "")}>
       {rows.slice(0, Math.min(limit, 5)).map((row) => {
         const inner = (
           <>
@@ -358,7 +370,11 @@ export function Timeline({
 
 /* ---------- Quick actions ---------- */
 
-export type QuickAction = { label: string; href: string; icon: LucideIcon };
+export type QuickAction = {
+  label: string;
+  href: string;
+  icon: LucideIcon | IconName;
+};
 
 export function QuickActions({ actions }: { actions: QuickAction[] }) {
   if (!actions.length) return null;
@@ -366,8 +382,14 @@ export function QuickActions({ actions }: { actions: QuickAction[] }) {
     <nav className="db-actions" aria-label="Quick actions">
       {actions.map(({ label, href, icon: Icon }) => (
         <Link key={label} href={href} className="db-action">
-          <Icon size={15} aria-hidden="true" />
-          {label}
+          {typeof Icon === "string" ? (
+            <span className="db-action-icon">
+              <AxIcon name={Icon} size={17} />
+            </span>
+          ) : (
+            <Icon size={15} aria-hidden="true" />
+          )}
+          <span>{label}</span>
         </Link>
       ))}
     </nav>

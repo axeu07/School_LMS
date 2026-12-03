@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>School admin redesign: plan and mockup</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="mockup.css">
+</head>
+<body>
+
+<!-- Icon set: our own. 24px grid, 1.7 line, round ends. Shapes without fill="none" take the soft fill. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="home" viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="2.2"/><rect x="13" y="3" width="8" height="5" rx="2.2"/><rect x="13" y="10" width="8" height="11" rx="2.2"/><rect x="3" y="13" width="8" height="8" rx="2.2"/></symbol>
+<symbol id="students" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c0-3.5 2.9-6 6.5-6s6.5 2.5 6.5 6z"/><path fill="none" d="M16 4.800a3.300 3.300 0 0 1 0 6.400M18 14.400c2.100.700 3.500 2.600 3.500 5.600"/></symbol>
+<symbol id="teacher" viewBox="0 0 24 24"><path d="M2 9l10-5 10 5-10 5z"/><path fill="none" d="M6 11.200V16c0 1.600 2.700 3 6 3s6-1.400 6-3v-4.800M22 9v5.500"/></symbol>
+<symbol id="book" viewBox="0 0 24 24"><path d="M5 5a2 2 0 0 1 2-2h12v13H7a2 2 0 0 0-2 2z"/><path fill="none" d="M5 18a2 2 0 0 0 2 2h12v-4M9 7.500h6"/></symbol>
+<symbol id="class" viewBox="0 0 24 24"><path d="M5 21V6a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v15z"/><path fill="none" d="M3 21h18M9 8.500h2M13 8.500h2M9 12.500h2M13 12.500h2M10.500 21v-4h3v4"/></symbol>
+<symbol id="calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path fill="none" d="M3 10h18M8 3v4M16 3v4"/></symbol>
+<symbol id="leave" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="3"/><path fill="none" d="M3 10h18M8 3v4M16 3v4M9.500 13.500l5 4M14.500 13.500l-5 4"/></symbol>
+<symbol id="attend" viewBox="0 0 24 24"><rect x="5" y="4.500" width="14" height="16.500" rx="3"/><path fill="none" d="M9.500 4.500V3h5v1.500M9 13l2.200 2.200L15 11.200"/></symbol>
+<symbol id="rupee" viewBox="0 0 24 24"><path fill="none" d="M7 4h10M7 8.500h10M7 13h3a4.500 4.500 0 0 0 0-9M7 13l7 7"/></symbol>
+<symbol id="wallet" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="3"/><path fill="none" d="M3 10.500h18M15.500 15.500h2M6 6l9-2.500 1 2.500"/></symbol>
+<symbol id="chart" viewBox="0 0 24 24"><rect x="4" y="12" width="4" height="8" rx="1.2"/><rect x="10" y="5" width="4" height="15" rx="1.2"/><rect x="16" y="9" width="4" height="11" rx="1.2"/></symbol>
+<symbol id="trend" viewBox="0 0 24 24"><path fill="none" d="M3 17l6-6 4 4 8-8M15 7h6v6"/></symbol>
+<symbol id="megaphone" viewBox="0 0 24 24"><path d="M4 10.500v3A1.500 1.500 0 0 0 5.500 15H8l7 4V5L8 9H5.500A1.500 1.500 0 0 0 4 10.500z"/><path fill="none" d="M18.500 9.500a3.500 3.500 0 0 1 0 5M9 15v3a2 2 0 0 0 3.800.800"/></symbol>
+<symbol id="chat" viewBox="0 0 24 24"><path d="M4 7a3 3 0 0 1 3-3h10a3 3 0 0 1 3 3v7a3 3 0 0 1-3 3h-5.500L7 21v-4a3 3 0 0 1-3-3z"/><path fill="none" d="M8.500 9.500h7M8.500 12.500h4"/></symbol>
+<symbol id="sliders" viewBox="0 0 24 24"><path fill="none" d="M4 7h8M18 7h2M4 17h2M12 17h8"/><circle cx="15" cy="7" r="2.5"/><circle cx="9" cy="17" r="2.5"/></symbol>
+<symbol id="shield" viewBox="0 0 24 24"><path d="M12 3l8 3v6c0 4.500-3.200 8-8 9-4.800-1-8-4.500-8-9V6z"/><path fill="none" d="M9 12l2.200 2.200L15 10.400"/></symbol>
+<symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="none" d="M12 7v5l3 2"/></symbol>
+<symbol id="history" viewBox="0 0 24 24"><path fill="none" d="M4.500 12a7.500 7.500 0 1 0 2.300-5.400L4 9M4 4.500V9h4.500M12 8v4l3 2"/></symbol>
+<symbol id="upload" viewBox="0 0 24 24"><path fill="none" d="M12 15V4M7.500 8.500L12 4l4.500 4.500M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+<symbol id="download" viewBox="0 0 24 24"><path fill="none" d="M12 4v11M7.500 10.500L12 15l4.500-4.500M4 15v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3"/></symbol>
+<symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path fill="none" d="M20 20l-3.800-3.800"/></symbol>
+<symbol id="filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7.500V19l-4-2v-4.500z"/></symbol>
+<symbol id="plus" viewBox="0 0 24 24"><path fill="none" d="M12 5v14M5 12h14"/></symbol>
+<symbol id="bell" viewBox="0 0 24 24"><path d="M6 16v-5a6 6 0 0 1 12 0v5l1.500 2h-15z"/><path fill="none" d="M10 21h4"/></symbol>
+<symbol id="right" viewBox="0 0 24 24"><path fill="none" d="M9 6l6 6-6 6"/></symbol>
+<symbol id="left" viewBox="0 0 24 24"><path fill="none" d="M15 6l-6 6 6 6"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path fill="none" d="M6 9l6 6 6-6"/></symbol>
+<symbol id="up" viewBox="0 0 24 24"><path fill="none" d="M6 15l6-6 6 6"/></symbol>
+<symbol id="sort" viewBox="0 0 24 24"><path fill="none" d="M8 5v14M4.500 8.500L8 5l3.500 3.500M16 19V5M12.500 15.500L16 19l3.500-3.500"/></symbol>
+<symbol id="x" viewBox="0 0 24 24"><path fill="none" d="M6 6l12 12M18 6L6 18"/></symbol>
+<symbol id="check" viewBox="0 0 24 24"><path fill="none" d="M5 12.500l4.500 4.500L19 7.500"/></symbol>
+<symbol id="eye" viewBox="0 0 24 24"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+<symbol id="pencil" viewBox="0 0 24 24"><path d="M4 20l1-4.200L16.300 4.500a2.200 2.200 0 0 1 3.200 3.200L8.200 19z"/><path fill="none" d="M14.500 6.500l3 3"/></symbol>
+<symbol id="more" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3" fill="currentColor"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/><circle cx="19" cy="12" r="1.3" fill="currentColor"/></symbol>
+<symbol id="ok" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="none" d="M8.300 12.300l2.500 2.500 4.900-5.300"/></symbol>
+<symbol id="alert" viewBox="0 0 24 24"><path d="M12 4l9 16H3z"/><path fill="none" d="M12 10v4.500M12 17.200v.100"/></symbol>
+<symbol id="no" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="none" d="M9 9l6 6M15 9l-6 6"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="none" d="M12 11v5.500M12 7.700v.100"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path fill="none" d="M8 12h8"/></symbol>
+<symbol id="columns" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path fill="none" d="M9 4v16M15 4v16"/></symbol>
+<symbol id="send" viewBox="0 0 24 24"><path d="M21 3l-7 18-3.500-7.500L3 10z"/><path fill="none" d="M21 3L10.500 13.500"/></symbol>
+<symbol id="receipt" viewBox="0 0 24 24"><path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path fill="none" d="M9 8h6M9 12h6"/></symbol>
+<symbol id="userplus" viewBox="0 0 24 24"><circle cx="10" cy="8" r="3.5"/><path d="M3.500 20c0-3.500 2.900-6 6.500-6 1.600 0 3 .500 4.100 1.300V20z"/><path fill="none" d="M18.500 14v6M15.500 17h6"/></symbol>
+<symbol id="user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20.500c0-4 3.600-6.500 8-6.500s8 2.500 8 6.500z"/></symbol>
+<symbol id="mail" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="3"/><path fill="none" d="M3.500 7.500l8.500 6 8.500-6"/></symbol>
+<symbol id="phone" viewBox="0 0 24 24"><rect x="7" y="2.500" width="10" height="19" rx="2.5"/><path fill="none" d="M11 18.500h2"/></symbol>
+<symbol id="menu" viewBox="0 0 24 24"><path fill="none" d="M4 7h16M4 12h16M4 17h16"/></symbol>
+<symbol id="spark" viewBox="0 0 24 24"><path d="M12 3l1.900 5.100L19 10l-5.100 1.900L12 17l-1.900-5.100L5 10l5.100-1.900z"/><path fill="none" d="M19 16v4M17 18h4"/></symbol>
+<symbol id="print" viewBox="0 0 24 24"><rect x="4" y="9" width="16" height="9" rx="2.5"/><path fill="none" d="M7 9V4h10v5M7 15h10v5H7z"/></symbol>
+<symbol id="sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path fill="none" d="M12 2.500v2M12 19.500v2M2.500 12h2M19.500 12h2M5.300 5.300l1.400 1.400M17.300 17.300l1.400 1.400M5.300 18.700l1.400-1.400M17.300 6.700l1.400-1.400"/></symbol>
+<symbol id="moon" viewBox="0 0 24 24"><path d="M20 14.500A8.500 8.500 0 0 1 9.500 4 8.500 8.500 0 1 0 20 14.500z"/></symbol>
+<symbol id="award" viewBox="0 0 24 24"><circle cx="12" cy="9" r="6"/><path fill="none" d="M8.500 14l-1.500 7 5-3 5 3-1.500-7"/></symbol>
+<symbol id="palette" viewBox="0 0 24 24"><path d="M12 3a9 9 0 1 0 0 18c1.400 0 2-1 2-2 0-1.600-1-1.800-1-3s1-2 2.500-2H18a3 3 0 0 0 3-3c0-4.400-4-8-9-8z"/><circle cx="7.500" cy="11.500" r="1" fill="currentColor"/><circle cx="10" cy="7.500" r="1" fill="currentColor"/><circle cx="15" cy="7.500" r="1" fill="currentColor"/></symbol>
+<symbol id="camera" viewBox="0 0 24 24"><path d="M4 8.500A2.500 2.500 0 0 1 6.500 6H8l1.500-2h5L16 6h1.500A2.500 2.500 0 0 1 20 8.500v8a2.500 2.500 0 0 1-2.500 2.500h-11A2.500 2.500 0 0 1 4 16.500z"/><circle cx="12" cy="12.500" r="3.2"/></symbol>
+<symbol id="link" viewBox="0 0 24 24"><path fill="none" d="M10 14a4 4 0 0 0 5.700 0l3-3a4 4 0 0 0-5.700-5.700l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/></symbol>
+<symbol id="bolt" viewBox="0 0 24 24"><path d="M13 2.500L5 13.500h6l-1 8 8-11h-6z"/></symbol>
+<symbol id="bus" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="13" rx="3"/><path fill="none" d="M4 11h16M8 17v2.500M16 17v2.500M8 14h.100M16 14h.100"/></symbol>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M12 20s-7.500-4.500-7.500-10A4.300 4.300 0 0 1 12 7.300 4.300 4.300 0 0 1 19.500 10c0 5.500-7.500 10-7.500 10z"/></symbol>
+<symbol id="trash" viewBox="0 0 24 24"><path d="M7 7l1 13h8l1-13z"/><path fill="none" d="M4.500 7h15M9 7V4.500h6V7"/></symbol>
+<symbol id="copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path fill="none" d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+<symbol id="lock" viewBox="0 0 24 24"><rect x="5" y="10.500" width="14" height="10" rx="2.5"/><path fill="none" d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/></symbol>
+<symbol id="signout" viewBox="0 0 24 24"><path d="M13 4H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h6z"/><path fill="none" d="M10 12h10M16.500 8.500L20 12l-3.500 3.500"/></symbol>
+<symbol id="pin" viewBox="0 0 24 24"><path d="M12 21s-6.500-6-6.500-11a6.500 6.500 0 0 1 13 0c0 5-6.500 11-6.500 11z"/><circle cx="12" cy="10" r="2.3"/></symbol>
+</defs></svg>
+
+<div class="mbar">
+  <b>ACADMAXIS · school admin v2</b>
+  <div class="mtabs" id="mtabs"></div>
+  <div class="mwidth" id="mwidth">
+    <button data-w="desktop" aria-pressed="true">Desktop</button>
+    <button data-w="tablet" aria-pressed="false">Tablet</button>
+    <button data-w="phone" aria-pressed="false">Phone</button>
+  </div>
+</div>
+
+<!-- ============ PLAN ============ -->
+<section class="doc" id="s-plan">
+  <h1>School admin portal: UI and UX plan</h1>
+  <p class="lead">Look and layout only. One LMS, themed per school. The tabs above are a working mockup: search, filters, sorting, approvals, payments and the add-student form all respond. It is shown as Greenwood Hills School; switch school on the Branding tab. Figures are sample numbers.</p>
+
+  <h2>Your notes, applied in this version</h2>
+  <div class="dt"><table>
+    <tr><td>Too simple</td><td>School banner with logo, depth and motion, dark mode, eight screens, more on each page, things that really respond.</td></tr>
+    <tr><td>Button sizes</td><td>Action buttons in a list share one width (Remind, Review, Open, View, Approve).</td></tr>
+    <tr><td>Add form too basic</td><td>Two-pane step form: step rail, live student card, seat picker per section, link or add a guardian, review with edit links.</td></tr>
+    <tr><td>Important filters</td><td>Class, Section and Fees sit on the table bar. One-tap views above it: Fee overdue, Low attendance, Withdrawn. The rest is under More.</td></tr>
+    <tr><td>Number in the title</td><td>Removed. Counts live on the tabs only.</td></tr>
+    <tr><td>Action button on Home</td><td>Six quick actions in the banner, plus the main Add student button.</td></tr>
+    <tr><td>Own icon set</td><td>63 icons drawn for this product (Kit tab). They take each school's colour.</td></tr>
+    <tr><td>Many schools</td><td>A school sets logo, main colour, accent and sidebar style. Everything else is shared. Try it on the Branding tab.</td></tr>
+  </table></div>
+
+  <h2>What the scan of today's portal found</h2>
+  <div class="dgrid">
+    <div class="card"><span class="stat">657</span><b>different colours in the styles</b><p>Blue, teal, orange and purple-grey mix on one page. Status colour is used unevenly.</p></div>
+    <div class="card"><span class="stat">3–4×</span><b>the same title on one page</b><p>"Students" is in the trail, the big title, the tab and the card heading. School name three times, user twice.</p></div>
+    <div class="card"><span class="stat">3×</span><b>the same fact on the dashboard</b><p>Fee collection is a tile, a ring and a bar chart. Same for attendance.</p></div>
+    <div class="card"><span class="stat">40</span><b>hand-built tables, 0 shared</b><p>No sort, pages or export. Actions are the words "View Edit".</p></div>
+    <div class="card"><span class="stat">57</span><b>dropdown filters, laid out per page</b><p>No filter pane, no chips. Top search only finds page names.</p></div>
+    <div class="card"><span class="stat">23</span><b>browser pop-up confirms</b><p>Forms are one flat box. A new student needs three forms on two pages.</p></div>
+    <div class="card"><span class="stat">9</span><b>phone screens for the dashboard</b><p>Pages react to the window, not to their own space.</p></div>
+    <div class="card"><span class="stat">6</span><b>files with emoji</b><p>The floating helper covers amounts and buttons.</p></div>
+  </div>
+
+  <h2>Rules</h2>
+  <div class="dt"><table>
+    <tr><td>One title</td><td>A page says its name once. No count beside it.</td></tr>
+    <tr><td>School theme</td><td>Logo, main colour, accent, sidebar style per school. Greys, status colours, icons and layout are shared.</td></tr>
+    <tr><td>Status</td><td>Five states: good, waiting, problem, info, inactive. Icon + word + colour.</td></tr>
+    <tr><td>Buttons</td><td>Main action top right, filled, one per page. Buttons in a list share a width. One Export menu at the right end of the table bar.</td></tr>
+    <tr><td>Filters</td><td>The two or three filters people use most sit on the bar. Saved views above. Rare ones under More.</td></tr>
+    <tr><td>Charts</td><td>Headline number, target or comparison, hover detail, range switch. No fact twice.</td></tr>
+    <tr><td>Overlays</td><td>View opens a drawer. Create and approve open a modal. Long forms go step by step.</td></tr>
+    <tr><td>Even cards</td><td>Rows are 5, 4, 2+2 or 1 wide. Cards in a row share a height.</td></tr>
+    <tr><td>Reacts to its space</td><td>Sidebar becomes a rail, then a bottom bar. Tables become cards. Modals become bottom sheets.</td></tr>
+  </table></div>
+
+  <h2>Page types and what is mocked</h2>
+  <div class="dt"><table>
+    <tr><th>Type</th><th>Mocked here</th><th>Also uses it</th></tr>
+    <tr><td>Overview</td><td>Dashboard</td><td>Performance Analytics, Marketing Insights</td></tr>
+    <tr><td>Records list</td><td>Students</td><td>Academic Years, Classes, Subjects, Allocations, Teachers, Parents, Announcements, Audit Log, Leads, Recruitment</td></tr>
+    <tr><td>Workspace</td><td>Fees, Attendance, Leave, Exams, Calendar</td><td>Timetable, Communication, Assignments, Data and Privacy</td></tr>
+    <tr><td>Form and settings</td><td>Add student, Branding</td><td>Every add and edit form, Bulk Import, School Settings</td></tr>
+  </table></div>
+
+  <h2>Build order</h2>
+  <div class="card"><ol class="ph">
+    <li><b>Foundation.</b> Tokens, school theme, icon set, shared parts: page header, table bar, table, filter pane, status chip, modal, drawer, stepper, chart parts.</li>
+    <li><b>Shell.</b> Sidebar, top bar with real search, notifications, dark mode, phone bottom bar.</li>
+    <li><b>Dashboard.</b></li>
+    <li><b>Records lists.</b> Nine pages share one component today, so one change restyles all nine.</li>
+    <li><b>Workspaces.</b> Fees, Attendance, Leave, Exams, Calendar, Communication.</li>
+    <li><b>Forms and admin pages.</b> Step forms, Bulk Import, Branding, Settings.</li>
+    <li><b>Check.</b> Every page at phone, tablet, desktop and 200% zoom. Then teacher, parent, student.</li>
+  </ol></div>
+
+  <h2>Still open</h2>
+  <div class="dt"><table>
+    <tr><td>Sidebar</td><td>Dark or light as the default for a new school. Both are on the Branding tab.</td></tr>
+    <tr><td>Accent colour and sidebar style</td><td>Two new saved values per school. The only non-visual change.</td></tr>
+    <tr><td>Students columns</td><td>The row shows class, guardian, attendance and fee state from existing data. Say if you want fewer.</td></tr>
+  </table></div>
+</section>
+
+<!-- ============ APP ============ -->
+<div class="stage" id="stage" hidden>
+<div class="frame" id="frame" data-w="desktop" data-mode="light" data-side="dark">
+<div class="app">
+  <aside class="side">
+    <button class="school" data-go="branding"><span id="logo-side"></span><div><strong id="school-name"></strong><small id="school-city"></small></div></button>
+    <nav class="nav" id="nav" aria-label="Main"></nav>
+    <div class="who-me"><span class="avatar">NR</span><span class="t"><b>Nisha Rao</b><small>School admin</small></span><button class="btn icon sm" data-act="na" data-t="Signs you out and returns to the school sign-in page" aria-label="Sign out" data-tip="Sign out"><svg class="i"><use href="#signout"/></svg></button></div>
+  </aside>
+  <div class="main">
+    <header class="top">
+      <span id="logo-top"></span>
+      <button class="gsearch" data-act="palette"><svg class="i"><use href="#search"/></svg><span>Search students, invoices, pages</span><kbd>⌘K</kbd></button>
+      <span class="sp"></span>
+      <span class="termchip" data-tip="Term 2
+Week 9 of 14"><b>Term 2</b><span>Week 9 of 14</span><span class="bar"><i style="width:64%"></i></span></span>
+      <button class="year"><svg class="i sm"><use href="#calendar"/></svg>2026–27<svg class="i sm"><use href="#down"/></svg></button>
+      <button class="btn icon ghost" id="mode" data-act="mode" aria-label="Dark mode"><svg class="i"><use href="#moon"/></svg></button>
+      <button class="btn icon ghost dot" data-act="notif" aria-label="Notifications"><svg class="i"><use href="#bell"/></svg></button>
+      <button class="me" data-act="na" data-t="Profile and sign out" aria-label="Profile"><span class="avatar">NR</span></button>
+    </header>
+    <div class="page" id="page"></div>
+    <nav class="botnav" id="botnav" aria-label="Main, phone"></nav>
+  </div>
+  <div class="npop" id="npop"></div>
+  <div class="ov" id="ov"></div>
+  <div class="toasts" id="toasts"></div>
+</div>
+</div>
+</div>
+
+<!-- ============ KIT ============ -->
+<section class="doc" id="s-kit" hidden>
+  <h1>Kit: the parts every page is built from</h1>
+  <p class="lead">Shared by every school. A school changes only its theme row.</p>
+  <h2>School theme (Greenwood Hills, from greenwoodhillsschool.com)</h2>
+  <div class="sws">
+    <div><i style="background:#07592f"></i>Main #07592f</div><div><i style="background:#043f23"></i>Main dark</div><div><i style="background:#ffeb00"></i>Accent #ffeb00</div>
+    <div><i style="background:#fff url(greenwood-hills-logo.png) center/contain no-repeat"></i>Logo</div>
+  </div>
+  <h2>Shared by all schools</h2>
+  <div class="sws"><div><i style="background:#f2f5f0"></i>Page</div><div><i style="background:#fff"></i>Card</div><div><i style="background:#14201a"></i>Text</div><div><i style="background:#59675e"></i>Soft text</div><div><i style="background:#e1e7e1"></i>Line</div></div>
+  <h2>Status: one meaning each</h2>
+  <div class="dt"><table>
+    <tr><th>State</th><th>Looks like</th><th>Used for</th></tr>
+    <tr><td>Good</td><td><span class="chip ok"><svg class="i"><use href="#ok"/></svg>Paid</span></td><td>Paid, Present, Approved, Enrolled, Published, Active</td></tr>
+    <tr><td>Waiting</td><td><span class="chip warn"><svg class="i"><use href="#clock"/></svg>Pending</span></td><td>Pending, Due soon, Half day, Below target, Late</td></tr>
+    <tr><td>Problem</td><td><span class="chip bad"><svg class="i"><use href="#alert"/></svg>Overdue</span></td><td>Overdue, Absent, Rejected, Failed</td></tr>
+    <tr><td>Info</td><td><span class="chip info"><svg class="i"><use href="#info"/></svg>Draft</span></td><td>Draft, Preview, Sample, Scheduled</td></tr>
+    <tr><td>Inactive</td><td><span class="chip idle"><svg class="i"><use href="#pause"/></svg>Withdrawn</span></td><td>Withdrawn, Archived, No record, Cancelled</td></tr>
+  </table></div>
+  <h2>Buttons</h2>
+  <div class="card"><div class="rowx">
+    <button class="btn primary"><svg class="i"><use href="#plus"/></svg>Main action</button>
+    <button class="btn"><svg class="i"><use href="#download"/></svg>Secondary</button>
+    <button class="btn ghost">Quiet</button><button class="btn danger">Remove</button>
+    <button class="btn icon" aria-label="Edit"><svg class="i"><use href="#pencil"/></svg></button>
+    <button class="btn sm fix">Review</button><button class="btn sm fix">Open</button><button class="btn sm fix">Approve</button>
+  </div><p class="note">One filled button per page or dialog. Buttons in a list share a width. Labels say what happens: "Add student", not "Add record".</p></div>
+  <h2>Our icon set (63)</h2>
+  <p class="lead" style="margin-bottom:10px">Drawn for this product. 24px grid, 1.7 line, round ends, soft fill. They take each school's colour.</p>
+  <div class="icons" id="icons"></div>
+</section>
+
+<div id="tip"></div>
+<script src="mockup.js"></script>
+</body>
+</html>
