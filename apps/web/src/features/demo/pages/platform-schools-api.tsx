@@ -7,8 +7,11 @@ import { useAcademicState } from "@/services/academic-store";
 import * as remote from "@/services/api-client";
 import type {
   Catalog,
+  DashboardKind,
   PlatformSchool,
+  ProductType,
   SchoolStatus,
+  SignInRole,
 } from "@/services/api-client";
 import { hasDemoWorkspace, syncBranding } from "@/services/api-session";
 import { initials } from "@/services/branding-model";
@@ -62,6 +65,50 @@ function checkDependencies(
   const problems = remote.moduleDependencyProblems(catalog, modules, before);
   if (problems.length) throw new Error(problems.join(" "));
 }
+/** Products sold from the platform; each fills in a school's defaults. */
+function productOptions(catalog: Catalog | null) {
+  return Object.entries(catalog?.products ?? {}).map(([value, info]) => ({
+    value,
+    label: info.label + ": " + info.description,
+  }));
+}
+const roleLabels: Record<SignInRole, string> = {
+  teacher: "Teachers",
+  student: "Students",
+  parent: "Parents",
+};
+function signInOptions(catalog: Catalog | null) {
+  return (catalog?.signInRoles ?? []).map((value) => ({
+    value,
+    label: roleLabels[value],
+  }));
+}
+function dashboardOptions(catalog: Catalog | null) {
+  return Object.entries(catalog?.dashboards ?? {}).map(([value, info]) => ({
+    value,
+    label:
+      info.label +
+      (info.available ? "" : " (arrives with the preschool modules)"),
+  }));
+}
+const experienceFields = (catalog: Catalog | null) => [
+  {
+    name: "signInRoles",
+    label: "Who signs in",
+    type: "checklist" as const,
+    hint: "School Admins always sign in. People in a role that doesn't sign in stay in the school's records.",
+    options: signInOptions(catalog),
+  },
+  {
+    name: "dashboard",
+    label: "Dashboard",
+    type: "select" as const,
+    options: dashboardOptions(catalog),
+  },
+];
+const switchable = (catalog: Catalog | null, modules: string[]) =>
+  modules.filter((key) => !catalog?.modules[key]?.foundation);
+
 const foundationNote = (catalog: Catalog | null) =>
   "Always on: " +
   Object.values(catalog?.modules ?? {})
@@ -121,9 +168,35 @@ export function ApiSchoolsDirectory() {
         .includes(term),
   );
 
+  /** Step 1: the product sold to the school, which fills in the defaults. */
   function addSchool() {
     setForm({
       title: "Add school",
+      description:
+        "Choose the product sold to this school. It fills in the modules, who signs in and the dashboard on the next step; you can change any of them for this school.",
+      submitLabel: "Next",
+      fields: [
+        {
+          name: "productType",
+          label: "Product",
+          type: "select",
+          options: productOptions(catalog),
+        },
+      ],
+      values: { productType: "school" },
+      onSubmit: (fields) => {
+        const product = text(fields, "productType") as ProductType;
+        // Opens once this dialog has closed.
+        setTimeout(() => addSchoolDetails(product), 0);
+      },
+    });
+  }
+
+  /** Step 2: the school's details, starting from its product's defaults. */
+  function addSchoolDetails(product: ProductType) {
+    const defaults = catalog?.products[product];
+    setForm({
+      title: "Add school: " + (defaults?.label ?? product),
       description:
         "Creates the school with its four roles and emails the School Admin a 72-hour code to set their password.",
       submitLabel: "Create school",
@@ -157,6 +230,7 @@ export function ApiSchoolsDirectory() {
             foundationNote(catalog),
           options: moduleOptions(catalog),
         },
+        ...experienceFields(catalog),
         {
           name: "primary",
           label: "Brand colour",
@@ -175,9 +249,9 @@ export function ApiSchoolsDirectory() {
       values: {
         status: "TRIAL",
         primary: "#4937b8",
-        modules: Object.entries(catalog?.modules ?? {})
-          .filter(([, info]) => !info.foundation && !info.custom)
-          .map(([key]) => key),
+        modules: switchable(catalog, defaults?.modules ?? []),
+        signInRoles: defaults?.signInRoles ?? [],
+        dashboard: defaults?.dashboard ?? "standard",
       },
       onSubmit: async (fields) => {
         checkDependencies(catalog, fields.getAll("modules").map(String));
@@ -188,7 +262,12 @@ export function ApiSchoolsDirectory() {
             subdomain: text(fields, "subdomain"),
             location: text(fields, "location") || undefined,
             status: text(fields, "status") as SchoolStatus,
+            productType: product,
             modules: fields.getAll("modules").map(String),
+            signInRoles: fields
+              .getAll("signInRoles")
+              .map(String) as SignInRole[],
+            dashboard: text(fields, "dashboard") as DashboardKind,
             primary: text(fields, "primary") || undefined,
             tagline: text(fields, "tagline") || undefined,
             adminName: text(fields, "adminName"),
@@ -212,9 +291,22 @@ export function ApiSchoolsDirectory() {
     setForm({
       title: "Manage " + school.branding.displayName,
       description:
-        "Module changes apply as soon as you save: switched-off modules disappear for this school's users and are refused by the server. Suspending a school signs everyone out of it.",
+        "Changes apply as soon as you save: switched-off modules disappear for this school's users and are refused by the server, and people in a role that no longer signs in are signed out. Suspending a school signs everyone out of it.",
       submitLabel: "Save changes",
       fields: [
+        {
+          name: "productType",
+          label: "Product",
+          type: "select",
+          options: productOptions(catalog),
+          hint: "A product sets defaults only. Changing it keeps this school's modules, sign-in and dashboard unless you also tick the box below.",
+        },
+        {
+          name: "applyDefaults",
+          label:
+            "Replace modules, sign-in and dashboard with the product's defaults",
+          type: "checkbox",
+        },
         {
           name: "status",
           label: "Status",
@@ -234,25 +326,41 @@ export function ApiSchoolsDirectory() {
           hint: foundationNote(catalog),
           options: moduleOptions(catalog),
         },
+        ...experienceFields(catalog),
       ],
       values: {
+        productType: school.productType,
+        applyDefaults: false,
         status: school.status,
         location: school.location,
         isActive: school.isActive,
         modules: school.modules,
+        signInRoles: school.experience.signInRoles,
+        dashboard: school.experience.dashboard,
       },
       onSubmit: async (fields) => {
-        checkDependencies(
-          catalog,
-          fields.getAll("modules").map(String),
-          school.modules,
-        );
+        const applyDefaults = fields.get("applyDefaults") !== null;
+        if (!applyDefaults)
+          checkDependencies(
+            catalog,
+            fields.getAll("modules").map(String),
+            school.modules,
+          );
         await remote
           .updateSchool(school.id, {
             status: text(fields, "status") as SchoolStatus,
             location: text(fields, "location"),
             isActive: fields.get("isActive") !== null,
-            modules: fields.getAll("modules").map(String),
+            productType: text(fields, "productType") as ProductType,
+            ...(applyDefaults
+              ? { applyDefaults }
+              : {
+                  modules: fields.getAll("modules").map(String),
+                  signInRoles: fields
+                    .getAll("signInRoles")
+                    .map(String) as SignInRole[],
+                  dashboard: text(fields, "dashboard") as DashboardKind,
+                }),
           })
           .catch((failure) => {
             throw new Error(errorText(failure));
@@ -393,7 +501,11 @@ export function ApiSchoolsDirectory() {
                         <span>
                           {item.branding.displayName}
                           <small>
-                            {[item.location, "Code " + item.branding.code]
+                            {[
+                              item.productName,
+                              item.location,
+                              "Code " + item.branding.code,
+                            ]
                               .filter(Boolean)
                               .join(" · ")}
                           </small>

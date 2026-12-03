@@ -309,7 +309,7 @@ function Notifications({ rows, href }: { rows: DemoRow[]; href?: string }) {
         {updates.length > 0 && (
           <ul
             className="popover-list app-notices"
-            aria-label="Calendar, PTM and message updates"
+            aria-label="Calendar, PTM, message and fee updates"
           >
             {updates.slice(0, 8).map((item) => (
               <li key={item.id} className={item.readAt ? "" : "is-unread"}>

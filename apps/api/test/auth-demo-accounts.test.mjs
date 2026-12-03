@@ -70,6 +70,38 @@ test("teacher signs in, refreshes, and signs out", async (t) => {
   });
   assert.equal(reused.status, 401, "a refresh token works only once");
 
+  // Strict single use, also under a race (two tabs refreshing with the same
+  // cookie): exactly one succeeds, and there is no grace period for the
+  // other. The web app retries once with the browser's new cookie instead.
+  const raced = await Promise.all(
+    [1, 2, 3].map(() =>
+      api.call("/auth/refresh", { method: "POST", cookie: refreshed.cookie }),
+    ),
+  );
+  assert.deepEqual(
+    raced.map((row) => row.status).sort(),
+    [200, 401, 401],
+    "one winner per refresh token",
+  );
+  const winner = raced.find((row) => row.status === 200);
+  assert.equal(
+    (
+      await api.call("/auth/refresh", {
+        method: "POST",
+        cookie: refreshed.cookie,
+      })
+    ).status,
+    401,
+    "the raced token stays used",
+  );
+  const next = await api.call("/auth/refresh", {
+    method: "POST",
+    cookie: winner.cookie,
+  });
+  assert.equal(next.status, 200, "the session itself is still open");
+  refreshed.cookie = next.cookie;
+  refreshed.json = next.json;
+
   const out = await api.call("/auth/logout", {
     method: "POST",
     cookie: refreshed.cookie,

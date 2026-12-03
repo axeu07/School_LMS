@@ -1,4 +1,8 @@
-import { ConflictException, Injectable } from "@nestjs/common";
+import {
+  ConflictException,
+  Injectable,
+  BadRequestException,
+} from "@nestjs/common";
 import { AuditService } from "../../common/audit.service";
 import { PrismaService } from "../../database/prisma.service";
 import { Prisma } from "../../generated/prisma/client";
@@ -8,6 +12,7 @@ import {
   type AuthContext,
   type RequestMeta,
 } from "../auth/auth.types";
+import { roleSignsIn } from "../platform/products";
 import { schoolRoles } from "../auth/permissions";
 
 /**
@@ -25,12 +30,7 @@ export type OpenedProfile = {
   kind: "teacher" | "parent" | "staff";
 };
 export type ActivationState =
-  | "confirming"
-  | "active"
-  | "invited"
-  | "pending"
-  | "unreachable"
-  | "closed";
+  "confirming" | "active" | "invited" | "pending" | "unreachable" | "closed";
 export type Activation = { state: ActivationState; invitedAt: string | null };
 export type AccountRow = { id: string } & Partial<
   Record<AccountKind, Activation>
@@ -67,6 +67,16 @@ export function kindOf(role: {
 }
 
 /** Prisma filter for the roles of one kind. */
+/**
+ * Whether people of this kind sign in at the signed-in school (its product
+ * or the Super Admin's choice). Staff in custom roles always may.
+ */
+function signsIn(auth: AuthContext, kind: AccountKind) {
+  return (
+    kind === "staff" || !auth.experience || roleSignsIn(auth.experience, kind)
+  );
+}
+
 function kindRoles(kind: AccountKind): Prisma.RoleWhereInput {
   if (kind !== "staff") return { code: kind };
   return {
@@ -104,12 +114,12 @@ export function activationOf(
       : assignment.confirmationRequestedAt
         ? "confirming"
         : signsIn
-        ? "active"
-        : invitedAt
-          ? "invited"
-          : kind === "student" || reachable
-            ? "pending"
-            : "unreachable";
+          ? "active"
+          : invitedAt
+            ? "invited"
+            : kind === "student" || reachable
+              ? "pending"
+              : "unreachable";
     if (!best || rank[state] > rank[best.state])
       best = { state, invitedAt: invitedAt ?? best?.invitedAt ?? null };
   }
@@ -187,6 +197,15 @@ export class AccountsService {
     ids: string[],
     meta: RequestMeta,
   ) {
+    if (!signsIn(auth, kind))
+      throw new BadRequestException(
+        (kind === "student"
+          ? "Students"
+          : kind === "parent"
+            ? "Parents"
+            : "Teachers") +
+          " don't sign in at this school. The Super Admin can change this.",
+      );
     const school = await this.school(auth);
     const scoped = this.prisma.forRequest(auth);
     const members = await scoped.schoolMembership.findMany({
@@ -276,7 +295,9 @@ export class AccountsService {
     }
     await this.audit.record({
       action:
-        kind === "student" ? "people.activation_codes_issued" : "people.invited",
+        kind === "student"
+          ? "people.activation_codes_issued"
+          : "people.invited",
       ...auditActor(auth, meta),
       detail: { kind, sent, skipped: skipped.length },
     });
@@ -293,6 +314,7 @@ export class AccountsService {
     const scoped = this.prisma.forRequest(auth);
     let sent = 0;
     for (const item of opened) {
+      if (!signsIn(auth, item.kind)) continue;
       const roles = await scoped.membershipRole.findMany({
         where: {
           membershipId: item.membershipId,

@@ -28,6 +28,16 @@ export type ApiBranding = {
   welcome: string;
 };
 
+/** Products sold from the platform; each sets a school's defaults only. */
+export type ProductType = "school" | "preschool" | "custom";
+export type SignInRole = "teacher" | "student" | "parent";
+export type DashboardKind = "standard" | "preschool";
+/** Who signs in at a school (besides School Admins) and its dashboard. */
+export type Experience = {
+  signInRoles: SignInRole[];
+  dashboard: DashboardKind;
+};
+
 export type ApiProfile = {
   accessToken: string;
   expiresIn: number;
@@ -67,6 +77,9 @@ export type ApiProfile = {
   isPlatformOwner: boolean;
   /** Modules switched on for this school; the app hides the rest. */
   modules: string[];
+  /** The school's product; null on the platform console. */
+  product?: ProductType | null;
+  experience?: Experience | null;
   support: { reason: string; endsAt: string } | null;
   session: { id: string };
 };
@@ -242,6 +255,13 @@ export function publicApi<T>(
   return send<T>(path, init);
 }
 
+const refreshListeners = new Set<(profile: ApiProfile) => void>();
+/** Runs after every successful refresh, whatever triggered it. */
+export function onRefresh(listener: (profile: ApiProfile) => void) {
+  refreshListeners.add(listener);
+  return () => refreshListeners.delete(listener);
+}
+
 /**
  * Swaps the refresh cookie for a new access token (one request at a time).
  * Each refresh token works once, so when another tab refreshed with the same
@@ -257,6 +277,12 @@ export function refresh(): Promise<ApiProfile> {
       return new Promise((settle) => setTimeout(settle, 250)).then(swap);
     })
     .then(remember)
+    .then((profile) => {
+      // Whoever asked for the refresh, the session takes the server's view
+      // of modules, permissions and the school's product.
+      refreshListeners.forEach((listener) => listener(profile));
+      return profile;
+    })
     .catch((error) => {
       forgetToken();
       throw error;
@@ -382,8 +408,13 @@ export type PlatformSchool = {
   planName: string;
   status: SchoolStatus;
   isActive: boolean;
+  productType: ProductType;
+  productName: string;
   /** Modules switched on for the school (always enforced). */
   modules: string[];
+  /** Who signs in and the dashboard (its choices over its product's). */
+  experience: Experience;
+  experienceChoices: Partial<Experience>;
   settings: Record<string, unknown>;
   /** Future commercial use. */
   features: string[];
@@ -431,13 +462,30 @@ export function moduleDependencyProblems(
               " uses it. Switch off " +
               label +
               " first."
-          : label + " needs " + neededLabel + ". Switch on " + neededLabel + " too.",
+          : label +
+              " needs " +
+              neededLabel +
+              ". Switch on " +
+              neededLabel +
+              " too.",
       );
     }
   }
   return problems;
 }
+export type ProductInfo = {
+  label: string;
+  description: string;
+  /** The product's default modules (foundation included). */
+  modules: string[];
+  signInRoles: SignInRole[];
+  dashboard: DashboardKind;
+};
+
 export type Catalog = {
+  products: Record<ProductType, ProductInfo>;
+  dashboards: Record<DashboardKind, { label: string; available: boolean }>;
+  signInRoles: SignInRole[];
   modules: Record<string, ModuleInfo>;
   /** Future commercial use. */
   features: Record<string, string>;
@@ -454,7 +502,10 @@ export const createSchool = (body: {
   subdomain: string;
   location?: string;
   status: SchoolStatus;
+  productType?: ProductType;
   modules?: string[];
+  signInRoles?: SignInRole[];
+  dashboard?: DashboardKind;
   primary?: string;
   tagline?: string;
   welcome?: string;
@@ -473,7 +524,12 @@ export const updateSchool = (
     plan?: Plan;
     status?: SchoolStatus;
     isActive?: boolean;
+    /** Changing it keeps the school's setup unless applyDefaults is true. */
+    productType?: ProductType;
+    applyDefaults?: boolean;
     modules?: string[];
+    signInRoles?: SignInRole[];
+    dashboard?: DashboardKind;
     settings?: Record<string, unknown>;
   },
 ) => api("/platform/schools/" + id, { method: "PATCH", body });
@@ -538,12 +594,7 @@ export async function startSupport(schoolId: string, reason: string) {
 export type AccountKind = "teacher" | "student" | "parent" | "staff";
 export type Activation = {
   state:
-    | "active"
-    | "invited"
-    | "confirming"
-    | "pending"
-    | "unreachable"
-    | "closed";
+    "active" | "invited" | "confirming" | "pending" | "unreachable" | "closed";
   invitedAt: string | null;
 };
 export type AccountRow = { id: string } & Partial<
@@ -581,9 +632,9 @@ export const schoolProfile = () => api<SchoolProfile>("/school/profile");
 
 /** A parent's linked children, from the server (AccessPolicyService). */
 export const myChildren = () =>
-  api<{ children: { id: string; name: string; studentNumber: string | null }[] }>(
-    "/me/children",
-  );
+  api<{
+    children: { id: string; name: string; studentNumber: string | null }[];
+  }>("/me/children");
 
 /** Profiles other schools linked to this account, waiting for its owner. */
 export type Invitation = { id: string; school: string; roleName: string };

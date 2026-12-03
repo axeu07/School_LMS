@@ -4,7 +4,7 @@ import { academicRecords } from "@/mocks/academics";
 import { listDemoSchools } from "@/services/demo-service";
 import type { SchoolId } from "@/types/demo";
 import type { AcademicState } from "./academic-model";
-import type { ApiBranding, ApiProfile } from "./api-client";
+import { onRefresh, type ApiBranding, type ApiProfile } from "./api-client";
 import {
   accountsFor,
   findAccount,
@@ -75,6 +75,8 @@ export function sessionFromProfile(
       canUsePlatform: profile.canUsePlatform,
       isPlatformOwner: profile.isPlatformOwner,
       modules: profile.modules,
+      product: profile.product ?? null,
+      experience: profile.experience ?? null,
       client: !!profile.school && !profile.school.isDemo,
       membershipId: profile.membershipId,
       profileId: profile.profileId,
@@ -119,25 +121,30 @@ export function refreshSessionModules(profile: ApiProfile) {
           session.method,
         ),
       };
-    if (
-      JSON.stringify(session.api.modules) === JSON.stringify(profile.modules) &&
-      JSON.stringify(session.api.permissions) ===
-        JSON.stringify(profile.permissions)
-    )
-      return state;
+    const next = {
+      modules: profile.modules,
+      permissions: profile.permissions,
+      // The Super Admin may also change the school's product or experience.
+      product: profile.product ?? null,
+      experience: profile.experience ?? null,
+    };
+    const now = {
+      modules: session.api.modules,
+      permissions: session.api.permissions,
+      product: session.api.product ?? null,
+      experience: session.api.experience ?? null,
+    };
+    if (JSON.stringify(now) === JSON.stringify(next)) return state;
     return {
       ...state,
-      session: {
-        ...session,
-        api: {
-          ...session.api,
-          modules: profile.modules,
-          permissions: profile.permissions,
-        },
-      },
+      session: { ...session, api: { ...session.api, ...next } },
     };
   });
 }
+
+// Every refresh, whichever request triggered it (a page loading its records
+// often refreshes first), brings the session up to date with the server.
+onRefresh(refreshSessionModules);
 
 export function clearSession() {
   if (getAuthSnapshot().session) updateAuthState(signOut);

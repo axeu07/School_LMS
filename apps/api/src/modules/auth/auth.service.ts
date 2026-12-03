@@ -16,6 +16,12 @@ import type {
 import type { ApiConfiguration } from "../../config/api.config";
 import type { AuthConfiguration } from "../../config/auth.config";
 import { brandingOf, brandingSelect } from "../institutions/branding.rules";
+import {
+  effectiveExperience,
+  roleSignsIn,
+  type Experience,
+  type ProductType,
+} from "../platform/products";
 import { plans } from "../platform/features";
 import {
   isPlatformAdmin,
@@ -155,6 +161,10 @@ export interface Profile {
   isPlatformOwner: boolean;
   /** Modules switched on for this school; the app hides the rest. */
   modules: string[];
+  /** The school's product (defaults only); null on the platform. */
+  product: ProductType | null;
+  /** Who signs in at the school and which dashboard opens. */
+  experience: Experience | null;
   /** Set while a Super Admin supports this school. */
   support: { reason: string; endsAt: string } | null;
   session: {
@@ -320,7 +330,13 @@ export class AuthService {
           },
           orderBy: { school: { name: "asc" } },
           select: {
-            school: { select: brandingSelect },
+            school: {
+              select: {
+                ...brandingSelect,
+                productType: true,
+                experience: true,
+              },
+            },
             roles: {
               where: {
                 isActive: true,
@@ -356,9 +372,15 @@ export class AuthService {
         ...brandingOf(membership.school),
       };
       const profiles: SignInChoice[] = [];
+      // Roles that don't sign in at this school (e.g. children at a
+      // preschool) are never offered.
+      const experience = effectiveExperience(
+        membership.school.productType,
+        membership.school.experience,
+      );
       for (const { id, role } of membership.roles) {
         const base = primaryRole([role.baseRole ?? role.code]);
-        if (base)
+        if (base && roleSignsIn(experience, base))
           profiles.push({
             school,
             profile: id,
@@ -666,7 +688,9 @@ export class AuthService {
       select: {
         id: true,
         role: { select: { name: true } },
-        membership: { select: { school: { select: { id: true, name: true } } } },
+        membership: {
+          select: { school: { select: { id: true, name: true } } },
+        },
       },
     });
     return rows.map((row) => ({
@@ -724,7 +748,9 @@ export class AuthService {
           " with your existing password and choose the " +
           invite.roleName +
           " profile" +
-          (user.phone ? ", or with your mobile number and a texted code." : "."),
+          (user.phone
+            ? ", or with your mobile number and a texted code."
+            : "."),
       });
       return "added";
     }
@@ -960,7 +986,10 @@ export class AuthService {
         : await this.findAccount(school?.id ?? null, dto.identifier);
     // Students have no email: with their school's code and student number,
     // they activate with the code the school gave them.
-    if (!account || (!account.email && !(purpose === "ACCOUNT_SETUP" && school)))
+    if (
+      !account ||
+      (!account.email && !(purpose === "ACCOUNT_SETUP" && school))
+    )
       throw new BadRequestException(messages.codeInvalid);
     await this.consumeCode(account.id, purpose, dto.code, meta);
     // A setup code never replaces a password someone already chose.
@@ -1104,6 +1133,8 @@ export class AuthService {
       canUsePlatform: isPlatformAdmin(user.platformRole),
       isPlatformOwner: context.isPlatformOwner,
       modules: [...context.modules],
+      product: context.product,
+      experience: context.experience,
       support: context.support
         ? {
             reason: context.support.reason,

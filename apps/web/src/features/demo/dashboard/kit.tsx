@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import {
   ArrowRight,
   ArrowUpRight,
@@ -14,12 +15,30 @@ import {
 import { CountUp } from "@/components/common/count-up";
 import { Ring, Sparkline } from "./charts";
 import type { TodaySession } from "./metrics";
+import type { DemoRole } from "@/types/demo";
+import { useSectionAllowed } from "../school-modules";
 
 /**
  * Reusable dashboard building blocks. A role dashboard is a composition of
  * these: an intro, up to four KPI cards, a primary row, a secondary row and
  * contextual quick actions. Colours come from the role theme tokens.
  */
+
+/**
+ * Whether a dashboard link may show: a link into this workspace's pages
+ * shows only while its page is open (module switched on, and the role's
+ * permissions allow it), the same rule as navigation. Widgets that link to
+ * a closed page are left out, so a switched-off module never shows here.
+ */
+export function useLinkOpen() {
+  const role = (usePathname()?.split("/")[2] ?? "") as DemoRole;
+  const allowed = useSectionAllowed(role);
+  return (href?: string) => {
+    if (!href) return true;
+    const match = /^\/demo\/([^/?#]+)\/([^/?#]+)/.exec(href);
+    return !match || match[1] !== role || allowed(match[2]);
+  };
+}
 
 /* ---------- Layout ---------- */
 
@@ -99,12 +118,16 @@ export type Kpi = {
 };
 
 export function KpiGrid({ items }: { items: Kpi[] }) {
+  const open = useLinkOpen();
   // Anti-clutter rule: never more than four primary KPIs.
   return (
     <div className="db-kpis" role="list">
-      {items.slice(0, 4).map((item) => (
-        <KpiCard key={item.label} {...item} />
-      ))}
+      {items
+        .filter((item) => open(item.href))
+        .slice(0, 4)
+        .map((item) => (
+          <KpiCard key={item.label} {...item} />
+        ))}
     </div>
   );
 }
@@ -172,8 +195,14 @@ export function Panel({
   children,
   className = "",
   demo = false,
+  page,
 }: {
   title: string;
+  /**
+   * The workspace page this panel summarises, when it has no link: the
+   * panel shows only while that page is open.
+   */
+  page?: string;
   /** Marks a chart that shows the app's demo series, not live records. */
   demo?: boolean;
   subtitle?: string;
@@ -183,6 +212,9 @@ export function Panel({
   children: ReactNode;
   className?: string;
 }) {
+  const open = useLinkOpen();
+  const role = usePathname()?.split("/")[2];
+  if (!open(href) || (page && !open("/demo/" + role + "/" + page))) return null;
   return (
     <section className={"db-panel " + className}>
       <div className="db-panel-head">
@@ -228,10 +260,12 @@ export function RowList({
   empty: ReactNode;
   limit?: number;
 }) {
-  if (!rows.length) return <DashEmpty>{empty}</DashEmpty>;
+  const open = useLinkOpen();
+  const shown = rows.filter((row) => open(row.href));
+  if (!shown.length) return <DashEmpty>{empty}</DashEmpty>;
   return (
     <ul className="db-rows">
-      {rows.slice(0, Math.min(limit, 5)).map((row) => {
+      {shown.slice(0, Math.min(limit, 5)).map((row) => {
         const inner = (
           <>
             {row.lead ?? <i className="db-dot" aria-hidden="true" />}
@@ -279,6 +313,8 @@ export function DashAlert({
   href: string;
   action: string;
 }) {
+  const open = useLinkOpen();
+  if (!open(href)) return null;
   return (
     <div className="db-alert" role="alert">
       <TriangleAlert size={16} aria-hidden="true" />
@@ -313,11 +349,13 @@ export function Timeline({
   showSection?: boolean;
   hrefFor?: (session: TodaySession) => string | undefined;
 }) {
+  const open = useLinkOpen();
   if (!sessions.length) return <DashEmpty>{empty}</DashEmpty>;
   return (
     <ol className="db-timeline">
       {sessions.map((session) => {
-        const href = hrefFor?.(session);
+        const link = hrefFor?.(session);
+        const href = open(link) ? link : undefined;
         const inner = (
           <>
             <span className="db-time">
@@ -361,10 +399,12 @@ export function Timeline({
 export type QuickAction = { label: string; href: string; icon: LucideIcon };
 
 export function QuickActions({ actions }: { actions: QuickAction[] }) {
-  if (!actions.length) return null;
+  const open = useLinkOpen();
+  const shown = actions.filter((action) => open(action.href));
+  if (!shown.length) return null;
   return (
     <nav className="db-actions" aria-label="Quick actions">
-      {actions.map(({ label, href, icon: Icon }) => (
+      {shown.map(({ label, href, icon: Icon }) => (
         <Link key={label} href={href} className="db-action">
           <Icon size={15} aria-hidden="true" />
           {label}

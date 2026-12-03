@@ -38,28 +38,64 @@ import {
   dependencyProblems,
   enabledModules,
   moduleCatalog,
+  productModules,
   readSwitches,
   switchesFor,
 } from "./modules";
+import {
+  dashboards,
+  effectiveExperience,
+  productCatalog,
+  productOf,
+  readExperience,
+  signInRoleKeys,
+  type ExperienceChoices,
+  type ProductType,
+} from "./products";
 
 /** Largest per-school configuration object, as JSON. */
 const maxSettingsBytes = 16_000;
 
 /**
- * Switches for exactly these modules. Refused, with the reason, when a
- * module would be on without a module it depends on.
+ * Switches for exactly these modules at a school of this product (stored as
+ * differences from its defaults). Refused, with the reason, when a module
+ * would be on without a module it depends on.
  */
-function checkModules(keys: string[], before?: unknown) {
+function checkModules(keys: string[], product: ProductType, before?: string[]) {
   for (const key of keys)
     if (!(key in moduleCatalog))
       throw new BadRequestException("Unknown module: " + key);
-  const switches = switchesFor(keys);
+  const switches = switchesFor(keys, product);
   const problems = dependencyProblems(
-    enabledModules(switches),
-    before === undefined ? undefined : enabledModules(before),
+    enabledModules(switches, product),
+    before,
   );
   if (problems.length) throw new BadRequestException(problems.join(" "));
   return switches;
+}
+
+/**
+ * Experience choices to store: only what differs from the product, so the
+ * rest keeps following it. Null when nothing differs.
+ */
+function experienceFor(
+  wanted: ExperienceChoices,
+  product: ProductType,
+): Prisma.InputJsonObject | typeof Prisma.DbNull {
+  const defaults = productCatalog[product];
+  const stored: Record<string, unknown> = {};
+  if (wanted.signInRoles) {
+    const roles = signInRoleKeys.filter((key) =>
+      wanted.signInRoles!.includes(key),
+    );
+    if (roles.join() !== [...defaults.signInRoles].join())
+      stored.signInRoles = roles;
+  }
+  if (wanted.dashboard && wanted.dashboard !== defaults.dashboard)
+    stored.dashboard = wanted.dashboard;
+  return Object.keys(stored).length
+    ? (stored as Prisma.InputJsonObject)
+    : Prisma.DbNull;
 }
 
 const schoolSelect = {
@@ -76,6 +112,8 @@ const schoolSelect = {
   isActive: true,
   featureOverrides: true,
   moduleSwitches: true,
+  productType: true,
+  experience: true,
   settings: true,
   createdAt: true,
 } as const;
@@ -93,6 +131,20 @@ export class PlatformService {
 
   catalog() {
     return {
+      products: Object.fromEntries(
+        Object.entries(productCatalog).map(([key, product]) => [
+          key,
+          {
+            label: product.label,
+            description: product.description,
+            modules: productModules(key),
+            signInRoles: product.signInRoles,
+            dashboard: product.dashboard,
+          },
+        ]),
+      ),
+      dashboards,
+      signInRoles: signInRoleKeys,
       modules: moduleCatalog,
       features: featureCatalog,
       plans: Object.fromEntries(
@@ -167,6 +219,11 @@ export class PlatformService {
       welcome: dto.welcome ?? "",
     });
     const email = dto.adminEmail.trim().toLowerCase();
+    const productType = dto.productType ?? "school";
+    const experience = experienceFor(
+      { signInRoles: dto.signInRoles, dashboard: dto.dashboard },
+      productType,
+    );
     await this.branding.assertAvailable(brand.code, brand.subdomain);
 
     let created: { school: SchoolRow; userId: string };
@@ -189,8 +246,10 @@ export class PlatformService {
             location: dto.location?.trim() || null,
             ...(dto.plan ? { plan: dto.plan } : {}),
             status: dto.status,
+            productType,
+            experience,
             ...(dto.modules
-              ? { moduleSwitches: checkModules(dto.modules) }
+              ? { moduleSwitches: checkModules(dto.modules, productType) }
               : {}),
             theme: {
               primary: brand.primary,
@@ -249,6 +308,9 @@ export class PlatformService {
         code: school.code,
         plan: school.plan,
         status: school.status,
+        productType: school.productType,
+        modules: enabledModules(school.moduleSwitches, school.productType),
+        experience: effectiveExperience(school.productType, school.experience),
         adminEmail: email,
         invite,
       },
@@ -282,9 +344,37 @@ export class PlatformService {
       }
       featureOverrides = next;
     }
-    const moduleSwitches = dto.modules
-      ? checkModules(dto.modules, current.moduleSwitches ?? {})
-      : undefined;
+    // A product sets defaults only. Changing it keeps what the school's users
+    // have now (stored as explicit choices), unless the Super Admin applies
+    // the new product's defaults.
+    const fromProduct = productOf(current.productType);
+    const toProduct = dto.productType ?? fromProduct;
+    const productChanged = toProduct !== fromProduct;
+    const modulesNow = enabledModules(current.moduleSwitches, fromProduct);
+    const experienceNow = effectiveExperience(fromProduct, current.experience);
+    const base: { modules: string[]; experience: ExperienceChoices } =
+      dto.applyDefaults
+        ? { modules: productModules(toProduct), experience: {} }
+        : productChanged
+          ? { modules: modulesNow, experience: experienceNow }
+          : {
+              modules: modulesNow,
+              experience: readExperience(current.experience),
+            };
+    const moduleSwitches =
+      dto.modules || productChanged || dto.applyDefaults
+        ? checkModules(dto.modules ?? base.modules, toProduct, modulesNow)
+        : undefined;
+    const experience =
+      dto.signInRoles || dto.dashboard || productChanged || dto.applyDefaults
+        ? experienceFor(
+            {
+              signInRoles: dto.signInRoles ?? base.experience.signInRoles,
+              dashboard: dto.dashboard ?? base.experience.dashboard,
+            },
+            toProduct,
+          )
+        : undefined;
     if (dto.settings && JSON.stringify(dto.settings).length > maxSettingsBytes)
       throw new BadRequestException("This configuration is too large.");
 
@@ -298,7 +388,9 @@ export class PlatformService {
         ...(dto.status ? { status: dto.status } : {}),
         ...(dto.isActive !== undefined ? { isActive: dto.isActive } : {}),
         ...(featureOverrides ? { featureOverrides } : {}),
+        ...(productChanged ? { productType: toProduct } : {}),
         ...(moduleSwitches ? { moduleSwitches } : {}),
+        ...(experience !== undefined ? { experience } : {}),
         ...(dto.settings
           ? { settings: dto.settings as Prisma.InputJsonObject }
           : {}),
@@ -318,7 +410,9 @@ export class PlatformService {
         "plan",
         "status",
         "isActive",
+        "productType",
         "moduleSwitches",
+        "experience",
         "settings",
         "featureOverrides",
       ] as const
@@ -340,7 +434,12 @@ export class PlatformService {
           plan: updated.plan,
           status: updated.status,
           isActive: updated.isActive,
-          modules: enabledModules(updated.moduleSwitches),
+          productType: updated.productType,
+          modules: enabledModules(updated.moduleSwitches, updated.productType),
+          experience: effectiveExperience(
+            updated.productType,
+            updated.experience,
+          ),
         },
       });
     return { school: this.summary(updated) };
@@ -436,8 +535,12 @@ export class PlatformService {
       planName: plans[school.plan].name,
       status: school.status,
       isActive: school.isActive,
-      modules: enabledModules(school.moduleSwitches),
+      productType: productOf(school.productType),
+      productName: productCatalog[productOf(school.productType)].label,
+      modules: enabledModules(school.moduleSwitches, school.productType),
       moduleSwitches: readSwitches(school.moduleSwitches),
+      experience: effectiveExperience(school.productType, school.experience),
+      experienceChoices: readExperience(school.experience),
       settings: (school.settings ?? {}) as Record<string, unknown>,
       features: effectiveFeatures(school.plan, school.featureOverrides),
       featureOverrides: readOverrides(school.featureOverrides) as Partial<

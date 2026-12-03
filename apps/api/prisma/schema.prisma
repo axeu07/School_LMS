@@ -59,10 +59,16 @@ model School {
   plan             SchoolPlan            @default(PROFESSIONAL)
   status           SchoolStatus          @default(ACTIVE)
   /// School-level module switches set by the Super Admin, always enforced,
-  /// e.g. {"fees": false}. Unset modules follow the catalogue default.
+  /// e.g. {"fees": false}. Unset modules follow the product's default.
   moduleSwitches   Json?
   /// Future commercial use: switches over the plan (enforced only with ENTITLEMENTS_ENFORCED).
   featureOverrides Json?
+  /// The product sold to this school: "school", "preschool" or "custom"
+  /// (modules/platform/products.ts). It sets defaults only.
+  productType      String                @default("school") @db.VarChar(16)
+  /// The school's own experience choices over its product's defaults:
+  /// {"signInRoles": [...], "dashboard": "standard" | "preschool"}.
+  experience       Json?
   /// Demo schools keep their records in the browser demo and never hold
   /// client data. Set only by the demo seed.
   isDemo           Boolean               @default(false)

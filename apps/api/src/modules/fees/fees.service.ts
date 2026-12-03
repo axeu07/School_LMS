@@ -32,6 +32,8 @@ import {
   removeFeeItem,
   saveFeeItem,
   sendReminders,
+  invoiceFeeName,
+  invoiceSummary,
   setConcession,
   type FeeItem,
   type FeeSchool,
@@ -330,12 +332,71 @@ export class FeesService {
           channel: reminder.channel,
         },
       });
+      // In-app reminders reach each linked parent's notification bell.
+      // Email, SMS and WhatsApp are recorded and wait for Phase 5 delivery.
+      if (reminder.channel === "In-app")
+        await this.notifyParents(scoped, schoolId, after, reminder);
     }
     for (const item of before.structure)
       if (!after.structure.some((row) => row.id === item.id))
         await scoped.feeItem.delete({
           where: { schoolId_id: { schoolId, id: item.id } },
         });
+  }
+
+  /**
+   * One bell notification per linked parent for an in-app fee reminder
+   * (kind "fee", shown while the Fees module is on). The invoice is the
+   * context, so erasing the student also blanks the text.
+   */
+  private async notifyParents(
+    scoped: SchoolDb,
+    schoolId: string,
+    fees: FeeSchool,
+    reminder: Reminder,
+  ) {
+    const invoice = fees.invoices.find((item) => item.id === reminder.invoice);
+    if (!invoice) return;
+    const [student, links] = await Promise.all([
+      scoped.schoolMembership.findUnique({
+        where: { schoolId_id: { schoolId, id: invoice.student } },
+        select: { user: { select: { displayName: true } } },
+      }),
+      scoped.parentStudentRelationship.findMany({
+        where: { studentMembershipId: invoice.student },
+        select: { parentMembershipId: true },
+      }),
+    ]);
+    const { balance } = invoiceSummary(fees, invoice, reminder.sentOn);
+    const name = invoiceFeeName(fees, invoice) ?? "School fees";
+    const child = student?.user.displayName.split(" ")[0] ?? "your child";
+    const body =
+      name +
+      " for " +
+      child +
+      ": ₹" +
+      balance.toLocaleString("en-IN") +
+      " due by " +
+      invoice.due +
+      ".";
+    const created = new Date();
+    for (const { parentMembershipId } of links)
+      await scoped.inAppNotification.create({
+        data: {
+          schoolId,
+          id: "fee-reminder:" + reminder.id + ":" + parentMembershipId,
+          recipientMembershipId: parentMembershipId,
+          recipientRole: "parent",
+          kind: "fee",
+          title: "Fee reminder",
+          body: body.slice(0, 1000),
+          href: "/demo/parent/fees",
+          contextId: invoice.id,
+          dedupeKey: "fee-reminder:" + reminder.id,
+          created,
+          count: 1,
+        },
+      });
   }
 
   // ---------- Reading ----------

@@ -71,8 +71,10 @@ const idPattern = /^[A-Za-z0-9][A-Za-z0-9~_.:-]{0,119}$/;
 const day = (date: Date) => date.toISOString().slice(0, 10);
 const asDate = (value: string) => new Date(value + "T00:00:00Z");
 const iso = (date: Date | null | undefined) => date?.toISOString() ?? "";
-const at = (value: string | null | undefined) => (value ? new Date(value) : null);
-const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
+const at = (value: string | null | undefined) =>
+  value ? new Date(value) : null;
+const same = (a: unknown, b: unknown) =>
+  JSON.stringify(a) === JSON.stringify(b);
 
 /**
  * The LMS compares event and slot times with the machine's local clock. A
@@ -86,7 +88,8 @@ function schoolNow(timeZone: string, now = new Date()) {
     const [h, mi] = t.split(":").map(Number);
     return Date.UTC(y, m - 1, dd, h, mi);
   };
-  const shift = wall(schoolClock(timeZone, now).stamp) - wall(localDateTime(now));
+  const shift =
+    wall(schoolClock(timeZone, now).stamp) - wall(localDateTime(now));
   const shifted = new Date(now.getTime() + shift);
   return { shifted, fake: shifted.toISOString(), real: now.toISOString() };
 }
@@ -94,7 +97,9 @@ function schoolNow(timeZone: string, now = new Date()) {
 function unshift<T>(value: T, fake: string, real: string): T {
   if (fake === real) return value;
   return JSON.parse(
-    JSON.stringify(value, (_key, item: unknown) => (item === fake ? real : item)),
+    JSON.stringify(value, (_key, item: unknown) =>
+      item === fake ? real : item,
+    ),
   ) as T;
 }
 
@@ -296,7 +301,9 @@ export class CommunicationService {
     );
     const scoped = this.prisma.forRequest(auth);
     const [records, all] = await Promise.all([
-      this.academics.load(scoped) as Promise<unknown> as Promise<AcademicSchool>,
+      this.academics.load(
+        scoped,
+      ) as Promise<unknown> as Promise<AcademicSchool>,
       this.load(scoped, school.slug),
     ]);
     const actor = this.actor(auth, school.slug);
@@ -310,8 +317,13 @@ export class CommunicationService {
       ptmBookings: calendar ? filtered.ptmBookings : [],
       conversations: messages ? filtered.conversations : [],
       messages: messages ? filtered.messages : [],
+      // Each notification shows while the module it comes from is on.
       notifications: filtered.notifications.filter((item) =>
-        item.kind === "message" ? messages : calendar,
+        item.kind === "message"
+          ? messages
+          : item.kind === "fee"
+            ? auth.modules.has("fees")
+            : calendar,
       ),
     };
   }
@@ -329,12 +341,15 @@ export class CommunicationService {
         : [];
     const sees = (event: SchoolEvent) =>
       actor.role === "parent"
-        ? children.some((child) => eventVisible(records, { ...actor, child }, event))
+        ? children.some((child) =>
+            eventVisible(records, { ...actor, child }, event),
+          )
         : eventVisible(records, actor, event);
     const events = comm.events.filter(sees);
     const eventIds = new Set(events.map((item) => item.id));
     const bookings = comm.ptmBookings.flatMap((item) => {
-      const notes = actor.role === "teacher" && item.teacherId === me ? item.notes : "";
+      const notes =
+        actor.role === "teacher" && item.teacherId === me ? item.notes : "";
       if (admin) return [{ ...item, notes: "" }];
       if (actor.role === "teacher")
         return item.teacherId === me ? [{ ...item, notes }] : [];
@@ -387,7 +402,9 @@ export class CommunicationService {
     await this.prisma.forRequest(auth).$transaction(async (tx) => {
       const scoped = tx as unknown as SchoolDb;
       await scoped.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${schoolId}, 0))`;
-      const records = (await this.academics.load(scoped)) as unknown as AcademicSchool;
+      const records = (await this.academics.load(
+        scoped,
+      )) as unknown as AcademicSchool;
       const before = await this.load(scoped, slug);
       const clock = schoolNow(timeZone);
       const next = syncReminders(
@@ -397,7 +414,13 @@ export class CommunicationService {
         clock.shifted,
       ).schools[slug];
       if (next === before) return;
-      await this.persist(scoped, schoolId, slug, before, unshift(next, clock.fake, clock.real));
+      await this.persist(
+        scoped,
+        schoolId,
+        slug,
+        before,
+        unshift(next, clock.fake, clock.real),
+      );
     });
   }
 
@@ -414,7 +437,9 @@ export class CommunicationService {
     const schoolId = auth.schoolId!;
     const module = (key: string) => {
       if (!auth.modules.has(key))
-        throw new ForbiddenException("This module isn't switched on for your school.");
+        throw new ForbiddenException(
+          "This module isn't switched on for your school.",
+        );
     };
     const can = (permission: string) => {
       if (!auth.permissions.has(permission))
@@ -425,13 +450,18 @@ export class CommunicationService {
       async (tx) => {
         const scoped = tx as unknown as SchoolDb;
         await scoped.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${schoolId}, 0))`;
-        const records = (await this.academics.load(scoped)) as unknown as AcademicSchool;
+        const records = (await this.academics.load(
+          scoped,
+        )) as unknown as AcademicSchool;
         const base = this.actor(auth, slug);
         const loaded = await this.load(scoped, slug);
         const before = this.adminInbox(loaded, slug, base.person, true);
         const clock = schoolNow(school.timeZone);
         const now = clock.shifted;
-        let state: CommunicationState = { version: 1, schools: { [slug]: before } };
+        let state: CommunicationState = {
+          version: 1,
+          schools: { [slug]: before },
+        };
         const current = () => state.schools[slug];
         const run = (command: () => CommunicationState) => {
           state = this.rules(command);
@@ -443,7 +473,11 @@ export class CommunicationService {
         for (const change of changes) {
           const record = (change.record ?? {}) as Record<string, unknown>;
           const id = text(record, "id");
-          if (change.remove === undefined && !idPattern.test(id) && change.table !== "messages")
+          if (
+            change.remove === undefined &&
+            !idPattern.test(id) &&
+            change.table !== "messages"
+          )
             throw new BadRequestException("Unknown record.");
           switch (change.table) {
             case "events": {
@@ -488,13 +522,41 @@ export class CommunicationService {
                   (key) =>
                     key !== "publish" &&
                     key !== "id" &&
-                    !same(input[key], (existing as Record<string, unknown>)[key]),
+                    !same(
+                      input[key],
+                      (existing as Record<string, unknown>)[key],
+                    ),
                 );
-              if (existing && wanted === "Cancelled" && existing.status !== "Cancelled") {
-                run(() => cancelEvent(state, records, base, id, text(record, "cancelReason"), now));
+              if (
+                existing &&
+                wanted === "Cancelled" &&
+                existing.status !== "Cancelled"
+              ) {
+                run(() =>
+                  cancelEvent(
+                    state,
+                    records,
+                    base,
+                    id,
+                    text(record, "cancelReason"),
+                    now,
+                  ),
+                );
                 actions.push("event.cancelled");
-              } else if (existing && wanted === "Declined" && existing.status !== "Declined") {
-                run(() => declineEvent(state, base, id, text(record, "cancelReason"), now));
+              } else if (
+                existing &&
+                wanted === "Declined" &&
+                existing.status !== "Declined"
+              ) {
+                run(() =>
+                  declineEvent(
+                    state,
+                    base,
+                    id,
+                    text(record, "cancelReason"),
+                    now,
+                  ),
+                );
                 actions.push("event.declined");
               } else if (
                 existing &&
@@ -504,7 +566,10 @@ export class CommunicationService {
               ) {
                 run(() => publishEvent(state, records, base, id, now));
                 actions.push("event.published");
-              } else if (edited || (wanted === "Published" && existing?.status !== "Published")) {
+              } else if (
+                edited ||
+                (wanted === "Published" && existing?.status !== "Published")
+              ) {
                 run(() => saveEvent(state, records, base, input, now));
                 actions.push("event.saved");
               }
@@ -512,7 +577,9 @@ export class CommunicationService {
             }
             case "ptmSlots": {
               module("calendar");
-              const existing = current().ptmSlots.find((item) => item.id === id);
+              const existing = current().ptmSlots.find(
+                (item) => item.id === id,
+              );
               if (existing && existing.blocked !== (record.blocked === true)) {
                 run(() => toggleSlotBlocked(state, base, id));
                 actions.push("slot.blocked");
@@ -521,23 +588,51 @@ export class CommunicationService {
             }
             case "ptmBookings": {
               module("calendar");
-              const existing = current().ptmBookings.find((item) => item.id === id);
+              const existing = current().ptmBookings.find(
+                (item) => item.id === id,
+              );
               const child = existing?.studentId || text(record, "studentId");
-              const actor = this.actor(auth, slug, base.role === "parent" ? child : undefined);
+              const actor = this.actor(
+                auth,
+                slug,
+                base.role === "parent" ? child : undefined,
+              );
               if (!existing) {
-                run(() => bookSlot(state, records, actor, text(record, "slotId"), now, id));
+                run(() =>
+                  bookSlot(
+                    state,
+                    records,
+                    actor,
+                    text(record, "slotId"),
+                    now,
+                    id,
+                  ),
+                );
                 actions.push("ptm.booked");
                 break;
               }
-              if (text(record, "status") === "Cancelled" && existing.status !== "Cancelled") {
+              if (
+                text(record, "status") === "Cancelled" &&
+                existing.status !== "Cancelled"
+              ) {
                 run(() => cancelBooking(state, records, actor, id, now));
                 actions.push("ptm.cancelled");
               } else if (text(record, "slotId") !== existing.slotId) {
-                run(() => rescheduleBooking(state, records, actor, id, text(record, "slotId"), now));
+                run(() =>
+                  rescheduleBooking(
+                    state,
+                    records,
+                    actor,
+                    id,
+                    text(record, "slotId"),
+                    now,
+                  ),
+                );
                 actions.push("ptm.rescheduled");
               } else if (
                 text(record, "notes") !== existing.notes ||
-                (text(record, "status") === "Completed" && existing.status !== "Completed")
+                (text(record, "status") === "Completed" &&
+                  existing.status !== "Completed")
               ) {
                 run(() =>
                   updateMeeting(
@@ -558,17 +653,22 @@ export class CommunicationService {
             case "conversations": {
               module("messages");
               can("messages.send");
-              const existing = current().conversations.find((item) => item.id === id);
+              const existing = current().conversations.find(
+                (item) => item.id === id,
+              );
               const actor = this.actor(
                 auth,
                 slug,
-                base.role === "parent" ? existing?.studentId || text(record, "studentId") : undefined,
+                base.role === "parent"
+                  ? existing?.studentId || text(record, "studentId")
+                  : undefined,
               );
               if (!existing) {
                 const first = changes.find(
                   (item) =>
                     item.table === "messages" &&
-                    (item.record as Record<string, unknown> | undefined)?.conversationId === id,
+                    (item.record as Record<string, unknown> | undefined)
+                      ?.conversationId === id,
                 )?.record as Record<string, unknown> | undefined;
                 run(() =>
                   startConversation(
@@ -577,14 +677,19 @@ export class CommunicationService {
                     actor,
                     {
                       counterpartId:
-                        base.role === "parent" ? text(record, "teacherId") : text(record, "parentId"),
+                        base.role === "parent"
+                          ? text(record, "teacherId")
+                          : text(record, "parentId"),
                       studentId: text(record, "studentId"),
                       topic: text(record, "topic") as MessageTopic,
                       title: text(record, "title"),
                       body: String(first?.messageBody ?? ""),
                     },
                     now,
-                    { conversation: id, message: String(first?.id ?? id + "-m") },
+                    {
+                      conversation: id,
+                      message: String(first?.id ?? id + "-m"),
+                    },
                   ),
                 );
                 actions.push("conversation.started");
@@ -599,7 +704,9 @@ export class CommunicationService {
                     now,
                   ),
                 );
-                actions.push("conversation." + text(record, "status").toLowerCase());
+                actions.push(
+                  "conversation." + text(record, "status").toLowerCase(),
+                );
               }
               break;
             }
@@ -607,27 +714,54 @@ export class CommunicationService {
               module("messages");
               can("messages.send");
               const conversation = text(record, "conversationId");
-              const existing = current().messages.find((item) => item.id === id);
-              const thread = current().conversations.find((item) => item.id === conversation);
+              const existing = current().messages.find(
+                (item) => item.id === id,
+              );
+              const thread = current().conversations.find(
+                (item) => item.id === conversation,
+              );
               const actor = this.actor(
                 auth,
                 slug,
                 base.role === "parent" ? thread?.studentId : undefined,
               );
               if (!existing) {
-                if (!idPattern.test(id)) throw new BadRequestException("Unknown record.");
+                if (!idPattern.test(id))
+                  throw new BadRequestException("Unknown record.");
                 run(() =>
-                  sendMessage(state, records, actor, conversation, text(record, "messageBody"), now, id),
+                  sendMessage(
+                    state,
+                    records,
+                    actor,
+                    conversation,
+                    text(record, "messageBody"),
+                    now,
+                    id,
+                  ),
                 );
                 actions.push("message.sent");
-              } else if (record.readAt && !existing.readAt && !readConversations.has(conversation)) {
+              } else if (
+                record.readAt &&
+                !existing.readAt &&
+                !readConversations.has(conversation)
+              ) {
                 readConversations.add(conversation);
-                run(() => markConversationRead(state, records, actor, conversation, now));
+                run(() =>
+                  markConversationRead(
+                    state,
+                    records,
+                    actor,
+                    conversation,
+                    now,
+                  ),
+                );
               }
               break;
             }
             case "notifications": {
-              const existing = current().notifications.find((item) => item.id === id);
+              const existing = current().notifications.find(
+                (item) => item.id === id,
+              );
               if (existing && record.readAt && !existing.readAt)
                 run(() => readNotifications(state, base, id, now));
               // Notifications are only ever created by the server's rules.
@@ -675,18 +809,27 @@ export class CommunicationService {
     const key = (id: string) => ({ schoolId_id: { schoolId, id } });
     const changed = <T extends { id: string }>(table: CommunicationTable) =>
       (after[table] as unknown as T[]).filter((row) => {
-        const old = (before[table] as unknown as T[]).find((item) => item.id === row.id);
+        const old = (before[table] as unknown as T[]).find(
+          (item) => item.id === row.id,
+        );
         return !old || !same(old, row);
       });
     const gone = (table: CommunicationTable) =>
       (before[table] as unknown as { id: string }[])
-        .filter((row) => !(after[table] as unknown as { id: string }[]).some((item) => item.id === row.id))
+        .filter(
+          (row) =>
+            !(after[table] as unknown as { id: string }[]).some(
+              (item) => item.id === row.id,
+            ),
+        )
         .map((row) => row.id);
 
     const goneSlots = gone("ptmSlots");
     const goneEvents = gone("events");
-    if (goneSlots.length) await db.ptmSlot.deleteMany({ where: { id: { in: goneSlots } } });
-    if (goneEvents.length) await db.calendarEvent.deleteMany({ where: { id: { in: goneEvents } } });
+    if (goneSlots.length)
+      await db.ptmSlot.deleteMany({ where: { id: { in: goneSlots } } });
+    if (goneEvents.length)
+      await db.calendarEvent.deleteMany({ where: { id: { in: goneEvents } } });
 
     for (const row of changed<SchoolEvent>("events")) {
       const data = {
@@ -728,7 +871,11 @@ export class CommunicationService {
         end: row.end,
         blocked: row.blocked,
       };
-      await db.ptmSlot.upsert({ where: key(row.id), update: data, create: { schoolId, id: row.id, ...data } });
+      await db.ptmSlot.upsert({
+        where: key(row.id),
+        update: data,
+        create: { schoolId, id: row.id, ...data },
+      });
     }
     for (const row of changed<PtmBooking>("ptmBookings")) {
       const data = {
@@ -742,7 +889,11 @@ export class CommunicationService {
         updated: new Date(row.updatedAt),
         notes: row.notes,
       };
-      await db.ptmBooking.upsert({ where: key(row.id), update: data, create: { schoolId, id: row.id, ...data } });
+      await db.ptmBooking.upsert({
+        where: key(row.id),
+        update: data,
+        create: { schoolId, id: row.id, ...data },
+      });
     }
     for (const row of changed<Conversation>("conversations")) {
       const data = {
@@ -760,7 +911,11 @@ export class CommunicationService {
         lastMessageAt: new Date(row.lastMessageAt),
         resolvedAt: at(row.resolvedAt),
       };
-      await db.conversation.upsert({ where: key(row.id), update: data, create: { schoolId, id: row.id, ...data } });
+      await db.conversation.upsert({
+        where: key(row.id),
+        update: data,
+        create: { schoolId, id: row.id, ...data },
+      });
     }
     for (const row of changed<Message>("messages")) {
       const data = {
@@ -773,11 +928,16 @@ export class CommunicationService {
         editedAt: at(row.editedAt),
         deletedAt: at(row.deletedAt),
       };
-      await db.message.upsert({ where: key(row.id), update: data, create: { schoolId, id: row.id, ...data } });
+      await db.message.upsert({
+        where: key(row.id),
+        update: data,
+        create: { schoolId, id: row.id, ...data },
+      });
     }
     for (const row of changed<AppNotification>("notifications")) {
       const data = {
-        recipientMembershipId: row.recipientRole === "school-admin" ? null : member(row.recipientId),
+        recipientMembershipId:
+          row.recipientRole === "school-admin" ? null : member(row.recipientId),
         recipientRole: row.recipientRole,
         kind: row.kind,
         title: row.title.slice(0, 200),
@@ -789,7 +949,11 @@ export class CommunicationService {
         readAt: at(row.readAt),
         count: row.count,
       };
-      await db.inAppNotification.upsert({ where: key(row.id), update: data, create: { schoolId, id: row.id, ...data } });
+      await db.inAppNotification.upsert({
+        where: key(row.id),
+        update: data,
+        create: { schoolId, id: row.id, ...data },
+      });
     }
   }
 }

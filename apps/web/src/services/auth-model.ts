@@ -48,6 +48,13 @@ export type Session = {
     isPlatformOwner?: boolean;
     /** Modules switched on for the school; others are hidden and blocked. */
     modules?: string[];
+    /** The school's product (it sets defaults only). */
+    product?: "school" | "preschool" | "custom" | null;
+    /** Who signs in at the school and its dashboard. */
+    experience?: {
+      signInRoles: ("teacher" | "student" | "parent")[];
+      dashboard: "standard" | "preschool";
+    } | null;
     /** A client school: its records live on the server. */
     client?: boolean;
     /** The person's record ID in the school's people lists. */

@@ -1,4 +1,5 @@
 import { effectiveFeatures } from "./features";
+import { productCatalog, productOf } from "./products";
 import type { SchoolPlan } from "../../generated/prisma/client";
 
 /**
@@ -12,6 +13,8 @@ import type { SchoolPlan } from "../../generated/prisma/client";
  * - foundation: always on; other modules and the role workspaces depend on them.
  * - custom: built for particular schools; off unless switched on for a school.
  * - otherwise: a standard LMS module, on unless switched off for a school.
+ * The school's product (products.ts) can change these defaults; a school's
+ * stored switches are differences from its product's defaults.
  * - requires: modules whose records this one's workflow reads, checked
  *   against the LMS (apps/web/src/services): Leave management raises
  *   absence alerts from attendance marks and shows approved leave on them;
@@ -76,14 +79,30 @@ export function readSwitches(value: unknown): ModuleSwitches {
   return result;
 }
 
+/** Whether a module is on for a product's schools that haven't chosen. */
+export function defaultOn(key: ModuleKey, product?: unknown): boolean {
+  const item = entry(key);
+  if (item.foundation) return true;
+  const defaults = productCatalog[productOf(product)];
+  if ((defaults.modulesOff as readonly string[]).includes(key)) return false;
+  if ((defaults.modulesOn as readonly string[]).includes(key)) return true;
+  return !item.custom;
+}
+
+/** A product's default modules (foundation included). */
+export function productModules(product?: unknown): ModuleKey[] {
+  return moduleKeys.filter((key) => defaultOn(key, product));
+}
+
 /** Modules switched on for a school (before any plan rules). */
-export function enabledModules(switches: unknown): ModuleKey[] {
+export function enabledModules(
+  switches: unknown,
+  product?: unknown,
+): ModuleKey[] {
   const stored = readSwitches(switches);
-  return moduleKeys.filter((key) => {
-    const item = entry(key);
-    if (item.foundation) return true;
-    return stored[key] ?? !item.custom;
-  });
+  return moduleKeys.filter((key) =>
+    entry(key).foundation ? true : (stored[key] ?? defaultOn(key, product)),
+  );
 }
 
 /**
@@ -93,12 +112,13 @@ export function enabledModules(switches: unknown): ModuleKey[] {
 export function accessibleModules(
   school: {
     moduleSwitches: unknown;
+    productType: unknown;
     plan: SchoolPlan;
     featureOverrides: unknown;
   },
   entitlementsEnforced: boolean,
 ): ModuleKey[] {
-  const enabled = enabledModules(school.moduleSwitches);
+  const enabled = enabledModules(school.moduleSwitches, school.productType);
   if (!entitlementsEnforced) return enabled;
   const planned = new Set<string>(
     effectiveFeatures(school.plan, school.featureOverrides),
@@ -146,15 +166,20 @@ export function dependencyProblems(
   return problems;
 }
 
-/** Switches to store so that exactly `wanted` (plus foundation) is on. */
-export function switchesFor(wanted: Iterable<string>): ModuleSwitches {
+/**
+ * Switches to store so that exactly `wanted` (plus foundation) is on for a
+ * school of this product: only the differences from its defaults.
+ */
+export function switchesFor(
+  wanted: Iterable<string>,
+  product?: unknown,
+): ModuleSwitches {
   const on = new Set(wanted);
   const result: ModuleSwitches = {};
   for (const key of moduleKeys) {
-    const item = entry(key);
-    if (item.foundation) continue;
+    if (entry(key).foundation) continue;
     const isOn = on.has(key);
-    if (isOn !== !item.custom) result[key] = isOn;
+    if (isOn !== defaultOn(key, product)) result[key] = isOn;
   }
   return result;
 }

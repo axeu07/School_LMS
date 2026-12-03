@@ -4,6 +4,7 @@ import {
   IsBoolean,
   IsEmail,
   IsEnum,
+  IsIn,
   IsObject,
   IsOptional,
   IsString,
@@ -12,6 +13,14 @@ import {
   MaxLength,
 } from "class-validator";
 import { SchoolPlan, SchoolStatus } from "../../generated/prisma/client";
+import {
+  dashboards,
+  productTypes,
+  signInRoleKeys,
+  type Dashboard,
+  type ProductType,
+  type SignInRole,
+} from "./products";
 
 /** Super Admin onboards a school and names its first School Admin. */
 export class CreateSchoolDto {
@@ -42,12 +51,32 @@ export class CreateSchoolDto {
   @IsEnum(SchoolStatus)
   status!: SchoolStatus;
 
-  /** Modules agreed with the school. Omit for every standard module. */
+  /** The product sold to the school; it sets the defaults. School LMS if omitted. */
+  @IsOptional()
+  @IsIn(productTypes)
+  productType?: ProductType;
+
+  /** Modules agreed with the school. Omit for the product's defaults. */
   @IsOptional()
   @IsArray()
   @ArrayMaxSize(100)
   @IsString({ each: true })
   modules?: string[];
+
+  /**
+   * Roles that sign in at the school besides the School Admin; omit to
+   * follow the product (a preschool's children don't sign in).
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsIn(signInRoleKeys, { each: true })
+  signInRoles?: SignInRole[];
+
+  /** The dashboard the school's users get; omit to follow the product. */
+  @IsOptional()
+  @IsIn(Object.keys(dashboards))
+  dashboard?: Dashboard;
 
   @IsOptional()
   @IsString()
@@ -91,6 +120,37 @@ export class UpdateSchoolDto {
   @IsOptional()
   @IsBoolean()
   isActive?: boolean;
+
+  /**
+   * The product sold to the school. Changing it keeps the school's current
+   * modules and experience unless applyDefaults is true.
+   */
+  @IsOptional()
+  @IsIn(productTypes)
+  productType?: ProductType;
+
+  /**
+   * Replace the school's modules and experience with its product's defaults
+   * (after any productType change). Dependencies are checked as usual.
+   */
+  @IsOptional()
+  @IsBoolean()
+  applyDefaults?: boolean;
+
+  /**
+   * Roles that sign in at the school besides the School Admin; omit to
+   * follow the product (a preschool's children don't sign in).
+   */
+  @IsOptional()
+  @IsArray()
+  @ArrayMaxSize(3)
+  @IsIn(signInRoleKeys, { each: true })
+  signInRoles?: SignInRole[];
+
+  /** The dashboard the school's users get; omit to follow the product. */
+  @IsOptional()
+  @IsIn(Object.keys(dashboards))
+  dashboard?: Dashboard;
 
   /** The modules switched on for this school (foundation modules always are). */
   @IsOptional()

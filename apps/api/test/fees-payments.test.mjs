@@ -258,6 +258,7 @@ after(async () => {
         db.paymentWebhookEvent.deleteMany({ where }),
         db.paymentOrder.deleteMany({ where }),
         db.feeReminder.deleteMany({ where }),
+        db.inAppNotification.deleteMany({ where }),
         db.feePayment.deleteMany({ where }),
         db.feeInvoice.deleteMany({ where }),
         db.feeItem.deleteMany({ where }),
@@ -693,7 +694,10 @@ test("a webhook capture after a front-office payment is recorded and the excess 
   // (collected) plus the excess (refund due or already refunded).
   const received = (rows) => rows.reduce((sum, item) => sum + item.amount, 0);
   const ledger = (totals, rows) =>
-    assert.equal(received(rows), totals.collected + totals.refundDue + totals.refunded);
+    assert.equal(
+      received(rows),
+      totals.collected + totals.refundDue + totals.refunded,
+    );
   ledger(report.totals, state.payments);
 
   // Refund reconciliation: full amount, a reference, fees.manage, audited.
@@ -916,6 +920,91 @@ test("waived invoices and the ledger: charged = waived + collected + outstanding
   assert.match(await csv.text(), /"Invoices fully waived","1"/);
 });
 
+test("an in-app fee reminder reaches the linked parent's bell; other channels wait for Phase 5", async (t) => {
+  if (!seeded) return t.skip("needs the seeded database");
+  const made = await change(schools.a.admin, [
+    {
+      table: "structure",
+      record: {
+        id: "fee-bell",
+        year: ids.year,
+        grade: "Grade 3",
+        name: "Activity fee",
+        amount: 2400,
+        due: "2027-03-01",
+      },
+    },
+  ]);
+  assert.equal(made.status, 200, JSON.stringify(made.json));
+  const billed = await change(schools.a.admin, [
+    { table: "invoices", record: { id: "new-bell", fee: "fee-bell" } },
+  ]);
+  assert.equal(billed.status, 200, JSON.stringify(billed.json));
+  const invoice = billed.json.invoices.find(
+    (row) => row.fee === "fee-bell" && row.student === ids.s1,
+  );
+  const bell = async (token) =>
+    (await call("/school/communication", { token })).json.notifications.filter(
+      (item) => item.kind === "fee",
+    );
+  const remind = (channel, id) =>
+    change(schools.a.admin, [
+      {
+        table: "reminders",
+        record: { id, invoice: invoice.id, channel, sentOn: "" },
+      },
+    ]);
+  // A parent can't send reminders.
+  assert.equal(
+    (
+      await change(tokens.parent, [
+        {
+          table: "reminders",
+          record: { id: "r0", invoice: invoice.id, channel: "In-app" },
+        },
+      ])
+    ).status,
+    403,
+  );
+  // SMS is recorded only: nothing reaches the bell before Phase 5.
+  assert.equal((await remind("SMS", "r-sms")).status, 200);
+  assert.equal((await bell(tokens.parent)).length, 0);
+
+  const sent = await remind("In-app", "r-app");
+  assert.equal(sent.status, 200, JSON.stringify(sent.json));
+  const mine = await bell(tokens.parent);
+  assert.equal(mine.length, 1);
+  assert.equal(mine[0].title, "Fee reminder");
+  assert.equal(mine[0].href, "/demo/parent/fees");
+  assert.match(mine[0].body, /Activity fee for Ana: ₹2,400 due by 2027-03-01./);
+  assert.equal(mine[0].readAt, null);
+  // Only the linked parent: the teacher and the other school see nothing.
+  assert.equal((await bell(tokens.teacher)).length, 0);
+  assert.equal(
+    await api.db.inAppNotification.count({
+      where: { schoolId: schools.b.id, kind: "fee" },
+    }),
+    0,
+  );
+  // The bell follows the Fees module switch.
+  const modules = (
+    await call("/platform/schools", { token: owner })
+  ).json.schools.find((row) => row.id === schools.a.id).modules;
+  const patch = (list) =>
+    call("/platform/schools/" + schools.a.id, {
+      method: "PATCH",
+      token: owner,
+      body: { modules: list },
+    });
+  assert.equal(
+    (await patch(modules.filter((key) => key !== "fees"))).status,
+    200,
+  );
+  assert.equal((await bell(tokens.parent)).length, 0);
+  assert.equal((await patch(modules)).status, 200);
+  assert.equal((await bell(tokens.parent)).length, 1);
+});
+
 test("erasing a student keeps the ledger intact and anonymised", async (t) => {
   if (!seeded) return t.skip("needs the seeded database");
   const before = (await call("/school/fees/report", { token: schools.a.admin }))
@@ -971,7 +1060,13 @@ test("erasing a student keeps the ledger intact and anonymised", async (t) => {
   assert.ok(
     view.invoices.some((row) => row.student === ids.s1),
     "invoices still reference the anonymised record",
-  );
+  ); // The fee reminder in the parent's bell no longer names the child.
+  const reminders = await api.db.inAppNotification.findMany({
+    where: { schoolId: schools.a.id, kind: "fee" },
+    select: { body: true },
+  });
+  assert.ok(reminders.length > 0);
+  assert.ok(reminders.every((row) => !row.body.includes("Ana")));
 });
 
 test("the fees module switch is enforced", async (t) => {

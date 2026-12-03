@@ -1,5 +1,6 @@
 import type { Request } from "express";
 import type { AppRole } from "./permissions";
+import type { Experience, ProductType } from "../platform/products";
 
 /** A Super Admin working inside one school (an audited support session). */
 export interface SupportAccess {
@@ -46,6 +47,10 @@ export interface AuthContext {
    * are enforced. Every module on the platform.
    */
   modules: ReadonlySet<string>;
+  /** The school's product (sets defaults only); null on the platform. */
+  product: ProductType | null;
+  /** Who signs in and which dashboard opens; null on the platform. */
+  experience: Experience | null;
   /** A platform session that is not supporting a school. */
   isSuperAdmin: boolean;
   /** The Platform Owner, who alone may add or remove Super Admins. */

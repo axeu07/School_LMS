@@ -13,6 +13,11 @@ import { ConfigService } from "@nestjs/config";
 import type { ApiConfiguration } from "../../config/api.config";
 import { effectiveFeatures, featureKeys } from "../platform/features";
 import { accessibleModules, moduleKeys } from "../platform/modules";
+import {
+  effectiveExperience,
+  productOf,
+  roleSignsIn,
+} from "../platform/products";
 import { isPlatformAdmin } from "./permissions";
 import type {
   AccessTokenPayload,
@@ -347,6 +352,8 @@ export class SessionsService {
           permissions: new Set(),
           features: new Set(featureKeys),
           modules: new Set(moduleKeys),
+          product: null,
+          experience: null,
           isSuperAdmin: true,
           isPlatformOwner,
           support: null,
@@ -373,6 +380,8 @@ export class SessionsService {
                 plan: true,
                 featureOverrides: true,
                 moduleSwitches: true,
+                productType: true,
+                experience: true,
               },
             },
           },
@@ -409,6 +418,14 @@ export class SessionsService {
       throw new UnauthorizedException(messages.sessionEnded);
 
     const school = assignment.membership.school;
+    // A role that doesn't sign in at this school (e.g. children at a
+    // preschool) ends its sessions at the next request.
+    const experience = effectiveExperience(
+      school.productType,
+      school.experience,
+    );
+    if (!roleSignsIn(experience, role))
+      throw new UnauthorizedException(messages.sessionEnded);
     return {
       userId,
       sessionId,
@@ -428,6 +445,8 @@ export class SessionsService {
         effectiveFeatures(school.plan, school.featureOverrides),
       ),
       modules: new Set(accessibleModules(school, this.entitlementsEnforced)),
+      product: productOf(school.productType),
+      experience,
       isSuperAdmin: false,
       isPlatformOwner: false,
       support: null,
@@ -447,6 +466,8 @@ export class SessionsService {
         plan: true,
         featureOverrides: true,
         moduleSwitches: true,
+        productType: true,
+        experience: true,
         roles: {
           where: { code: "school-admin", isActive: true },
           select: {
@@ -474,6 +495,8 @@ export class SessionsService {
         effectiveFeatures(school.plan, school.featureOverrides),
       ),
       modules: new Set(accessibleModules(school, this.entitlementsEnforced)),
+      product: productOf(school.productType),
+      experience: effectiveExperience(school.productType, school.experience),
       isSuperAdmin: false,
       isPlatformOwner: false,
       support,

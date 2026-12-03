@@ -50,17 +50,43 @@ StudioDeck's platform layer is the architectural reference: tenant context, auto
 - **Onboarding.** `POST /platform/schools` creates the school, its four built-in roles with their default permissions, and the first School Admin membership in one transaction. The admin receives a 72-hour `ACCOUNT_SETUP` code to set a password. An existing account is simply added to the school.
 - **Centralised sign-in.** One `User` can belong to many schools. School-code sign-in is unchanged. Email sign-in without a code opens the user's only school or platform console, or returns a 5-minute selection token and a list of choices (`POST /auth/select`). `POST /auth/switch` moves a signed-in user to another of their schools. It ends the old session and opens a new one.
 - **Branding.** The rules in `modules/institutions/branding.rules.ts` copy the web editor's `saveBranding()`. Codes and subdomains are unique, and a subdomain may not equal another school's slug. `GET /schools/lookup/:key` serves public branding.
-- **Module switches (custom client model).** `School.moduleSwitches` holds the Super Admin's per-school choices. `modules/platform/modules.ts` turns them into each session's `modules`:
+- **Module switches (custom client model).** `School.moduleSwitches` holds the Super Admin's per-school choices, stored as differences from the school's product defaults (see Product types). `modules/platform/modules.ts` turns them into each session's `modules`:
   - Foundation modules (academics, people, privacy, audit) are always on.
-  - Standard modules are on unless switched off.
-  - `custom` modules are off unless switched on.
+  - Any other module follows the product's default unless the school has a switch for it.
 
-  The switches are enforced by `@RequireModule` and by the web app's navigation and page guard (`features/demo/school-modules.ts`). `School.settings` holds per-school configuration for custom functionality.
+  The switches are enforced by `@RequireModule`, by the web app's navigation and page guard, and by the dashboards, which leave out anything that links to a switched-off module (`features/demo/school-modules.ts`, `dashboard/kit.tsx`). `School.settings` holds per-school configuration for custom functionality.
+
+- **Product types:** see the next section.
 
 - **Plans (future commercial use).** `School.plan` and `School.featureOverrides` with `features.ts` give a session its `features`. A plan narrows `modules` only when `ENTITLEMENTS_ENFORCED=true`; it never widens them.
 - **Platform Owner.** `PlatformRole.PLATFORM_OWNER` is a Super Admin who alone may add or remove Super Admins (`/platform/admins`). Each change asks for the owner's password again (failures count towards lockout) and is audited. Removing a Super Admin ends their platform sessions.
 - **School scoping.** `prisma.forSchool(schoolId)` (`common/tenant/tenant-scope.ts`) adds `schoolId` to every read, write, count and delete on school-owned models, including unique lookups. It also stamps creates, and it throws on an explicit other `schoolId`. School-scoped services must use it (`prisma.forRequest(auth)`). A test fails if a service outside sign-in, the platform console and the seed queries a school-owned table directly. Name a scoped client anything but `db`.
 - **Suspension.** `School.isActive = false` blocks sign-in and public lookup, ends the school's open sessions, and blocks support sessions into it.
+
+## Product types (one platform, several products)
+
+ACADMAXIS sells several products from one SaaS. They share one API, one database and one web app, and the same authentication, academic, attendance, finance, communication, privacy, audit and infrastructure services. A product type is a set of **defaults**, not a plan, a price or a hard restriction.
+
+| Product (`School.productType`) | For                                                                     | Default modules                                                                                                                                     | Sign-in roles                                          | Dashboard   |
+| ------------------------------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------- |
+| `school`: School LMS           | K-12 schools                                                            | Every standard module                                                                                                                               | School Admin, teacher, student, parent                 | `standard`  |
+| `preschool`: Preschool LMS     | Kindergartens and day care                                              | Standard modules except assignments, exams and results, online tests, courses, doubt board, insights and AI tools; the preschool modules once built | School Admin, teacher, parent (children don't sign in) | `preschool` |
+| `custom`: Custom LMS           | Hybrid schools (for example Nursery to Class 12) and one-off agreements | Same as School LMS; the Super Admin tailors it                                                                                                      | All four                                               | `standard`  |
+
+- **Defaults, then per-school choices.** `modules/platform/products.ts` defines each product's defaults. A school's own choices are stored on the school: `moduleSwitches` for modules, and `experience` for sign-in roles and the dashboard. Anything a school hasn't chosen follows its product. Existing schools are `school` with no choices stored, so they behave exactly as before.
+- **The Super Admin customises each school independently:** product, modules, branding, sign-in roles and dashboard (`PATCH /platform/schools/:id`, `PUT /platform/schools/:id/branding`). Custom roles stay with each School Admin (Roles & Permissions).
+- **Changing a school's product never changes what its users have.** The current modules and experience are kept as explicit choices. `applyDefaults: true` replaces them with the new product's defaults; the result is checked for module dependencies and audited like any other change.
+- **Enforcement:**
+
+  | Setting       | Server                                                                                                                                      | Web app                                                                                               |
+  | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+  | Modules       | `@RequireModule` and per-record checks refuse a switched-off module                                                                         | Navigation, page guard and dashboards leave it out                                                    |
+  | Sign-in roles | A profile whose role doesn't sign in at the school is never offered, and its open sessions stop at the next request (`sessions.service.ts`) | Profile pickers show only what the server offers                                                      |
+  | Dashboard     | Returned in `auth/me` (`experience.dashboard`)                                                                                              | Chooses the dashboard. `preschool` arrives with the preschool modules and shows `standard` until then |
+
+- **Why modules, not hidden pages:** every page the Preschool LMS hides belongs to a module that no preschool role uses, so module defaults reproduce its menus exactly, and the server enforces them.
+- **Product-specific functionality is built as modules,** registered in `moduleCatalog` with a product default. The preschool modules (daily diary, pickup and gate, health, emergency, transport) will reuse the shared services: academic records, `AccessPolicyService`, `forRequest()`, `@RequireModule`, the audit trail, notifications, privacy exports and erasure. There is no separate backend and no copy of a shared service, and no school is identified by a hard-coded slug.
+- **Plans stay separate.** `School.plan` and `featureOverrides` are kept for future commercial use and narrow modules only when `ENTITLEMENTS_ENFORCED=true`.
 
 ## Security layer (SaaS Phase 2)
 

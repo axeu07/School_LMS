@@ -559,6 +559,11 @@ export class AcademicsService {
       select: { id: true },
     });
     const conversationIds = conversations.map((item) => item.id);
+    // Fee reminders name the child; their invoices are the context.
+    const invoices = await scoped.feeInvoice.findMany({
+      where: { studentMembershipId: studentId },
+      select: { id: true },
+    });
     await scoped.conversation.updateMany({
       where: { id: { in: conversationIds } },
       data: { title: ERASED_TEXT },
@@ -577,7 +582,11 @@ export class AcademicsService {
           { recipientMembershipId: studentId },
           {
             contextId: {
-              in: [...conversationIds, ...bookings.map((item) => item.id)],
+              in: [
+                ...conversationIds,
+                ...bookings.map((item) => item.id),
+                ...invoices.map((item) => item.id),
+              ],
             },
           },
         ],
@@ -887,12 +896,14 @@ export class AcademicsService {
     for (const link of before.links)
       if (
         !after.links.some(
-          (item) => item.id === link.id && real(item.guardian) === link.guardian,
+          (item) =>
+            item.id === link.id && real(item.guardian) === link.guardian,
         )
       )
         guardians.add(link.guardian);
     for (const link of changed("links")) guardians.add(real(link.guardian));
-    for (const guardian of changed("guardians")) guardians.add(real(guardian.id));
+    for (const guardian of changed("guardians"))
+      guardians.add(real(guardian.id));
     for (const membershipId of guardians) {
       const open =
         (await scoped.parentStudentRelationship.count({
