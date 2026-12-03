@@ -38,6 +38,27 @@ export function PageHeader({
     parent: "Welcome, " + firstName,
     "super-admin": "",
   }[role];
+  // School admin: one line, "Group / Title", no help sentence under it
+  // (docs/ui-redesign/design-system.md, "Page head").
+  if (role === "school-admin" && !hero)
+    return (
+      <div className="page-header ax-head" data-role={role}>
+        <h1>
+          {group && (
+            <>
+              <span className="ax-head-group">{group}</span>
+              <span className="ax-head-sep" aria-hidden="true">
+                /
+              </span>
+            </>
+          )}
+          {title}
+          {preview && <span className="pill pill-preview">Demo preview</span>}
+        </h1>
+        <p className="sr-only">{description}</p>
+        {actions && <div className="page-actions">{actions}</div>}
+      </div>
+    );
   return (
     <div
       className={"page-header" + (hero ? " page-hero" : "")}

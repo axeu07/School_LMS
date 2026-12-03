@@ -27,6 +27,7 @@ import {
   StudentAttendanceCalendar,
   TeacherAttendanceCalendar,
 } from "./attendance-heatmap";
+import { AdminAttendance } from "./attendance-admin";
 
 const statuses: AttendanceStatus[] = ["Present", "Absent", "Late"];
 
@@ -52,7 +53,6 @@ export function AttendanceWorkspace({
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [pickedStudent, setPickedStudent] = useState("");
-  const [pickedTeacher, setPickedTeacher] = useState("");
   const visible = attendanceFor(school, actor)
     .filter((item) => !section || item.section === section)
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -91,10 +91,6 @@ export function AttendanceWorkspace({
         (entry) => entry.student === learner && entry.status === "Enrolled",
       )?.section
     : undefined;
-  const staff = school.teachers.filter((item) => item.status === "Active");
-  const calendarTeacher = staff.some((item) => item.id === pickedTeacher)
-    ? pickedTeacher
-    : (staff[0]?.id ?? "");
   /** Absent marks on a record that are covered by approved student leave. */
   const excused = (record: (typeof visible)[number]) =>
     Object.entries(record.marks).filter(
@@ -102,6 +98,8 @@ export function AttendanceWorkspace({
         mark === "Absent" &&
         approvedLeaveOn(leave, "student", student, record.date),
     ).length;
+  if (actor.role === "school-admin")
+    return <AdminAttendance school={school} actor={actor} />;
   return (
     <Card id="attendance-workspace" className="dash-card academic-workspace">
       <div className="academic-toolbar">
@@ -261,31 +259,6 @@ export function AttendanceWorkspace({
               school={school}
               schoolId={actor.school}
               teacher={actor.person}
-            />
-          </>
-        )}
-        {actor.role === "school-admin" && calendarTeacher && (
-          <>
-            <div className="academic-toolbar">
-              <h3>Teacher attendance calendar</h3>
-              <label>
-                Teacher
-                <select
-                  value={calendarTeacher}
-                  onChange={(event) => setPickedTeacher(event.target.value)}
-                >
-                  {staff.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <TeacherAttendanceCalendar
-              school={school}
-              schoolId={actor.school}
-              teacher={calendarTeacher}
             />
           </>
         )}

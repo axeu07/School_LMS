@@ -150,7 +150,7 @@ function answer(input: string, ctx: DemoContextValue): Reply {
       text:
         "Hello " +
         data.person.name.split(" ")[0] +
-        "! 👋 Ask me anything about " +
+        "! Ask me anything about " +
         (role === "super-admin" ? "the platform" : school.name) +
         ".",
       gesture: "wave",

@@ -62,6 +62,11 @@ export function useDemo() {
   return value;
 }
 
+/** The current role, or undefined outside the provider. Never throws. */
+export function useDemoRole() {
+  return useContext(DemoContext)?.role;
+}
+
 export function DemoProvider({
   role,
   fallback,

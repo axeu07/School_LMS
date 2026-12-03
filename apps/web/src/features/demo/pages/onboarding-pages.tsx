@@ -240,7 +240,7 @@ export function BulkImport() {
 
   return (
     <>
-      <nav className="segmented-tabs" aria-label="What to import">
+      <nav className="segmented-tabs ax-page-tabs" aria-label="What to import">
         {(Object.keys(importTemplates) as ImportKind[]).map((key) => (
           <button
             key={key}
@@ -484,7 +484,7 @@ export function PrivacyAdmin() {
   const [tab, setTab] = useState<"consent" | "requests">("consent");
   return (
     <>
-      <nav className="segmented-tabs" aria-label="Data and privacy">
+      <nav className="segmented-tabs ax-page-tabs" aria-label="Data and privacy">
         <button
           type="button"
           aria-pressed={tab === "consent"}

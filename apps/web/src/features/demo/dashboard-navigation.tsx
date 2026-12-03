@@ -1,6 +1,12 @@
 "use client";
 
-import { useRef, useState, type FocusEvent, type MouseEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type FocusEvent,
+  type MouseEvent,
+} from "react";
 import {
   ArrowRight,
   Bell,
@@ -17,6 +23,8 @@ import {
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Brand } from "@/components/common/brand";
+import { Icon as AxIcon } from "@/components/icons/icon";
+import { adminGroupIcon, adminPageIcon } from "./admin-icons";
 import { SchoolBrand } from "../brand/school-brand";
 import { signOutTo, useWorkspaceSession } from "./session-guard";
 import type { DemoRole, DemoRow } from "@/types/demo";
@@ -79,6 +87,13 @@ export function Sidebar({
     choice && choice.active === active ? choice.group : (activeGroup ?? null);
   const [tooltip, setTooltip] = useState<{ label: string; top: number }>();
   const RoleIcon = roleIcons[role];
+  // School admin uses the new design system (docs/ui-redesign/design-system.md).
+  const admin = role === "school-admin";
+  const initials = data.person.name
+    .split(" ")
+    .slice(0, 2)
+    .map((part) => part[0])
+    .join("");
   const showTip = (
     label: string,
     event: MouseEvent<HTMLElement> | FocusEvent<HTMLElement>,
@@ -146,8 +161,9 @@ export function Sidebar({
                       setChoice({ active, group: open ? null : group.label })
                     }
                   >
+                    {admin && <AxIcon name={adminGroupIcon(group.label)} />}
                     <span>{group.label}</span>
-                    {!open && (
+                    {!open && !admin && (
                       <span className="nav-group-count" aria-hidden="true">
                         {group.items.length}
                       </span>
@@ -177,7 +193,11 @@ export function Sidebar({
                           onFocus={(event) => showTip(label, event)}
                           onBlur={() => setTooltip(undefined)}
                         >
-                          <Icon size={18} aria-hidden="true" />
+                          {admin ? (
+                            <AxIcon name={adminPageIcon(entry.slug)} />
+                          ) : (
+                            <Icon size={18} aria-hidden="true" />
+                          )}
                           <span className="nav-label">{entry.title}</span>
                           {entry.status === "preview" && (
                             <span className="nav-badge" aria-hidden="true">
@@ -196,13 +216,28 @@ export function Sidebar({
       </nav>
       <div className="sidebar-footer">
         <div className="sidebar-person">
-          <span className="person-avatar">
-            <RoleIcon size={17} aria-hidden="true" />
-          </span>
-          <span className="nav-label">
-            <strong>{data.person.name}</strong>
-            <small>{profile.label}</small>
-          </span>
+          {admin ? (
+            <details className="popover side-profile">
+              <summary aria-label="Profile menu">
+                <span className="person-avatar">{initials}</span>
+                <span className="nav-label">
+                  <strong>{data.person.name}</strong>
+                  <small>{profile.label}</small>
+                </span>
+              </summary>
+              <ProfilePanel role={role} />
+            </details>
+          ) : (
+            <>
+              <span className="person-avatar">
+                <RoleIcon size={17} aria-hidden="true" />
+              </span>
+              <span className="nav-label">
+                <strong>{data.person.name}</strong>
+                <small>{profile.label}</small>
+              </span>
+            </>
+          )}
           <button
             type="button"
             className="sidebar-signout"
@@ -244,6 +279,58 @@ export function Sidebar({
         >
           {tooltip.label}
         </span>
+      )}
+    </div>
+  );
+}
+
+/** Profile menu: session, demo role switch and sign out. */
+function ProfilePanel({
+  role,
+  onClose,
+}: {
+  role: DemoRole;
+  onClose?: () => void;
+}) {
+  const { data, schoolId } = useDemo();
+  const session = useWorkspaceSession(role, schoolId);
+  const router = useRouter();
+  return (
+    <div className="popover-panel profile-panel">
+      <p className="popover-title">{data.person.name}</p>
+      {session ? (
+        <p className="session-pill">
+          <ShieldCheck size={14} aria-hidden="true" />
+          Signed in · {session.method === "otp" ? "phone OTP" : "password"}
+        </p>
+      ) : (
+        <DemoBanner />
+      )}
+      {!session && (
+        <Link
+          href={"/login/" + (role === "super-admin" ? "platform" : schoolId)}
+        >
+          <LogIn size={17} aria-hidden="true" />
+          Sign in
+        </Link>
+      )}
+      <Link href="/demo/select-profile" onClick={onClose}>
+        <PersonIcon />
+        Switch Demo Role
+      </Link>
+      {session ? (
+        <button
+          type="button"
+          onClick={() => signOutTo(router, session, "signedOut")}
+        >
+          <LogOut size={17} aria-hidden="true" />
+          Sign out
+        </button>
+      ) : (
+        <Link href="/">
+          <LogOut size={17} aria-hidden="true" />
+          Leave demo
+        </Link>
       )}
     </div>
   );
@@ -410,10 +497,20 @@ export function DashboardHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
     setChild,
   } = useDemo();
   const session = useWorkspaceSession(role, schoolId);
-  const router = useRouter();
   const searchDialog = useRef<HTMLDialogElement>(null);
   const profileMenu = useRef<HTMLDetailsElement>(null);
   const [query, setQuery] = useState("");
+  useEffect(() => {
+    const open = (event: KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setQuery("");
+        searchDialog.current?.showModal();
+      }
+    };
+    window.addEventListener("keydown", open);
+    return () => window.removeEventListener("keydown", open);
+  }, []);
   const term = query.trim().toLowerCase();
   const results = navItems(role, schoolId).filter((entry) =>
     (entry.title + " " + entry.description + " " + entry.group)
@@ -449,6 +546,7 @@ export function DashboardHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
       >
         <Search size={18} aria-hidden="true" />
         <span>Search pages</span>
+        <kbd aria-hidden="true">⌘K</kbd>
       </button>
       <div className="header-actions">
         <div className="context-controls">
@@ -481,7 +579,7 @@ export function DashboardHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
           rows={data.notifications}
           href={notificationsHref}
         />
-        <details className="popover" ref={profileMenu}>
+        <details className="popover profile-menu" ref={profileMenu}>
           <summary className="profile-trigger" aria-label="Profile menu">
             <span className="person-avatar">{initials}</span>
             <span className="profile-name">
@@ -490,49 +588,10 @@ export function DashboardHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
             </span>
             <ChevronDown size={15} aria-hidden="true" />
           </summary>
-          <div className="popover-panel profile-panel">
-            <p className="popover-title">{data.person.name}</p>
-            {session ? (
-              <p className="session-pill">
-                <ShieldCheck size={14} aria-hidden="true" />
-                Signed in ·{" "}
-                {session.method === "otp" ? "phone OTP" : "password"}
-              </p>
-            ) : (
-              <DemoBanner />
-            )}
-            {!session && (
-              <Link
-                href={
-                  "/login/" + (role === "super-admin" ? "platform" : schoolId)
-                }
-              >
-                <LogIn size={17} aria-hidden="true" />
-                Sign in
-              </Link>
-            )}
-            <Link
-              href="/demo/select-profile"
-              onClick={() => profileMenu.current?.removeAttribute("open")}
-            >
-              <PersonIcon />
-              Switch Demo Role
-            </Link>
-            {session ? (
-              <button
-                type="button"
-                onClick={() => signOutTo(router, session, "signedOut")}
-              >
-                <LogOut size={17} aria-hidden="true" />
-                Sign out
-              </button>
-            ) : (
-              <Link href="/">
-                <LogOut size={17} aria-hidden="true" />
-                Leave demo
-              </Link>
-            )}
-          </div>
+          <ProfilePanel
+            role={role}
+            onClose={() => profileMenu.current?.removeAttribute("open")}
+          />
         </details>
       </div>
       <dialog
