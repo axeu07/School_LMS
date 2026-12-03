@@ -376,7 +376,7 @@ function PassCard({
   onCancel: () => void;
 }) {
   const share =
-    "Oak and Ivy pickup pass for " +
+    "Preschool Demo pickup pass for " +
     childName +
     " on " +
     formatDate(pass.date) +

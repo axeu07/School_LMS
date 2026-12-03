@@ -1,17 +1,18 @@
 import type { DemoRole, SchoolId } from "@/types/demo";
 
 /**
- * Preschool mode: Oak and Ivy is a kindergarten, so only parents, teachers and
- * the school office use the app. Nothing is deleted. The full K-12 menus stay
- * in `fullNavigation`, and everything listed here is hidden from the menus,
- * routes and dashboards. Set `enabled` to false to bring the full LMS back,
- * or delete a slug below to bring back one page.
+ * Preschool mode applies per school. The schools listed in `schools` are
+ * kindergartens, so only parents, teachers and the school office use the app
+ * there, and everything listed here is hidden from their menus and
+ * dashboards. Every other school gets the full K-12 LMS. Nothing is deleted:
+ * the full menus stay in `fullNavigation`. Set `enabled` to false to bring the
+ * full LMS back everywhere, or delete a slug below to bring back one page.
  */
 export const preschool = {
   enabled: true,
   /** Children never sign in, so the student workspace is hidden. */
   hiddenRoles: ["student"] as DemoRole[],
-  /** Only the preschool is offered in the school selector. */
+  /** The schools that run as a preschool. */
   schools: ["westfield"] as SchoolId[],
   /** The floating assistant answers K-12 questions (homework, doubts, leads). */
   showAssistant: false,
@@ -57,11 +58,36 @@ export const preschool = {
   } as Record<string, { title: string; description: string }>,
 };
 
-export function roleHidden(role: DemoRole) {
-  return preschool.enabled && preschool.hiddenRoles.includes(role);
+/**
+ * The schools offered in the demo: the preschool, and Greenwood Public School
+ * (Nursery to Class 12) on the full K-12 LMS.
+ */
+export const demoSchools: SchoolId[] = ["westfield", "harborview"];
+
+export function isPreschool(school: SchoolId | "platform" | undefined) {
+  return (
+    preschool.enabled &&
+    !!school &&
+    preschool.schools.includes(school as SchoolId)
+  );
 }
 
-export function sectionHidden(role: DemoRole, slug: string) {
-  if (!preschool.enabled) return false;
-  return roleHidden(role) || preschool.hiddenSections[role].includes(slug);
+/**
+ * Without a school: hidden only when no demo school offers the role, which is
+ * what the static routes need. With a school: hidden in that school.
+ */
+export function roleHidden(role: DemoRole, school?: SchoolId | "platform") {
+  if (!preschool.hiddenRoles.includes(role)) return false;
+  if (school) return isPreschool(school);
+  return demoSchools.every(isPreschool);
+}
+
+export function sectionHidden(role: DemoRole, slug: string, school?: SchoolId) {
+  if (roleHidden(role, school)) return true;
+  if (school)
+    return isPreschool(school) && preschool.hiddenSections[role].includes(slug);
+  return (
+    demoSchools.every(isPreschool) &&
+    preschool.hiddenSections[role].includes(slug)
+  );
 }

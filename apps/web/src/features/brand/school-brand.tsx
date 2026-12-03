@@ -4,7 +4,6 @@ import { useState, type CSSProperties, type FormEvent } from "react";
 import Link from "next/link";
 import { ImageUp, RotateCcw, Save } from "lucide-react";
 import type { DemoRole, SchoolId } from "@/types/demo";
-import { preschool } from "@/features/preschool/config";
 import { schools } from "@/mocks/schools";
 import {
   brandPalette,
@@ -67,10 +66,8 @@ export function SchoolBrand({
       <span className="school-brand-text">
         <strong>{branding.displayName}</strong>
         <small>
-          {preschool.enabled
-            ? (schools.find((item) => item.id === school)?.location ??
-              "Powered by ACADMAXIS")
-            : "Powered by ACADMAXIS"}
+          {schools.find((item) => item.id === school)?.location ??
+            "Powered by ACADMAXIS"}
         </small>
       </span>
     </Link>

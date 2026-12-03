@@ -33,7 +33,7 @@ export function useDashboardSources() {
     href: (slug = "") => roleHref(demo.role, slug),
     /** A quick action, or nothing when the role has no such page. */
     action: (slug: string, label: string, icon: LucideIcon) =>
-      findNavItem(demo.role, slug)
+      findNavItem(demo.role, slug, demo.schoolId)
         ? [{ label, href: roleHref(demo.role, slug), icon }]
         : [],
     firstName: demo.data.person.name.split(" ")[0],

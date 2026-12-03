@@ -7,7 +7,11 @@ import type { AcademicSchool } from "@/services/academic-model";
 import { useAcademicState } from "@/services/academic-store";
 import type { AssignmentActor } from "@/services/assignment-model";
 import { listDemoSchools } from "@/services/demo-service";
-import { preschool } from "@/features/preschool/config";
+import {
+  demoSchools,
+  isPreschool,
+  roleHidden,
+} from "@/features/preschool/config";
 import { studentStage, type StudentStage } from "@/services/student-stage";
 import type { DemoRole, School, SchoolId } from "@/types/demo";
 import {
@@ -18,11 +22,16 @@ import {
 } from "./preferences";
 import { useWorkspaceSession } from "./session-guard";
 
-// Preschool mode offers only the preschool in school workspaces.
-const schools = listDemoSchools().filter(
-  ({ id }) => !preschool.enabled || preschool.schools.includes(id),
-);
-const defaultSchool = schools[0].id;
+/**
+ * The demo schools a role can open: the preschool and Greenwood Public School,
+ * minus any school that hides the role (children never sign in at the
+ * preschool, so students only see Greenwood).
+ */
+function schoolsFor(role: DemoRole) {
+  return listDemoSchools().filter(
+    ({ id }) => demoSchools.includes(id) && !roleHidden(role, id),
+  );
+}
 
 type DashboardData = NonNullable<ReturnType<typeof getAcademicDashboard>>;
 export type DemoContextValue = {
@@ -31,6 +40,8 @@ export type DemoContextValue = {
   schools: readonly School[];
   school: School;
   schoolId: SchoolId;
+  /** The selected school runs as a preschool (care pages, no K-12 tools). */
+  preschool: boolean;
   /** Shared academic records for the selected school. */
   records: AcademicSchool;
   data: DashboardData;
@@ -60,6 +71,8 @@ export function DemoProvider({
   fallback: ReactNode;
   children: ReactNode;
 }) {
+  const schools = schoolsFor(role);
+  const defaultSchool = schools[0].id;
   const [schoolPreference, setSchool] = usePreference(
     schoolPreferenceKey,
     defaultSchool,
@@ -89,6 +102,7 @@ export function DemoProvider({
     schools,
     school: data.school,
     schoolId,
+    preschool: isPreschool(schoolId),
     records,
     data,
     actor: {

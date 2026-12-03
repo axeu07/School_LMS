@@ -44,8 +44,13 @@ import {
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import type { DemoRole } from "@/types/demo";
-import { preschool, sectionHidden } from "@/features/preschool/config";
+import type { DemoRole, SchoolId } from "@/types/demo";
+import {
+  demoSchools,
+  isPreschool,
+  preschool,
+  sectionHidden,
+} from "@/features/preschool/config";
 
 /**
  * "live" pages use the shared demo records and working actions.
@@ -697,12 +702,12 @@ const preschoolGroups: Partial<Record<DemoRole, NavGroup>> = {
   },
 };
 
-function preschoolNavigation(role: DemoRole): NavGroup[] {
+function preschoolNavigation(role: DemoRole, school: SchoolId): NavGroup[] {
   const groups = fullNavigation[role]
     .map((group) => ({
       ...group,
       items: group.items
-        .filter((entry) => !sectionHidden(role, entry.slug))
+        .filter((entry) => !sectionHidden(role, entry.slug, school))
         .map((entry) => ({
           ...entry,
           ...preschool.renamed[role + "/" + entry.slug],
@@ -715,26 +720,35 @@ function preschoolNavigation(role: DemoRole): NavGroup[] {
   return [groups[0], extra, ...groups.slice(1)];
 }
 
-/** The menu each role actually sees. */
-export const navigation: Record<DemoRole, NavGroup[]> = preschool.enabled
-  ? (Object.fromEntries(
-      (Object.keys(fullNavigation) as DemoRole[]).map((role) => [
-        role,
-        preschoolNavigation(role),
-      ]),
-    ) as Record<DemoRole, NavGroup[]>)
-  : fullNavigation;
+/** The menu a role sees in one school: preschool menus or the full K-12 LMS. */
+export function navigationFor(role: DemoRole, school: SchoolId): NavGroup[] {
+  return isPreschool(school)
+    ? preschoolNavigation(role, school)
+    : fullNavigation[role];
+}
 
 export function roleHref(role: DemoRole, slug = "") {
   return "/demo/" + role + (slug ? "/" + slug : "");
 }
 
-export function navItems(role: DemoRole) {
-  return navigation[role].flatMap((group) =>
-    group.items.map((entry) => ({ ...entry, group: group.label })),
-  );
+type NavEntry = NavItem & { group: string };
+
+/**
+ * A role's pages in one school. Without a school: every page the role has in
+ * any demo school, so each one gets a static route.
+ */
+export function navItems(role: DemoRole, school?: SchoolId): NavEntry[] {
+  const flat = (groups: NavGroup[]) =>
+    groups.flatMap((group) =>
+      group.items.map((entry) => ({ ...entry, group: group.label })),
+    );
+  if (school) return flat(navigationFor(role, school));
+  const seen = new Set<string>();
+  return demoSchools
+    .flatMap((id) => flat(navigationFor(role, id)))
+    .filter((entry) => !seen.has(entry.slug) && !!seen.add(entry.slug));
 }
 
-export function findNavItem(role: DemoRole, slug: string) {
-  return navItems(role).find((entry) => entry.slug === slug);
+export function findNavItem(role: DemoRole, slug: string, school?: SchoolId) {
+  return navItems(role, school).find((entry) => entry.slug === slug);
 }

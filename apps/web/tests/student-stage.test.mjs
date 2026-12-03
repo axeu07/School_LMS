@@ -39,7 +39,7 @@ test("students up to Class 8 are junior; Class 9 and above are senior", () => {
   assert.equal(stageForGrade("Class 12"), "senior");
 });
 
-// Oak and Ivy (westfield) is a preschool, so the senior learner lives at Cedar.
+// The preschool demo (westfield) has no students, so the senior learner lives at Cedar.
 test("the Class 10 demo student has a senior workspace with real records", () => {
   const school = academicSeed.schools.cedar;
   assert.equal(studentStage(school, "cedar-student-0"), "junior");

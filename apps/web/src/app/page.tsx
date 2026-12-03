@@ -13,12 +13,14 @@ import { StatCards, TrendChart } from "@/features/demo/dashboard-widgets";
 import { roleIcons } from "@/features/demo/demo-ui";
 import { roleProfiles } from "@/mocks/academics";
 import { getDemoDashboard } from "@/services/demo-service";
-import { preschool, roleHidden } from "@/features/preschool/config";
+import { roleHidden } from "@/features/preschool/config";
 import { schools } from "@/mocks/schools";
 import { demoRoles } from "@/types/demo";
 
 const demo = "/demo/select-profile";
-const overview = getDemoDashboard("school-admin", "westfield")!;
+/** The marketing preview shows the K-12 school. */
+const previewSchool = schools.find((item) => item.id === "harborview")!;
+const overview = getDemoDashboard("school-admin", previewSchool.id)!;
 const features = [
   {
     icon: BookOpen,
@@ -99,7 +101,7 @@ export default function Home() {
                 <Activity size={16} />
               </div>
               <div className="preview-main">
-                <p>{schools[0].name}</p>
+                <p>{previewSchool.name}</p>
                 <h2>School overview</h2>
                 <StatCards stats={overview.stats} />
                 <TrendChart chart={overview.chart} />
@@ -157,7 +159,7 @@ export default function Home() {
           id="analytics"
           className="shell marketing-section spotlight-grid"
         >
-          {!preschool.enabled && (
+          {!roleHidden("student") && (
             <article className="spotlight spotlight-ai">
               <Sparkles size={26} aria-hidden="true" />
               <span>Simulated AI</span>
@@ -192,8 +194,8 @@ export default function Home() {
               <span>White-label workspaces</span>
               <h2>Give each institution its own identity.</h2>
               <p>
-                Switch between three fictional schools to preview separate
-                workspaces with their own names and records.
+                Switch between a preschool and a Nursery to Class 12 school to
+                preview separate workspaces with their own names and records.
               </p>
             </div>
             <Link

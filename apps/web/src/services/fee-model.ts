@@ -99,7 +99,7 @@ export const blankGateway: GatewayColumns = {
 /* ---------- Seed ---------- */
 
 const code = (school: SchoolId) =>
-  ({ westfield: "WA", harborview: "HI", cedar: "CG" })[school];
+  ({ westfield: "PD", harborview: "GP", cedar: "CG" })[school];
 const invoiceNumber = (school: SchoolId, n: number) =>
   "INV-" + code(school) + "-" + String(n).padStart(4, "0");
 const receiptNumber = (school: SchoolId, n: number) =>

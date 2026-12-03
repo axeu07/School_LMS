@@ -557,6 +557,21 @@ h3 {
   margin-top: 0.8rem;
   font-size: 1.12rem;
 }
+.profile-school {
+  margin-top: 3rem;
+}
+.profile-school h2 {
+  font-size: 1.45rem;
+  font-weight: 720;
+  letter-spacing: -0.02em;
+}
+.profile-school > p {
+  color: var(--muted);
+  margin-top: 0.3rem;
+}
+.profile-school .role-grid {
+  margin-top: 1.2rem;
+}
 .role-grid {
   margin-top: 2.4rem;
   display: grid;

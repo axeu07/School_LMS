@@ -133,12 +133,12 @@ export const academicRecords = [
   makeSchoolRecords(
     "harborview",
     ["Nisha Rao", "Leena Das", "Dev Menon", "Kiran Menon", "Isha Menon"],
-    ["Year 9 · Blue", "Year 8 · Gold"],
-    ["Statistics", "Marine Biology", "Literature"],
-    "Harborview Coastal Showcase",
-    "How do I tell a sample from a population?",
+    ["Class 8 · A", "Class 6 · B"],
+    ["Mathematics", "Science", "English"],
+    "Greenwood Annual Sports Day",
+    "How do I find the roots of a quadratic equation?",
     5,
-    ["Meera Iyer", "Year 10 · Blue"],
+    ["Meera Iyer", "Class 10 · A"],
   ),
   makeSchoolRecords(
     "cedar",
@@ -153,7 +153,7 @@ export const academicRecords = [
 ] satisfies SchoolRecords[];
 
 /**
- * Classmates for the preschool (Oak and Ivy), so each class has a real
+ * Classmates for the preschool demo, so each class has a real
  * roster. Each child has one parent account that is not a demo login.
  * `group` 0 is UKG · Sunflower, 1 is LKG · Daisy and 2 is Nursery · Tulip.
  */
@@ -173,6 +173,13 @@ export const preschoolClassmates: {
   { name: "Arjun Semwal", guardian: "Anjali Semwal", group: 2 },
   { name: "Kiara Bhandari", guardian: "Deepak Bhandari", group: 2 },
 ];
+
+/** Demo sign-in emails start with this, e.g. greenwood.teacher@example.test. */
+export const emailPrefix: Record<SchoolId, string> = {
+  westfield: "preschool",
+  harborview: "greenwood",
+  cedar: "cedar",
+};
 
 export const platformUser: Person = {
   id: "platform-admin",

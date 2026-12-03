@@ -26,23 +26,24 @@ export const brandingSeed: BrandingState = {
   version: 1,
   schools: {
     westfield: {
-      displayName: "Oak and Ivy",
+      displayName: "Preschool Demo",
       tagline: "Dehradun · Where little roots grow strong",
       primary: "#1f4a35",
       logo: oakIvyLogo,
-      code: "OAK26",
-      subdomain: "oakandivy",
+      code: "PRE26",
+      subdomain: "preschool",
       welcome:
-        "Welcome to Oak and Ivy, Dehradun. Sign in to follow your child's day.",
+        "Welcome to the Preschool Demo. Sign in to follow your child's day.",
     },
     harborview: {
-      displayName: "Harborview International",
-      tagline: "Learning by the sea",
-      primary: "#185483",
+      displayName: "Greenwood Public School",
+      tagline: "Dehradun · Nursery to Class 12",
+      primary: "#1d4f8c",
       logo: "",
-      code: "HBV26",
-      subdomain: "harborview",
-      welcome: "Sign in to Harborview International.",
+      code: "GPS26",
+      subdomain: "greenwood",
+      welcome:
+        "Welcome to Greenwood Public School. Sign in for classes, homework, tests and results.",
     },
     cedar: {
       displayName: "Cedar Grove College",

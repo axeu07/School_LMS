@@ -233,8 +233,9 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
 }
 
 export function SectionPage({ slug }: { slug: string }) {
-  const { role } = useDemo();
-  const entry = findNavItem(role, slug);
+  const { role, schoolId } = useDemo();
+  // Preschool-only pages don't exist at a K-12 school, and the other way round.
+  const entry = findNavItem(role, slug, schoolId);
   if (!entry) return <EmptyState>This page is unavailable.</EmptyState>;
   return (
     <>

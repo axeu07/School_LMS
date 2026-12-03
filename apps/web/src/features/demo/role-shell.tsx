@@ -40,7 +40,14 @@ export function RoleShell({
 }
 
 function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
-  const { schoolId, scopeKey, records, data, stage } = useDemo();
+  const {
+    schoolId,
+    scopeKey,
+    records,
+    data,
+    stage,
+    preschool: care,
+  } = useDemo();
   const branding = useSchoolBranding(schoolId);
   const personName = data.person.name;
   // Every saved change is attributed to whoever is using this workspace.
@@ -67,9 +74,7 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
       data-role={role}
       data-stage={stage}
       data-school={schoolId}
-      data-theme={
-        preschool.enabled && role !== "super-admin" ? "oak-ivy" : undefined
-      }
+      data-theme={care && role !== "super-admin" ? "oak-ivy" : undefined}
       data-collapsed={collapsed ? "true" : undefined}
       style={role === "super-admin" ? undefined : brandStyle(branding)}
     >
@@ -86,7 +91,7 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
       </aside>
       <div className="dashboard-stage">
         <DashboardHeader onOpenMenu={() => menu.current?.showModal()} />
-        {preschool.enabled && <UrgentBanner />}
+        {care && <UrgentBanner />}
         <main
           id="main-content"
           className="dashboard-main"
@@ -114,9 +119,7 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
         </button>
         <Sidebar role={role} onNavigate={() => menu.current?.close()} />
       </dialog>
-      {(!preschool.enabled || preschool.showAssistant) && (
-        <ChatAssistant key={scopeKey} />
-      )}
+      {(!care || preschool.showAssistant) && <ChatAssistant key={scopeKey} />}
     </div>
   );
 }

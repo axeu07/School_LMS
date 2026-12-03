@@ -1,4 +1,8 @@
-import { academicRecords, preschoolClassmates } from "@/mocks/academics";
+import {
+  academicRecords,
+  emailPrefix,
+  preschoolClassmates,
+} from "@/mocks/academics";
 import {
   academicTables,
   type AcademicSchool,
@@ -39,7 +43,7 @@ function seniorRows(source: Source, subjects: { id: string; name: string }[]) {
     teacher: {
       id: teacher,
       name: seniorTeachers[source.schoolId],
-      email: source.schoolId + ".senior@example.test",
+      email: emailPrefix[source.schoolId] + ".senior@example.test",
       availability: "Monday–Friday, 08:00–15:00",
       status: "Active",
     },
@@ -86,7 +90,7 @@ function seniorRows(source: Source, subjects: { id: string; name: string }[]) {
   };
 }
 
-/** Gives each preschool class a full roster (Oak and Ivy only). */
+/** Gives each preschool class a full roster (the preschool demo only). */
 function withClassmates(school: AcademicSchool, source: Source) {
   if (source.schoolId !== "westfield") return school;
   const prefix = source.schoolId;
@@ -196,7 +200,7 @@ export const academicSeed: AcademicState = {
           {
             id: source.teacher.id,
             name: source.teacher.name,
-            email: prefix + ".teacher@example.test",
+            email: emailPrefix[source.schoolId] + ".teacher@example.test",
             availability: "Monday–Friday, 08:00–15:00",
             status: "Active",
           },
@@ -205,7 +209,7 @@ export const academicSeed: AcademicState = {
             // sessions when a colleague is on approved leave.
             id: prefix + "-teacher-2",
             name: substituteTeachers[prefix],
-            email: prefix + ".faculty@example.test",
+            email: emailPrefix[source.schoolId] + ".faculty@example.test",
             availability: "Monday–Friday, 08:00–15:00",
             status: "Active",
           },
@@ -238,12 +242,12 @@ export const academicSeed: AcademicState = {
           {
             id: source.parent.id,
             name: source.parent.name,
-            email: prefix + ".family@example.test",
+            email: emailPrefix[source.schoolId] + ".family@example.test",
           },
           {
             id: prefix + "-guardian",
             name: "Sam Rivera",
-            email: prefix + ".guardian@example.test",
+            email: emailPrefix[source.schoolId] + ".guardian@example.test",
           },
         ],
         links: [

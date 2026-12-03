@@ -25,7 +25,7 @@ registerHooks({
 const source = (path) =>
   readFile(new URL("../src/" + path, import.meta.url), "utf8");
 
-const { fullNavigation, navigation, navItems, findNavItem, roleHref } =
+const { fullNavigation, navigationFor, navItems, findNavItem, roleHref } =
   await import("../src/features/demo/navigation.ts");
 const { academicSeed } = await import("../src/services/academic-seed.ts");
 const {
@@ -128,7 +128,7 @@ const fullExpected = {
   ],
 };
 
-/** What each role sees in preschool mode (Oak and Ivy). */
+/** What each role sees at the preschool demo (westfield). */
 const expected = {
   "super-admin": fullExpected["super-admin"],
   "school-admin": [
@@ -209,12 +209,15 @@ test("the full K-12 menus are kept, and every page still has a route", async () 
   }
 });
 
-test("preschool mode hides the student workspace and K-12 pages", () => {
-  assert.equal(navItems("student").length, 0);
-  const teacher = navItems("teacher").map((item) => item.slug);
+const P = "westfield"; // the preschool demo
+const K12 = "harborview"; // Greenwood Public School, Nursery to Class 12
+
+test("the preschool hides the student workspace and K-12 pages", () => {
+  assert.equal(navItems("student", P).length, 0);
+  const teacher = navItems("teacher", P).map((item) => item.slug);
   for (const slug of ["doubt-board", "assessments", "ai-tools", "courses"])
     assert.ok(!teacher.includes(slug), slug);
-  const parent = navItems("parent").map((item) => item.slug);
+  const parent = navItems("parent", P).map((item) => item.slug);
   for (const slug of ["homework", "performance", "assessments"])
     assert.ok(!parent.includes(slug), slug);
   for (const role of ["school-admin", "teacher", "parent"])
@@ -225,12 +228,36 @@ test("preschool mode hides the student workspace and K-12 pages", () => {
       "transport",
       "emergency",
     ])
-      assert.ok(findNavItem(role, slug), role + "/" + slug);
+      assert.ok(findNavItem(role, slug, P), role + "/" + slug);
+});
+
+test("Greenwood Public School gets the full K-12 menus and no preschool pages", () => {
+  for (const role of roles)
+    assert.deepEqual(
+      navItems(role, K12)
+        .map((item) => item.title)
+        .sort(),
+      [...fullExpected[role]].sort(),
+      role,
+    );
+  for (const slug of ["doubt-board", "assessments", "ai-tools", "courses"])
+    assert.ok(findNavItem("teacher", slug, K12), slug);
+  assert.ok(findNavItem("student", "ai-homework-helper", K12));
+  assert.equal(findNavItem("parent", "daily-diary", K12), undefined);
+});
+
+test("every page at either school has a static route", () => {
+  for (const role of roles) {
+    const all = navItems(role).map((item) => item.slug);
+    for (const school of [P, K12])
+      for (const item of navItems(role, school))
+        assert.ok(all.includes(item.slug), role + "/" + item.slug);
+  }
 });
 
 test("each role has its required menu, with Dashboard first", () => {
   for (const role of roles) {
-    const items = navItems(role);
+    const items = navItems(role, P);
     if (!items.length) continue; // hidden role
     assert.equal(items[0].slug, "", role + " starts with Dashboard");
     assert.deepEqual(
@@ -297,7 +324,10 @@ test("preview pages are labelled, and live pages never render previews", async (
     }
   }
   for (const role of roles)
-    for (const group of navigation[role])
+    for (const group of [
+      ...navigationFor(role, P),
+      ...navigationFor(role, K12),
+    ])
       for (const item of group.items) {
         assert.ok(["live", "preview"].includes(item.status));
         if (!item.slug) continue;

@@ -84,7 +84,7 @@ test("branding validates colour contrast, codes, subdomains and logos", () => {
     () =>
       saveBranding(brandingSeed, "school-admin", "westfield", "westfield", {
         ...value,
-        code: "HBV26",
+        code: "GPS26",
       }),
     /already uses this code/,
   );
@@ -121,7 +121,7 @@ test("branding validates colour contrast, codes, subdomains and logos", () => {
   assert.equal(state.schools.westfield.code, "WFA27");
   assert.equal(state.schools.westfield.primary, "#0b5d3b");
   assert.equal(findSchool(state, " wfa27 "), "westfield");
-  assert.equal(findSchool(state, "harborview.acadmaxis.example"), "harborview");
+  assert.equal(findSchool(state, "greenwood.acadmaxis.example"), "harborview");
   assert.equal(findSchool(state, "nope"), undefined);
   assert.equal(brandPalette("#4937b8")["--primary"], "#4937b8");
   assert.equal(branding.decodeBrandingState("{"), brandingSeed);
@@ -140,7 +140,7 @@ test("password sign-in, lockout and inactive accounts", () => {
   let result = auth.signIn(
     auth.authSeed,
     accounts,
-    "WESTFIELD.TEACHER@example.test",
+    "PRESCHOOL.TEACHER@example.test",
     auth.demoPassword,
     now,
   );
@@ -161,14 +161,14 @@ test("password sign-in, lockout and inactive accounts", () => {
     state = auth.signIn(
       state,
       accounts,
-      "westfield.admin@example.test",
+      "preschool.admin@example.test",
       "wrong",
       now,
     ).auth;
   result = auth.signIn(
     state,
     accounts,
-    "westfield.admin@example.test",
+    "preschool.admin@example.test",
     auth.demoPassword,
     now,
   );
@@ -176,7 +176,7 @@ test("password sign-in, lockout and inactive accounts", () => {
   result = auth.signIn(
     state,
     accounts,
-    "westfield.admin@example.test",
+    "preschool.admin@example.test",
     auth.demoPassword,
     at("2026-11-23T10:06:00Z"),
   );
@@ -275,7 +275,7 @@ test("parent OTP and password reset use expiring, hashed one-time codes", () => 
     /expired/,
   );
 
-  const email = "westfield.family@example.test";
+  const email = "preschool.family@example.test";
   state = auth.requestCode(
     auth.authSeed,
     accounts,
@@ -403,7 +403,7 @@ test("bulk import validates each row and applies only valid ones", () => {
       "LKG",
       "Daisy",
       "",
-      "westfield.family@example.test",
+      "preschool.family@example.test",
       "Guardian",
     ],
   ];
@@ -454,7 +454,7 @@ test("bulk import validates each row and applies only valid ones", () => {
     [
       ["email", "NAME"],
       ["new.teacher@example.test", "New Teacher"],
-      ["westfield.teacher@example.test", "Duplicate"],
+      ["preschool.teacher@example.test", "Duplicate"],
     ],
     id,
   );

@@ -1,11 +1,12 @@
 /**
- * The preschool build renamed classes and the school, so demo data saved by
- * the earlier K-12 build no longer matches. The first time this build runs in
+ * Builds that rename schools or classes (the preschool build, then the
+ * Preschool Demo and Greenwood Public School build) leave saved demo data
+ * that no longer matches. The first time this build runs in
  * a browser it clears the old demo records once, so every module starts from
  * the same fresh seed.
  */
 const marker = "school-lms-preschool-build";
-const build = "1";
+const build = "2";
 
 function resetOldDemoData() {
   try {

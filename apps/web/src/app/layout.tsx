@@ -35,7 +35,7 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "Oak and Ivy, Dehradun | Preschool app",
+  title: "ACADMAXIS | School and preschool demo",
   description:
     "Explore an interactive learning management system demo for schools and colleges.",
 };

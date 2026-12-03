@@ -26,7 +26,8 @@ import { currentEnrollment } from "@/services/academic-model";
 import { AcademicWorkspace } from "../academic-workspace";
 import { useDemo } from "../demo-context";
 import { EmptyState, Meter, StatCards, TrendChart } from "../dashboard-widgets";
-import { navigation } from "../navigation";
+import { navigationFor } from "../navigation";
+import { demoRoles } from "@/types/demo";
 import { SectionCard } from "../page-header";
 
 export function AcademicPage({ tables }: { tables: AcademicTable[] }) {
@@ -332,7 +333,7 @@ export function SchoolSettings() {
   ).length;
   const limit = planLimits[school.plan] ?? 2000;
   const modules = new Map<string, "live" | "preview">();
-  for (const groups of Object.values(navigation))
+  for (const groups of demoRoles.map((role) => navigationFor(role, schoolId)))
     for (const group of groups)
       for (const entry of group.items)
         if (entry.slug && !modules.has(entry.title))

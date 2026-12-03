@@ -70,7 +70,7 @@ export function SignIn({ scope }: { scope: AccountScope }) {
   const params = useSearchParams();
   // Hidden roles (children, in the preschool) have no sign-in.
   const accounts = accountsFor(academic, scope).filter(
-    (account) => !roleHidden(account.role),
+    (account) => !roleHidden(account.role, scope),
   );
   const [view, setView] = useState<View>("password");
   const [identifier, setIdentifier] = useState("");
@@ -339,7 +339,7 @@ export function SignIn({ scope }: { scope: AccountScope }) {
               {view === "password" && (
                 <form className="auth-form" onSubmit={submitPassword}>
                   <label>
-                    {platform || roleHidden("student")
+                    {platform || roleHidden("student", scope)
                       ? "Email"
                       : "Email or student number"}
                     <input

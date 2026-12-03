@@ -194,7 +194,7 @@ function seedSchool(schoolId: SchoolId): CommunicationSchool {
       description: "Students read and discuss a short story in small groups.",
     }),
   ];
-  // Oak and Ivy is a preschool: same dates, preschool-friendly events.
+  // The preschool demo: same dates, preschool-friendly events.
   if (source.schoolId === "westfield") {
     const preschool: Record<string, Partial<SchoolEvent>> = {
       midterms: {

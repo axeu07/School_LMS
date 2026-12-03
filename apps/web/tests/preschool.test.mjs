@@ -26,7 +26,7 @@ const { buildPreschoolSeed } =
   await import("../src/services/preschool-seed.ts");
 const { academicDemoSeed } = await import("../src/services/academic-seed.ts");
 const sim = await import("../src/services/transport-sim.ts");
-const { preschool, sectionHidden, roleHidden } =
+const { demoSchools, isPreschool, preschool, sectionHidden, roleHidden } =
   await import("../src/features/preschool/config.ts");
 
 const W = "westfield";
@@ -44,16 +44,28 @@ const otherParent = { school: W, role: "parent", person: "westfield-family-0" };
 const teacher = { school: W, role: "teacher", person: "westfield-teacher" };
 const admin = { school: W, role: "school-admin", person: "westfield-admin" };
 
-test("preschool mode hides the student role and K-12 pages without deleting them", () => {
+test("the preschool hides the student role and K-12 pages without deleting them", () => {
   assert.equal(preschool.enabled, true);
-  assert.equal(roleHidden("student"), true);
-  assert.equal(roleHidden("parent"), false);
+  assert.equal(roleHidden("student", W), true);
+  assert.equal(roleHidden("parent", W), false);
   for (const slug of ["doubt-board", "assessments", "ai-tools", "courses"])
-    assert.equal(sectionHidden("teacher", slug), true, slug);
+    assert.equal(sectionHidden("teacher", slug, W), true, slug);
   for (const slug of ["homework", "performance", "assessments"])
-    assert.equal(sectionHidden("parent", slug), true, slug);
-  assert.equal(sectionHidden("parent", "fees"), false);
-  assert.equal(sectionHidden("teacher", "attendance"), false);
+    assert.equal(sectionHidden("parent", slug, W), true, slug);
+  assert.equal(sectionHidden("parent", "fees", W), false);
+  assert.equal(sectionHidden("teacher", "attendance", W), false);
+});
+
+test("Greenwood Public School keeps the full K-12 LMS", () => {
+  const G = "harborview";
+  assert.equal(isPreschool(W), true);
+  assert.equal(isPreschool(G), false);
+  assert.equal(roleHidden("student", G), false);
+  for (const slug of ["doubt-board", "assessments", "ai-tools", "courses"])
+    assert.equal(sectionHidden("teacher", slug, G), false, slug);
+  // The student route exists because Greenwood offers it.
+  assert.equal(roleHidden("student"), false);
+  assert.deepEqual(demoSchools, [W, G]);
 });
 
 test("the demo roster gives each preschool class several children", () => {
