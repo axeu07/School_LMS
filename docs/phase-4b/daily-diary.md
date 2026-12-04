@@ -72,3 +72,20 @@ The daily diary (module `daily-diary`) is now server-backed for client schools. 
 - On the client diary roster, allergies are left out until Health (4B.3) is server-backed.
 - The platform has no staff-erasure flow. Authors are linked by membership, so a future one will apply to diaries automatically.
 - Photos, attachments and extra fields (Phase 5). Email and WhatsApp delivery of diary notifications (Phase 5).
+
+## Handover for Phase 4B.7 integration
+
+The full record is in `PARALLEL_CONTRACT.md` section 6.
+
+- **Pending fee verification:** `verify-products.js` passed 5/6 here. Its last check, the in-app fee reminder in the parent's bell, needs an invoice that the fees browser suite (`fees-setup.mjs`, then `fees-browser.mjs`) creates first, and that suite wasn't run in this worktree. The same behaviour passes in the API suite. Re-run it in the full regression, in `run-all.sh` order.
+- **Shared audit masking:** `20261212090000_preschool_daily_diary` redefines `acadmaxis_audit_row()` from its latest version (`20261205090000_communication_doubts`). The only change is the `DiaryEntry` and `DiaryReceipt` `private_keys` lines. Any later redefinition must keep them. Health uses its own `acadmaxis_audit_care_row`.
+- **Notification migration ownership:** this branch owns `20261212110000_preschool_care_notification_kinds`. It is the only migration that changes `InAppNotification_check`, and it allows all five care kinds (diary, health, emergency, pickup, transport) on top of the existing ones. Merge it once. Health and Operations add no constraint migration of their own.
+- **Temporary database changes:**
+  - In `lms_diary_db`, with the user's consent, two empty Diary* tables and one misnamed `_prisma_migrations` row were dropped, then the migration was reapplied under its allocated name.
+  - `lms_health_db` and `lms_operations_db` each carry a test-only widened notification check (each session's own script, not a migration). Fresh integration databases don't need it.
+  - Verification records start with `verify-diary-`.
+- **Integration dependencies:**
+  - Merge order: `preschool-diary` first.
+  - Then run `node apps/api/scripts/sync-lms-models.js`, which copies `care/diary-model.ts` and the `NotificationKind` union.
+  - Keep every side of the appended shared files, and expect a conflict on the reformatted `NotificationKind` line.
+  - `dashboards.preschool.available` flips only once all five care modules are server-backed.
