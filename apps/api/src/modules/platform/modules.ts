@@ -58,7 +58,7 @@ export const moduleCatalog = {
     custom: true,
     pending: true,
   },
-  health: { label: "Health and medical records", custom: true, pending: true },
+  health: { label: "Health and medical records", custom: true },
   transport: {
     label: "Transport and bus tracking",
     custom: true,
@@ -67,7 +67,6 @@ export const moduleCatalog = {
   emergency: {
     label: "Emergency contacts and alerts",
     custom: true,
-    pending: true,
   },
 } as const satisfies Record<
   string,

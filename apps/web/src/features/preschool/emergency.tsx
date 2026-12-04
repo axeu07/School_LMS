@@ -18,17 +18,38 @@ import {
 } from "lucide-react";
 import {
   acknowledgeBroadcast,
+  acknowledgedBy,
   broadcastCategories,
   broadcastFamilies,
+  broadcastLive,
   broadcastsFor,
   changeContact,
   closeBroadcast,
   contactsOf,
+  expiryChoices,
+  phoneLabel,
+  recipientsOf,
   saveContact,
   sendBroadcast,
   teacherSections,
   type Broadcast,
+  type PreschoolState,
 } from "@/services/preschool-model";
+import * as care from "@/services/care/emergency-model";
+import type { EmergencySchool } from "@/services/care/emergency-model";
+import type { AcademicSchool } from "@/services/academic-model";
+import type { AssignmentActor } from "@/services/assignment-model";
+import { getClientSchool } from "@/services/local-store";
+import {
+  acknowledgeServerBroadcast,
+  changeServerContact,
+  closeServerBroadcast,
+  saveServerContact,
+  saveServerExpiry,
+  sendServerBroadcast,
+  useServerEmergency,
+  type ServerEmergency,
+} from "@/services/server-emergency";
 import {
   updatePreschoolState,
   usePreschoolSchool,
@@ -47,6 +68,7 @@ import {
   Card,
   Empty,
   Modal,
+  Note,
   Pill,
   Ready,
   usePreschool,
@@ -55,12 +77,15 @@ import {
 
 export function EmergencyPage() {
   const p = usePreschool();
+  const e = useEmergencyRecords(p.school, p.records, p.actor);
   return (
     <Ready now={p.now}>
-      {p.role === "parent" ? (
-        <ParentEmergency p={p} />
+      {e.loading ? (
+        <Empty>Loading emergency records…</Empty>
+      ) : p.role === "parent" ? (
+        <ParentEmergency p={p} e={e} />
       ) : (
-        <StaffEmergency p={p} />
+        <StaffEmergency p={p} e={e} />
       )}
       {p.toast.element}
     </Ready>
@@ -84,6 +109,54 @@ const schoolNumbers = [
 ];
 
 const tel = (phone: string) => "tel:" + phone.replace(/\s/g, "");
+
+const emptyEmergency: ServerEmergency = {
+  contacts: [],
+  broadcasts: [],
+  expiryHours: care.defaultExpiryHours,
+  restricted: false,
+};
+
+/**
+ * The emergency records on screen and how to change them. A demo school
+ * keeps them in this browser; a client school's come from the server
+ * (4B.5). Both run the same care rule first, so a refused change shows the
+ * same message; a client school's change is then saved on the server.
+ */
+function useEmergencyRecords(
+  demo: EmergencySchool,
+  records: AcademicSchool,
+  actor: AssignmentActor,
+) {
+  const slug = getClientSchool();
+  const server = useServerEmergency(slug);
+  const school: EmergencySchool = slug ? (server ?? emptyEmergency) : demo;
+  const apply = (
+    rule: (school: EmergencySchool) => EmergencySchool,
+    local: (state: PreschoolState) => PreschoolState,
+    send: (
+      slug: string,
+      optimistic: (doc: ServerEmergency) => ServerEmergency,
+    ) => Promise<boolean>,
+  ) => {
+    if (!slug) {
+      updatePreschoolState(local);
+      return;
+    }
+    const next = rule(server ?? emptyEmergency);
+    void send(slug, (doc) => ({ ...doc, ...next }));
+  };
+  return {
+    school,
+    slug,
+    alerts: broadcastsFor(school as never, records, actor),
+    loading: !!slug && !server,
+    restricted: !!server?.restricted,
+    expiryHours: server?.expiryHours ?? care.defaultExpiryHours,
+    apply,
+  };
+}
+type EmergencyRecords = ReturnType<typeof useEmergencyRecords>;
 const sentLabel = (iso: string) => formatDateTime(localDateTime(new Date(iso)));
 
 function CategoryIcon({ category }: { category: Broadcast["category"] }) {
@@ -98,12 +171,13 @@ function CategoryIcon({ category }: { category: Broadcast["category"] }) {
 /** Active alerts a parent has not acknowledged, shown above every page. */
 export function UrgentBanner() {
   const { role, records, actor, schoolId } = useDemo();
-  const school = usePreschoolSchool(schoolId);
+  const e = useEmergencyRecords(usePreschoolSchool(schoolId), records, actor);
   const [hidden, setHidden] = useState<string[]>([]);
   if (role !== "parent") return null;
-  const alerts = broadcastsFor(school, records, actor).filter(
+  const now = new Date().toISOString();
+  const alerts = e.alerts.filter(
     (item) =>
-      item.active &&
+      broadcastLive(item, now) &&
       !item.acks.includes(actor.person) &&
       !hidden.includes(item.id),
   );
@@ -123,8 +197,12 @@ export function UrgentBanner() {
           type="button"
           className="button button-white"
           onClick={() =>
-            updatePreschoolState((state) =>
-              acknowledgeBroadcast(state, records, actor, alert.id),
+            e.apply(
+              (school) =>
+                care.acknowledgeBroadcast(school, records, actor, alert.id),
+              (state) => acknowledgeBroadcast(state, records, actor, alert.id),
+              (slug, optimistic) =>
+                acknowledgeServerBroadcast(slug, alert.id, optimistic),
             )
           }
         >
@@ -148,15 +226,26 @@ export function UrgentBanner() {
 
 /* ---------- Parent ---------- */
 
-function ParentEmergency({ p }: { p: Preschool }) {
+function ParentEmergency({ p, e }: { p: Preschool; e: EmergencyRecords }) {
   const child = p.data.child;
   const [form, setForm] = useState<FormConfig>();
   if (!child) return <Empty>No children are linked to your account.</Empty>;
   const first = child.name.split(" ")[0];
-  const contacts = contactsOf(p.school, child.id);
-  const alerts = broadcastsFor(p.school, p.records, p.actor);
-  const active = alerts.filter((item) => item.active);
-  const past = alerts.filter((item) => !item.active);
+  const contacts = contactsOf(e.school, child.id);
+  const active = e.alerts.filter((item) => broadcastLive(item, p.iso));
+  const past = e.alerts.filter((item) => !broadcastLive(item, p.iso));
+  const move = (id: string, change: "remove" | "up", success: string) =>
+    p.toast.run(
+      () =>
+        e.apply(
+          (school) =>
+            care.changeContact(school, p.records, p.actor, id, change),
+          (state) => changeContact(state, p.records, p.actor, id, change),
+          (slug, optimistic) =>
+            changeServerContact(slug, id, change, optimistic),
+        ),
+      success,
+    );
   const edit = (contact?: (typeof contacts)[number]) =>
     setForm({
       title: contact ? "Edit emergency contact" : "Add emergency contact",
@@ -164,24 +253,31 @@ function ParentEmergency({ p }: { p: Preschool }) {
       fields: [
         { name: "name", label: "Name" },
         { name: "relation", label: "Relation to " + first },
-        { name: "phone", label: "Mobile number" },
+        {
+          name: "phone",
+          label: "Phone number",
+          hint: "Indian numbers need no code; add +country code for others.",
+        },
       ],
       values: contact
         ? {
             name: contact.name,
             relation: contact.relation,
-            phone: contact.phone,
+            phone: phoneLabel(contact.phone),
           }
         : {},
       onSubmit: (data) => {
-        updatePreschoolState((state) =>
-          saveContact(state, p.records, p.actor, {
-            id: contact?.id,
-            student: child.id,
-            name: String(data.get("name")),
-            relation: String(data.get("relation")),
-            phone: String(data.get("phone")),
-          }),
+        const input = {
+          id: contact?.id,
+          student: child.id,
+          name: String(data.get("name")),
+          relation: String(data.get("relation")),
+          phone: String(data.get("phone")),
+        };
+        e.apply(
+          (school) => care.saveContact(school, p.records, p.actor, input),
+          (state) => saveContact(state, p.records, p.actor, input),
+          (slug, optimistic) => saveServerContact(slug, input, optimistic),
         );
         p.toast.show(contact ? "Contact updated." : "Emergency contact added.");
       },
@@ -198,9 +294,30 @@ function ParentEmergency({ p }: { p: Preschool }) {
                 alert={alert}
                 acknowledged={alert.acks.includes(p.actor.person)}
                 onAck={() =>
-                  p.act(
-                    (state) =>
-                      acknowledgeBroadcast(state, p.records, p.actor, alert.id),
+                  p.toast.run(
+                    () =>
+                      e.apply(
+                        (school) =>
+                          care.acknowledgeBroadcast(
+                            school,
+                            p.records,
+                            p.actor,
+                            alert.id,
+                          ),
+                        (state) =>
+                          acknowledgeBroadcast(
+                            state,
+                            p.records,
+                            p.actor,
+                            alert.id,
+                          ),
+                        (slug, optimistic) =>
+                          acknowledgeServerBroadcast(
+                            slug,
+                            alert.id,
+                            optimistic,
+                          ),
+                      ),
                     "Thanks, the school knows you've seen this.",
                   )
                 }
@@ -236,7 +353,7 @@ function ParentEmergency({ p }: { p: Preschool }) {
                   <strong>{contact.name}</strong>
                   <small>
                     {contact.relation} ·{" "}
-                    <a href={tel(contact.phone)}>{contact.phone}</a>
+                    <a href={tel(contact.phone)}>{phoneLabel(contact.phone)}</a>
                   </small>
                 </span>
                 <span className="pk-row">
@@ -246,17 +363,7 @@ function ParentEmergency({ p }: { p: Preschool }) {
                       className="icon-button"
                       aria-label={"Call " + contact.name + " earlier"}
                       onClick={() =>
-                        p.act(
-                          (state) =>
-                            changeContact(
-                              state,
-                              p.records,
-                              p.actor,
-                              contact.id,
-                              "up",
-                            ),
-                          contact.name + " moved up.",
-                        )
+                        move(contact.id, "up", contact.name + " moved up.")
                       }
                     >
                       <ArrowUp size={15} aria-hidden="true" />
@@ -276,17 +383,7 @@ function ParentEmergency({ p }: { p: Preschool }) {
                     aria-label={"Remove " + contact.name}
                     onClick={() =>
                       confirmAction("Remove " + contact.name + "?") &&
-                      p.act(
-                        (state) =>
-                          changeContact(
-                            state,
-                            p.records,
-                            p.actor,
-                            contact.id,
-                            "remove",
-                          ),
-                        contact.name + " removed.",
-                      )
+                      move(contact.id, "remove", contact.name + " removed.")
                     }
                   >
                     <Trash2 size={15} aria-hidden="true" />
@@ -401,14 +498,14 @@ const templates: Record<
   blank: { title: "", message: "", category: "General" },
 };
 
-function StaffEmergency({ p }: { p: Preschool }) {
+function StaffEmergency({ p, e }: { p: Preschool; e: EmergencyRecords }) {
   const [composing, setComposing] = useState<keyof typeof templates>();
   const [query, setQuery] = useState("");
   const own =
     p.role === "teacher"
       ? teacherSections(p.records, p.actor.person)
       : p.records.sections;
-  const alerts = broadcastsFor(p.school, p.records, p.actor);
+  const alerts = e.alerts;
   const term = query.trim().toLowerCase();
   const directory = p.children.filter((child) =>
     (child.name + " " + child.sectionLabel).toLowerCase().includes(term),
@@ -421,11 +518,31 @@ function StaffEmergency({ p }: { p: Preschool }) {
         icon={Siren}
         title="Send an urgent alert"
         subtitle={
-          p.role === "teacher"
-            ? "Alerts go to the families of your classes by app notification, SMS and WhatsApp."
-            : "Alerts go to every family, or one class, by app notification, SMS and WhatsApp."
+          (p.role === "teacher"
+            ? "Alerts go to the families of your classes by app notification"
+            : "Alerts go to every family, or one class, by app notification") +
+          (e.slug
+            ? ". SMS and WhatsApp are not connected yet."
+            : ", SMS and WhatsApp.")
         }
       >
+        {e.slug && p.role === "school-admin" && !e.restricted && (
+          <label className="field-hint">
+            Alerts close by themselves after{" "}
+            <select
+              value={e.expiryHours}
+              onChange={(event) =>
+                void saveServerExpiry(e.slug!, Number(event.target.value))
+              }
+            >
+              {expiryChoices.map((hours) => (
+                <option key={hours} value={hours}>
+                  {hours} hours
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
         <div className="pk-templates">
           <button type="button" onClick={() => setComposing("rain")}>
             <CloudRain size={20} aria-hidden="true" />
@@ -458,15 +575,14 @@ function StaffEmergency({ p }: { p: Preschool }) {
         {alerts.length ? (
           <ul className="pk-alerts">
             {alerts.map((alert) => {
-              const families = broadcastFamilies(p.records, alert.audience);
-              const seen = alert.acks.filter((id) =>
-                families.includes(id),
-              ).length;
+              const families = recipientsOf(p.records, alert);
+              const seen = acknowledgedBy(p.records, alert).length;
               const percent = families.length
                 ? Math.round((seen / families.length) * 100)
                 : 0;
               const canClose =
-                alert.active &&
+                !e.restricted &&
+                broadcastLive(alert, p.iso) &&
                 (p.role === "school-admin" || alert.byId === p.actor.person);
               return (
                 <AlertRow
@@ -494,13 +610,29 @@ function StaffEmergency({ p }: { p: Preschool }) {
                           type="button"
                           className="text-button"
                           onClick={() =>
-                            p.act(
-                              (state) =>
-                                closeBroadcast(
-                                  state,
-                                  p.records,
-                                  p.actor,
-                                  alert.id,
+                            p.toast.run(
+                              () =>
+                                e.apply(
+                                  (school) =>
+                                    care.closeBroadcast(
+                                      school,
+                                      p.records,
+                                      p.actor,
+                                      alert.id,
+                                    ),
+                                  (state) =>
+                                    closeBroadcast(
+                                      state,
+                                      p.records,
+                                      p.actor,
+                                      alert.id,
+                                    ),
+                                  (slug, optimistic) =>
+                                    closeServerBroadcast(
+                                      slug,
+                                      alert.id,
+                                      optimistic,
+                                    ),
                                 ),
                               "Alert closed. Families no longer see the banner.",
                             )
@@ -523,7 +655,11 @@ function StaffEmergency({ p }: { p: Preschool }) {
       <Card
         icon={Phone}
         title="Emergency contacts"
-        subtitle="Who to call for each child, in order."
+        subtitle={
+          e.restricted
+            ? "Contact details are hidden in support sessions."
+            : "Who to call for each child, in order."
+        }
         actions={
           <label className="pk-search">
             <Search size={15} aria-hidden="true" />
@@ -547,7 +683,7 @@ function StaffEmergency({ p }: { p: Preschool }) {
             </thead>
             <tbody>
               {directory.map((child) => {
-                const contacts = contactsOf(p.school, child.id);
+                const contacts = contactsOf(e.school, child.id);
                 return (
                   <tr key={child.id}>
                     <td>
@@ -564,7 +700,7 @@ function StaffEmergency({ p }: { p: Preschool }) {
                         {contacts[index] ? (
                           <span className="pk-cell-time">
                             <a href={tel(contacts[index].phone)}>
-                              {contacts[index].phone}
+                              {phoneLabel(contacts[index].phone)}
                             </a>
                             <small>
                               {contacts[index].name} ·{" "}
@@ -593,6 +729,7 @@ function StaffEmergency({ p }: { p: Preschool }) {
           <ComposeForm
             key={composing}
             p={p}
+            e={e}
             sections={own}
             initial={draft}
             onDone={() => setComposing(undefined)}
@@ -605,11 +742,13 @@ function StaffEmergency({ p }: { p: Preschool }) {
 
 function ComposeForm({
   p,
+  e,
   sections,
   initial,
   onDone,
 }: {
   p: Preschool;
+  e: EmergencyRecords;
   sections: { id: string; grade: string; name: string }[];
   initial: (typeof templates)[string];
   onDone: () => void;
@@ -617,7 +756,8 @@ function ComposeForm({
   const [form, setForm] = useState({
     ...initial,
     audience: p.role === "teacher" ? (sections[0]?.id ?? "") : "all",
-    channels: ["SMS", "WhatsApp"],
+    // Client schools: in-app only until Phase 5 connects SMS and WhatsApp.
+    channels: e.slug ? [] : ["SMS", "WhatsApp"],
   });
   const [error, setError] = useState("");
   const families = form.audience
@@ -629,8 +769,29 @@ function ComposeForm({
       onSubmit={(event) => {
         event.preventDefault();
         try {
-          updatePreschoolState((state) =>
-            sendBroadcast(state, p.records, p.actor, form, p.iso),
+          e.apply(
+            (school) =>
+              care.sendBroadcast(
+                school,
+                p.records,
+                p.actor,
+                form,
+                p.iso,
+                undefined,
+                e.expiryHours,
+              ),
+            (state) => sendBroadcast(state, p.records, p.actor, form, p.iso),
+            (slug, optimistic) =>
+              sendServerBroadcast(
+                slug,
+                {
+                  title: form.title,
+                  message: form.message,
+                  category: form.category,
+                  audience: form.audience,
+                },
+                optimistic,
+              ),
           );
           p.toast.show("Alert sent to " + families + " families.");
           onDone();
@@ -695,26 +856,32 @@ function ComposeForm({
           }
         />
       </label>
-      <fieldset className="pk-inline-checks">
-        <legend>Also send by</legend>
-        {["SMS", "WhatsApp"].map((channel) => (
-          <label key={channel} className="check-row">
-            <input
-              type="checkbox"
-              checked={form.channels.includes(channel)}
-              onChange={(event) =>
-                setForm({
-                  ...form,
-                  channels: event.target.checked
-                    ? [...form.channels, channel]
-                    : form.channels.filter((item) => item !== channel),
-                })
-              }
-            />
-            {channel}
-          </label>
-        ))}
-      </fieldset>
+      {e.slug ? (
+        <Note>
+          Sent as an app notification. SMS and WhatsApp are not connected yet.
+        </Note>
+      ) : (
+        <fieldset className="pk-inline-checks">
+          <legend>Also send by</legend>
+          {["SMS", "WhatsApp"].map((channel) => (
+            <label key={channel} className="check-row">
+              <input
+                type="checkbox"
+                checked={form.channels.includes(channel)}
+                onChange={(event) =>
+                  setForm({
+                    ...form,
+                    channels: event.target.checked
+                      ? [...form.channels, channel]
+                      : form.channels.filter((item) => item !== channel),
+                  })
+                }
+              />
+              {channel}
+            </label>
+          ))}
+        </fieldset>
+      )}
       <p className="field-hint">
         Reaches {families} families. Parents see a banner at the top of the app
         until they tap “Got it”.

@@ -14,7 +14,10 @@ export type NotificationKind =
   | "reminder"
   | "fee"
   // 4B.2 daily diary
-  | "diary";
+  | "diary"
+  // 4B.3 health and 4B.5 emergency (sent by the server for client schools)
+  | "health"
+  | "emergency";
 
 export type AppNotification = {
   id: string;

@@ -117,6 +117,18 @@ model School {
   // 4B.2 daily diary
   diaryEntries     DiaryEntry[]
   diaryReceipts    DiaryReceipt[]
+  // 4B.3 health
+  healthProfiles      HealthProfile[]
+  healthAllergies     HealthAllergy[]
+  healthMedicines     HealthMedicine[]
+  healthVaccinations  HealthVaccination[]
+  healthIncidents     HealthIncident[]
+  healthCorrections   HealthIncidentCorrection[]
+  // 4B.5 emergency
+  emergencyContacts   EmergencyContact[]
+  emergencyBroadcasts EmergencyBroadcast[]
+  emergencyRecipients EmergencyBroadcastRecipient[]
+  emergencySettings   EmergencySettings?
   createdAt        DateTime              @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime              @updatedAt @db.Timestamptz(3)
 }
@@ -199,6 +211,14 @@ model SchoolMembership {
   diariesAbout           DiaryEntry[]                @relation("DiaryStudent")
   diariesWritten         DiaryEntry[]                @relation("DiaryAuthor")
   diaryReceipts          DiaryReceipt[]              @relation("DiaryGuardian")
+  // 4B.3 health
+  healthProfile           HealthProfile[]               @relation("HealthProfileStudent")
+  healthIncidents         HealthIncident[]              @relation("HealthIncidentStudent")
+  healthIncidentsReported HealthIncident[]              @relation("HealthIncidentReporter")
+  // 4B.5 emergency
+  emergencyContacts       EmergencyContact[]            @relation("EmergencyContactStudent")
+  emergencyBroadcasts     EmergencyBroadcast[]          @relation("EmergencyBroadcastSender")
+  emergencyAlerts         EmergencyBroadcastRecipient[] @relation("EmergencyRecipient")
   createdAt              DateTime                    @default(now()) @db.Timestamptz(3)
   updatedAt              DateTime                    @updatedAt @db.Timestamptz(3)
 
@@ -1290,4 +1310,215 @@ model DiaryReceipt {
 
   @@id([schoolId, diaryId, guardianMembershipId])
   @@index([schoolId, guardianMembershipId])
+}
+// ---- Phase 4B.3: health ----
+
+/// A child's health profile (services/care/health-model.ts). Medical values
+/// never reach the audit trail: acadmaxis_audit_care_row() masks them.
+/// Deleted when the child's data is erased.
+model HealthProfile {
+  id                    String              @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId              String              @db.Uuid
+  studentMembershipId   String              @db.Uuid
+  bloodGroup            String              @default("Not known") @db.VarChar(12)
+  conditions            String              @default("") @db.VarChar(1000)
+  doctorName            String              @default("") @db.VarChar(120)
+  doctorClinic          String              @default("") @db.VarChar(160)
+  /// E.164, or as first entered for older records.
+  doctorPhone           String              @default("") @db.VarChar(24)
+  /// Who last saved it (a parent or the School Admin).
+  updatedByMembershipId String?             @db.Uuid
+  updated               DateTime            @db.Timestamptz(3)
+  school                School              @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student               SchoolMembership    @relation("HealthProfileStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  allergies             HealthAllergy[]
+  medicines             HealthMedicine[]
+  vaccinations          HealthVaccination[]
+  createdAt             DateTime            @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime            @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, studentMembershipId])
+}
+
+model HealthAllergy {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId  String        @db.Uuid
+  profileId String        @db.Uuid
+  position  Int
+  name      String        @db.VarChar(120)
+  /// Mild, Moderate or Severe.
+  severity  String        @db.VarChar(10)
+  reaction  String        @default("") @db.VarChar(300)
+  action    String        @db.VarChar(500)
+  school    School        @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  profile   HealthProfile @relation(fields: [schoolId, profileId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, profileId])
+}
+
+/// A medicine staff give at school. Staff give it only once a linked parent
+/// has authorised it as it stands (authorisedAt); a change clears that.
+model HealthMedicine {
+  id                       String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId                 String        @db.Uuid
+  profileId                String        @db.Uuid
+  position                 Int
+  name                     String        @db.VarChar(120)
+  dose                     String        @db.VarChar(80)
+  /// "HH:MM" in the school's time zone.
+  time                     String        @db.VarChar(5)
+  until                    DateTime      @db.Date
+  notes                    String        @default("") @db.VarChar(300)
+  authorisedAt             DateTime?     @db.Timestamptz(3)
+  authorisedByMembershipId String?       @db.Uuid
+  school                   School        @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  profile                  HealthProfile @relation(fields: [schoolId, profileId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt                DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt                DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, profileId])
+}
+
+model HealthVaccination {
+  id        String        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId  String        @db.Uuid
+  profileId String        @db.Uuid
+  position  Int
+  name      String        @db.VarChar(120)
+  dueOn     DateTime      @db.Date
+  givenOn   DateTime?     @db.Date
+  school    School        @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  profile   HealthProfile @relation(fields: [schoolId, profileId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, profileId])
+}
+
+/// An incident report. The report itself never changes; corrections are
+/// added as dated notes. On erasure the child, the text and the family's
+/// acknowledgement are removed and anonymisedAt is set; kind and date stay.
+model HealthIncident {
+  id                         String                     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId                   String                     @db.Uuid
+  studentMembershipId        String?                    @db.Uuid
+  occurredOn                 DateTime                   @db.Date
+  time                       String                     @db.VarChar(5)
+  kind                       String                     @db.VarChar(40)
+  description                String                     @db.VarChar(2000)
+  action                     String                     @db.VarChar(2000)
+  reportedByMembershipId     String?                    @db.Uuid
+  /// Awaiting acknowledgement or Acknowledged.
+  status                     String                     @db.VarChar(30)
+  acknowledgedAt             DateTime?                  @db.Timestamptz(3)
+  acknowledgedByMembershipId String?                    @db.Uuid
+  parentNote                 String?                    @db.VarChar(300)
+  anonymisedAt               DateTime?                  @db.Timestamptz(3)
+  reported                   DateTime                   @db.Timestamptz(3)
+  school                     School                     @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student                    SchoolMembership?          @relation("HealthIncidentStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  reportedBy                 SchoolMembership?          @relation("HealthIncidentReporter", fields: [schoolId, reportedByMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  corrections                HealthIncidentCorrection[]
+  createdAt                  DateTime                   @default(now()) @db.Timestamptz(3)
+  updatedAt                  DateTime                   @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, studentMembershipId])
+}
+
+model HealthIncidentCorrection {
+  id                  String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId            String         @db.Uuid
+  incidentId          String         @db.Uuid
+  note                String         @db.VarChar(500)
+  addedByMembershipId String?        @db.Uuid
+  added               DateTime       @db.Timestamptz(3)
+  school              School         @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  incident            HealthIncident @relation(fields: [schoolId, incidentId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt           DateTime       @default(now()) @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, incidentId])
+}
+
+// ---- Phase 4B.5: emergency ----
+
+/// A child's emergency contact, in calling order (1 is called first).
+/// Deleted when the child's data is erased.
+model EmergencyContact {
+  id                  String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId            String           @db.Uuid
+  studentMembershipId String           @db.Uuid
+  name                String           @db.VarChar(80)
+  relation            String           @db.VarChar(40)
+  /// E.164.
+  phone               String           @db.VarChar(24)
+  priority            Int
+  school              School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student             SchoolMembership @relation("EmergencyContactStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt           DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, studentMembershipId])
+}
+
+/// An urgent alert. In-app only until Phase 5 adds SMS and WhatsApp.
+model EmergencyBroadcast {
+  id                   String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId             String                        @db.Uuid
+  title                String                        @db.VarChar(80)
+  message              String                        @db.VarChar(500)
+  category             String                        @db.VarChar(30)
+  /// "all" or a section ID.
+  audience             String                        @db.VarChar(40)
+  /// Channels it went out on: ["App"] until Phase 5.
+  channels             Json
+  senderMembershipId   String?                       @db.Uuid
+  /// school-admin or teacher.
+  senderRole           String                        @db.VarChar(16)
+  sentAt               DateTime                      @db.Timestamptz(3)
+  expiresAt            DateTime                      @db.Timestamptz(3)
+  closedAt             DateTime?                     @db.Timestamptz(3)
+  closedByMembershipId String?                       @db.Uuid
+  school               School                        @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sender               SchoolMembership?             @relation("EmergencyBroadcastSender", fields: [schoolId, senderMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  recipients           EmergencyBroadcastRecipient[]
+  createdAt            DateTime                      @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime                      @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, sentAt])
+}
+
+/// The families an alert reached, fixed when sent, and when each read it.
+model EmergencyBroadcastRecipient {
+  schoolId             String             @db.Uuid
+  broadcastId          String             @db.Uuid
+  guardianMembershipId String             @db.Uuid
+  acknowledgedAt       DateTime?          @db.Timestamptz(3)
+  school               School             @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  broadcast            EmergencyBroadcast @relation(fields: [schoolId, broadcastId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  guardian             SchoolMembership   @relation("EmergencyRecipient", fields: [schoolId, guardianMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt            DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime           @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, broadcastId, guardianMembershipId])
+  @@index([schoolId, guardianMembershipId])
+}
+
+/// Per-school emergency settings; a school without a row uses the defaults.
+model EmergencySettings {
+  schoolId             String   @id @db.Uuid
+  /// How long an alert stays active (1 to 168 hours).
+  broadcastExpiryHours Int      @default(24)
+  school               School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt            DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime @updatedAt @db.Timestamptz(3)
 }

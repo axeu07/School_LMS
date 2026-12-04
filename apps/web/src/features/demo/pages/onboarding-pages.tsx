@@ -70,6 +70,8 @@ import { downloadFile, notify } from "../download";
 import { confirmAction, FormDialog, type FormConfig } from "../form-dialog";
 import { formatDate, formatDateTime } from "../format";
 import { SectionCard } from "../page-header";
+// 4B.3 health and 4B.5 emergency: their export sections
+import { careExport } from "@/services/care/care-export";
 
 const today = () => localCalendarDate(new Date());
 
@@ -818,6 +820,7 @@ function RequestsAdmin() {
     ]);
 
   async function exportData(request: DataRequest) {
+    const care = await careExport(schoolId, records, request.student);
     const data = buildExport(
       records,
       learning,
@@ -828,6 +831,7 @@ function RequestsAdmin() {
       leave,
       communication,
       await diaryExportSection(diaries, request.student, { school: true }),
+      care,
     );
     downloadFile(
       "student-data-" +
@@ -1324,6 +1328,7 @@ export function ParentPrivacy() {
                               await diaryExportSection(diaries, child.id, {
                                 guardian: actor.person,
                               }),
+                              await careExport(schoolId, records, child.id),
                             ),
                             null,
                             2,

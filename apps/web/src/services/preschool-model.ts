@@ -20,6 +20,10 @@ import {
   type DiaryInput,
 } from "./care/diary-model";
 export * from "./care/diary-model";
+import * as health from "./care/health-model";
+import * as emergency from "./care/emergency-model";
+import type { Broadcast, EmergencyContact } from "./care/emergency-model";
+import type { HealthProfile, Incident } from "./care/health-model";
 
 /**
  * Day-care records for the preschool: the daily diary, pickup and the gate
@@ -78,95 +82,20 @@ export type GateEvent = {
   by: string;
 };
 
-export type Allergy = {
-  id: string;
-  name: string;
-  severity: "Mild" | "Moderate" | "Severe";
-  reaction: string;
-  action: string;
-};
-export type Medicine = {
-  id: string;
-  name: string;
-  dose: string;
-  time: string;
-  until: string;
-  notes: string;
-};
-export type Vaccination = {
-  id: string;
-  name: string;
-  due: string;
-  /** Date given, or "" when pending. */
-  given: string;
-};
-export type HealthProfile = {
-  student: string;
-  bloodGroup: string;
-  conditions: string;
-  allergies: Allergy[];
-  medicines: Medicine[];
-  vaccinations: Vaccination[];
-  doctor: { name: string; clinic: string; phone: string };
-  updatedAt: string;
-};
-
-export const incidentKinds = [
-  "Minor injury",
-  "Bump to the head",
-  "Illness",
-  "Allergic reaction",
-  "Other",
-] as const;
-export type Incident = {
-  id: string;
-  student: string;
-  date: string;
-  time: string;
-  kind: (typeof incidentKinds)[number];
-  description: string;
-  action: string;
-  reportedBy: string;
-  status: "Awaiting acknowledgement" | "Acknowledged";
-  ackAt?: string;
-  ackBy?: string;
-  parentNote?: string;
-};
-
-export type EmergencyContact = {
-  id: string;
-  student: string;
-  name: string;
-  relation: string;
-  phone: string;
-  /** 1 is called first. */
-  priority: number;
-};
-
-export const broadcastCategories = [
-  "Early closure",
-  "Rain / weather",
-  "Transport delay",
-  "Health",
-  "Safety",
-  "General",
-] as const;
-export type Broadcast = {
-  id: string;
-  title: string;
-  message: string;
-  category: (typeof broadcastCategories)[number];
-  /** "all" or a section id. */
-  audience: string;
-  channels: string[];
-  sentAt: string;
-  by: string;
-  byId: string;
-  /** Guardians who have acknowledged it. */
-  acks: string[];
-  active: boolean;
-};
-
+// 4B.3 health and 4B.5 emergency: their types and rules live in
+// services/care/health-model.ts and emergency-model.ts (shared with the
+// API); they are re-exported here so existing imports keep working.
+export type {
+  Allergy,
+  HealthProfile,
+  Incident,
+  IncidentCorrection,
+  Medicine,
+  Vaccination,
+} from "./care/health-model";
+export { incidentKinds } from "./care/health-model";
+export type { Broadcast, EmergencyContact } from "./care/emergency-model";
+export { broadcastCategories } from "./care/emergency-model";
 export type RouteStop = {
   id: string;
   name: string;
@@ -954,35 +883,17 @@ export function verifyPass(
 }
 
 /* ========================================================================
-   Health
+   Health (4B.3: rules in services/care/health-model.ts)
    ======================================================================== */
 
-export const bloodGroups = [
-  "A+",
-  "A−",
-  "B+",
-  "B−",
-  "AB+",
-  "AB−",
-  "O+",
-  "O−",
-  "Not known",
-] as const;
-
-export function healthOf(school: PreschoolSchool, student: string) {
-  return (
-    school.health.find((item) => item.student === student) ?? {
-      student,
-      bloodGroup: "Not known",
-      conditions: "",
-      allergies: [],
-      medicines: [],
-      vaccinations: [],
-      doctor: { name: "", clinic: "", phone: "" },
-      updatedAt: "",
-    }
-  );
-}
+export {
+  bloodGroups,
+  healthOf,
+  healthView,
+  medicineAuthorised,
+  phoneLabel,
+  seesVaccinations,
+} from "./care/health-model";
 
 export function saveHealth(
   state: PreschoolState,
@@ -992,51 +903,40 @@ export function saveHealth(
   change: (profile: HealthProfile) => HealthProfile,
   now: string,
 ): PreschoolState {
-  requireFamilyOrOffice(records, actor, student);
-  const school = schoolOf(state, actor.school);
-  const next = {
-    ...change(healthOf(school, student)),
-    student,
-    updatedAt: now,
-  };
-  requireRule(
-    (bloodGroups as readonly string[]).includes(next.bloodGroup),
-    "Choose a blood group.",
-  );
-  requireRule(
-    next.allergies.every(
-      (item) => item.name.trim().length >= 2 && item.action.trim().length >= 3,
+  return put(
+    state,
+    actor.school,
+    health.saveHealth(
+      schoolOf(state, actor.school),
+      records,
+      actor,
+      student,
+      change,
+      now,
     ),
-    "Each allergy needs a name and what staff should do.",
   );
-  requireRule(
-    next.medicines.every(
-      (item) =>
-        item.name.trim().length >= 2 &&
-        item.dose.trim() &&
-        validTime(item.time) &&
-        validDate(item.until),
+}
+
+export function authoriseMedicine(
+  state: PreschoolState,
+  records: AcademicSchool,
+  actor: AssignmentActor,
+  student: string,
+  medicine: string,
+  now: string,
+): PreschoolState {
+  return put(
+    state,
+    actor.school,
+    health.authoriseMedicine(
+      schoolOf(state, actor.school),
+      records,
+      actor,
+      student,
+      medicine,
+      now,
     ),
-    "Each medicine needs a name, dose, time and end date.",
   );
-  requireRule(
-    next.vaccinations.every(
-      (item) =>
-        item.name.trim() &&
-        validDate(item.due) &&
-        (!item.given || validDate(item.given)),
-    ),
-    "Each vaccination needs a name and valid dates.",
-  );
-  // Clinics often give a landline (0135 …), so any 10–12 digit number works.
-  requireRule(
-    !next.doctor.phone ||
-      /^\d{10,12}$/.test(next.doctor.phone.replace(/[\s()+-]/g, "")),
-    "Enter the doctor's phone number with its area code.",
-  );
-  return put(state, actor.school, {
-    health: [...school.health.filter((item) => item.student !== student), next],
-  });
 }
 
 export function reportIncident(
@@ -1050,35 +950,18 @@ export function reportIncident(
   today: string,
   id = newId("incident"),
 ): PreschoolState {
-  requireStaffFor(records, actor, input.student);
-  requireRule(
-    validDate(input.date) && input.date <= today,
-    "Choose today or an earlier date.",
+  return put(
+    state,
+    actor.school,
+    health.reportIncident(
+      schoolOf(state, actor.school),
+      records,
+      actor,
+      input,
+      today,
+      id,
+    ),
   );
-  requireRule(validTime(input.time), "Enter the time it happened.");
-  requireRule(incidentKinds.includes(input.kind), "Choose what happened.");
-  requireRule(
-    input.description.trim().length >= 10,
-    "Describe what happened in at least 10 characters.",
-  );
-  requireRule(
-    input.action.trim().length >= 5,
-    "Say what first aid or care was given.",
-  );
-  const school = schoolOf(state, actor.school);
-  return put(state, actor.school, {
-    incidents: [
-      {
-        ...input,
-        id,
-        description: input.description.trim(),
-        action: input.action.trim(),
-        reportedBy: personName(records, actor),
-        status: "Awaiting acknowledgement",
-      },
-      ...school.incidents,
-    ],
-  });
 }
 
 export function acknowledgeIncident(
@@ -1089,37 +972,63 @@ export function acknowledgeIncident(
   note: string,
   now: string,
 ): PreschoolState {
-  const school = schoolOf(state, actor.school);
-  const row = school.incidents.find((item) => item.id === id);
-  requireRule(row, "This report isn't available.");
-  requireFamilyOf(records, actor, row.student);
-  requireRule(
-    row.status === "Awaiting acknowledgement",
-    "You have already acknowledged this report.",
-  );
-  return put(state, actor.school, {
-    incidents: school.incidents.map((item) =>
-      item.id === id
-        ? {
-            ...item,
-            status: "Acknowledged",
-            ackAt: now,
-            ackBy: personName(records, actor),
-            parentNote: note.trim().slice(0, 300) || undefined,
-          }
-        : item,
+  return put(
+    state,
+    actor.school,
+    health.acknowledgeIncident(
+      schoolOf(state, actor.school),
+      records,
+      actor,
+      id,
+      note,
+      now,
     ),
-  });
+  );
+}
+
+export function correctIncident(
+  state: PreschoolState,
+  records: AcademicSchool,
+  actor: AssignmentActor,
+  id: string,
+  note: string,
+  now: string,
+): PreschoolState {
+  return put(
+    state,
+    actor.school,
+    health.correctIncident(
+      schoolOf(state, actor.school),
+      records,
+      actor,
+      id,
+      note,
+      now,
+    ),
+  );
 }
 
 /* ========================================================================
-   Emergency contacts and broadcasts
+   Emergency contacts and broadcasts (4B.5: rules in
+   services/care/emergency-model.ts)
    ======================================================================== */
 
-export function contactsOf(school: PreschoolSchool, student: string) {
-  return school.contacts
-    .filter((item) => item.student === student)
-    .sort((a, b) => a.priority - b.priority);
+export {
+  acknowledgedBy,
+  broadcastFamilies,
+  broadcastLive,
+  contactsOf,
+  defaultExpiryHours,
+  expiryChoices,
+  recipientsOf,
+} from "./care/emergency-model";
+
+export function broadcastsFor(
+  school: PreschoolSchool,
+  records: AcademicSchool,
+  actor: AssignmentActor,
+) {
+  return emergency.broadcastsFor(school, records, actor);
 }
 
 export function saveContact(
@@ -1131,41 +1040,17 @@ export function saveContact(
   },
   id = newId("contact"),
 ): PreschoolState {
-  requireFamilyOrOffice(records, actor, input.student);
-  const name = input.name.trim();
-  const phone = normalisePhone(input.phone);
-  requireRule(name.length >= 2, "Enter the contact's name.");
-  requireRule(input.relation.trim().length >= 2, "Enter their relation.");
-  requireRule(phone, "Enter a 10-digit mobile number.");
-  const school = schoolOf(state, actor.school);
-  const mine = contactsOf(school, input.student);
-  if (input.id) {
-    requireRule(
-      mine.some((item) => item.id === input.id),
-      "This contact isn't on the list.",
-    );
-    return put(state, actor.school, {
-      contacts: school.contacts.map((item) =>
-        item.id === input.id
-          ? { ...item, name, relation: input.relation.trim(), phone }
-          : item,
-      ),
-    });
-  }
-  requireRule(mine.length < 5, "Add up to five emergency contacts.");
-  return put(state, actor.school, {
-    contacts: [
-      ...school.contacts,
-      {
-        id,
-        student: input.student,
-        name,
-        relation: input.relation.trim(),
-        phone,
-        priority: mine.length + 1,
-      },
-    ],
-  });
+  return put(
+    state,
+    actor.school,
+    emergency.saveContact(
+      schoolOf(state, actor.school),
+      records,
+      actor,
+      input,
+      id,
+    ),
+  );
 }
 
 /** Removes a contact or moves it up one place in the calling order. */
@@ -1176,31 +1061,17 @@ export function changeContact(
   id: string,
   change: "remove" | "up",
 ): PreschoolState {
-  const school = schoolOf(state, actor.school);
-  const row = school.contacts.find((item) => item.id === id);
-  requireRule(row, "This contact isn't on the list.");
-  requireFamilyOrOffice(records, actor, row.student);
-  let list = contactsOf(school, row.student);
-  if (change === "remove") {
-    requireRule(list.length > 1, "Keep at least one emergency contact.");
-    list = list.filter((item) => item.id !== id);
-  } else {
-    const index = list.findIndex((item) => item.id === id);
-    if (index > 0)
-      list = [
-        ...list.slice(0, index - 1),
-        list[index],
-        list[index - 1],
-        ...list.slice(index + 1),
-      ];
-  }
-  const ordered = list.map((item, index) => ({ ...item, priority: index + 1 }));
-  return put(state, actor.school, {
-    contacts: [
-      ...school.contacts.filter((item) => item.student !== row.student),
-      ...ordered,
-    ],
-  });
+  return put(
+    state,
+    actor.school,
+    emergency.changeContact(
+      schoolOf(state, actor.school),
+      records,
+      actor,
+      id,
+      change,
+    ),
+  );
 }
 
 export function sendBroadcast(
@@ -1214,90 +1085,18 @@ export function sendBroadcast(
   now: string,
   id = newId("broadcast"),
 ): PreschoolState {
-  requireRule(isStaff(actor), "Only school staff can send alerts.");
-  if (actor.role === "teacher")
-    requireRule(
-      teacherSections(records, actor.person).some(
-        (item) => item.id === input.audience,
-      ),
-      "Teachers can alert the families of their own classes only.",
-    );
-  else
-    requireRule(
-      input.audience === "all" ||
-        records.sections.some((item) => item.id === input.audience),
-      "Choose who receives the alert.",
-    );
-  requireRule(
-    broadcastCategories.includes(input.category),
-    "Choose a category.",
-  );
-  const title = input.title.trim();
-  const message = input.message.trim();
-  requireRule(
-    title.length >= 4 && title.length <= 80,
-    "Enter a title of 4 to 80 characters.",
-  );
-  requireRule(
-    message.length >= 10 && message.length <= 500,
-    "Enter a message of 10 to 500 characters.",
-  );
-  const school = schoolOf(state, actor.school);
-  return put(state, actor.school, {
-    broadcasts: [
-      {
-        id,
-        title,
-        message,
-        category: input.category,
-        audience: input.audience,
-        channels: ["App", ...input.channels.filter((item) => item !== "App")],
-        sentAt: now,
-        by: personName(records, actor),
-        byId: actor.person,
-        acks: [],
-        active: true,
-      },
-      ...school.broadcasts,
-    ],
-  });
-}
-
-/** Families an alert reaches: guardians of children in the audience. */
-export function broadcastFamilies(records: AcademicSchool, audience: string) {
-  const students = records.students.filter((item) => {
-    const section = sectionOf(records, item.id);
-    return section && (audience === "all" || section === audience);
-  });
-  const ids = new Set(students.map((item) => item.id));
-  return [
-    ...new Set(
-      records.links
-        .filter((link) => ids.has(link.student))
-        .map((link) => link.guardian),
+  return put(
+    state,
+    actor.school,
+    emergency.sendBroadcast(
+      schoolOf(state, actor.school),
+      records,
+      actor,
+      input,
+      now,
+      id,
     ),
-  ];
-}
-
-export function broadcastsFor(
-  school: PreschoolSchool,
-  records: AcademicSchool,
-  actor: AssignmentActor,
-) {
-  if (actor.role === "school-admin") return school.broadcasts;
-  if (actor.role === "teacher") {
-    const own = new Set(
-      teacherSections(records, actor.person).map((item) => item.id),
-    );
-    return school.broadcasts.filter(
-      (item) => item.audience === "all" || own.has(item.audience),
-    );
-  }
-  if (actor.role === "parent")
-    return school.broadcasts.filter((item) =>
-      broadcastFamilies(records, item.audience).includes(actor.person),
-    );
-  return [];
+  );
 }
 
 export function acknowledgeBroadcast(
@@ -1306,20 +1105,16 @@ export function acknowledgeBroadcast(
   actor: AssignmentActor,
   id: string,
 ): PreschoolState {
-  const school = schoolOf(state, actor.school);
-  const row = school.broadcasts.find((item) => item.id === id);
-  requireRule(row, "This alert isn't available.");
-  requireRule(
-    actor.role === "parent" &&
-      broadcastFamilies(records, row.audience).includes(actor.person),
-    "Only families who received this alert can acknowledge it.",
-  );
-  if (row.acks.includes(actor.person)) return state;
-  return put(state, actor.school, {
-    broadcasts: school.broadcasts.map((item) =>
-      item.id === id ? { ...item, acks: [...item.acks, actor.person] } : item,
+  return put(
+    state,
+    actor.school,
+    emergency.acknowledgeBroadcast(
+      schoolOf(state, actor.school),
+      records,
+      actor,
+      id,
     ),
-  });
+  );
 }
 
 export function closeBroadcast(
@@ -1328,21 +1123,12 @@ export function closeBroadcast(
   actor: AssignmentActor,
   id: string,
 ): PreschoolState {
-  const school = schoolOf(state, actor.school);
-  const row = school.broadcasts.find((item) => item.id === id);
-  requireRule(row, "This alert isn't available.");
-  requireRule(
-    actor.role === "school-admin" ||
-      (actor.role === "teacher" && row.byId === actor.person),
-    "Only the sender or the school office can close this alert.",
+  return put(
+    state,
+    actor.school,
+    emergency.closeBroadcast(schoolOf(state, actor.school), records, actor, id),
   );
-  return put(state, actor.school, {
-    broadcasts: school.broadcasts.map((item) =>
-      item.id === id ? { ...item, active: false } : item,
-    ),
-  });
 }
-
 /* ========================================================================
    Transport
    ======================================================================== */

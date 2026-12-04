@@ -57,9 +57,9 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
     preschool,
     browserRecords,
   } = useDemo();
-  // Urgent alerts come from the Emergency module, whose records are still
-  // browser-only: shown for demo schools that have the module on.
-  const emergency = useModuleOn(role, "emergency") && browserRecords;
+  // Urgent alerts come from the Emergency module (4B.5): the browser demo's
+  // records for demo schools, the server's for client schools.
+  const emergency = useModuleOn(role, "emergency");
   // The preschool theme replaces the brand colour, so it is used only by the
   // browser demo's preschool; a client school keeps its own branding.
   const theme =
