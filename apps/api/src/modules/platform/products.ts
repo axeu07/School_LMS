@@ -1,4 +1,11 @@
 import type { ModuleKey } from "./modules";
+import {
+  productCatalog as sharedCatalog,
+  productOf,
+  signInRoleKeys,
+  type ProductType,
+  type SignInRole,
+} from "./lms/product-model";
 
 /**
  * Products ACADMAXIS sells from the same platform. A product is a set of
@@ -7,17 +14,21 @@ import type { ModuleKey } from "./modules";
  * school. A school's own choices are stored on the school and win over its
  * product; whatever it hasn't chosen follows the product.
  */
-export const productTypes = ["school", "preschool", "custom"] as const;
-export type ProductType = (typeof productTypes)[number];
-
-/** Roles that may or may not sign in at a school. School Admins always do. */
-export const signInRoleKeys = ["teacher", "student", "parent"] as const;
-export type SignInRole = (typeof signInRoleKeys)[number];
+export {
+  isProductType,
+  productOf,
+  productTypes,
+  signInRoleKeys,
+  type ProductType,
+  type SignInRole,
+} from "./lms/product-model";
 
 /** Dashboards a school can use. */
 export const dashboards = {
   standard: { label: "Standard (K-12)", available: true },
-  // Arrives with the preschool modules; until then the standard dashboard shows.
+  // The preschool dashboards read the care modules, whose records are still
+  // browser-only (demo schools). A client school keeps the standard
+  // dashboard until those modules have a server backend.
   preschool: { label: "Preschool", available: false },
 } as const;
 export type Dashboard = keyof typeof dashboards;
@@ -33,53 +44,15 @@ type Product = {
   dashboard: Dashboard;
 };
 
-export const productCatalog = {
-  school: {
-    label: "School LMS",
-    description: "K-12 schools: every standard module.",
-    modulesOff: [],
-    modulesOn: [],
-    signInRoles: ["teacher", "student", "parent"],
-    dashboard: "standard",
-  },
-  // Every page the preschool app hides belongs to one of these modules, and
-  // no preschool role uses them, so the defaults reproduce its menus.
-  preschool: {
-    label: "Preschool LMS",
-    description:
-      "Kindergartens and day care: no homework, exams, online tests or K-12 tools, and children don't sign in.",
-    modulesOff: [
-      "assignments",
-      "results",
-      "online-tests",
-      "courses",
-      "doubt-board",
-      "insights",
-      "ai-tools",
-    ],
-    modulesOn: [],
-    signInRoles: ["teacher", "parent"],
-    dashboard: "preschool",
-  },
-  custom: {
-    label: "Custom LMS",
-    description:
-      "Hybrid schools and one-off agreements: starts like the School LMS, then tailored.",
-    modulesOff: [],
-    modulesOn: [],
-    signInRoles: ["teacher", "student", "parent"],
-    dashboard: "standard",
-  },
-} as const satisfies Record<ProductType, Product>;
-
-export function isProductType(value: unknown): value is ProductType {
-  return (productTypes as readonly unknown[]).includes(value);
-}
-
-/** The stored product, falling back to the School LMS for unknown values. */
-export function productOf(value: unknown): ProductType {
-  return isProductType(value) ? value : "school";
-}
+/**
+ * The catalogue itself is shared with the web app (services/product-model.ts,
+ * copied by scripts/sync-lms-models.js); this checks it against the API's
+ * module keys.
+ */
+export const productCatalog = sharedCatalog satisfies Record<
+  ProductType,
+  Product
+>;
 
 /** A school's own experience choices; unset fields follow its product. */
 export type ExperienceChoices = {

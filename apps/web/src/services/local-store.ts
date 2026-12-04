@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import "@/services/demo-reset";
 
 /**
  * The signed-in client school (an API school that isn't a demo school), if

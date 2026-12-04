@@ -1,5 +1,6 @@
 import type { DemoRole, SchoolId } from "@/types/demo";
 import { requireRule } from "./academic-model";
+import { oakIvyLogo } from "./oak-ivy-logo";
 
 /** White-label settings for one school's space. */
 export type SchoolBranding = {
@@ -21,26 +22,42 @@ export type BrandingState = {
   schools: Record<SchoolId, SchoolBranding>;
 };
 
+/**
+ * A neutral starting point for branding that isn't a demo school's: the
+ * platform's sign-in page, and a client school before its branding loads.
+ */
+export const neutralBranding: SchoolBranding = {
+  displayName: "Your school",
+  tagline: "",
+  primary: "#4937b8",
+  logo: "",
+  code: "",
+  subdomain: "",
+  welcome: "",
+};
+
 export const brandingSeed: BrandingState = {
   version: 1,
   schools: {
     westfield: {
-      displayName: "Westfield Academy",
-      tagline: "Curious minds, kind hearts",
-      primary: "#4937b8",
-      logo: "",
-      code: "WFA26",
-      subdomain: "westfield",
-      welcome: "Welcome to Westfield Academy's learning space.",
+      displayName: "Preschool Demo",
+      tagline: "Dehradun · Where little roots grow strong",
+      primary: "#1f4a35",
+      logo: oakIvyLogo,
+      code: "PRE26",
+      subdomain: "preschool",
+      welcome:
+        "Welcome to the Preschool Demo. Sign in to follow your child's day.",
     },
     harborview: {
-      displayName: "Harborview International",
-      tagline: "Learning by the sea",
-      primary: "#185483",
+      displayName: "Greenwood Public School",
+      tagline: "Dehradun · Nursery to Class 12",
+      primary: "#1d4f8c",
       logo: "",
-      code: "HBV26",
-      subdomain: "harborview",
-      welcome: "Sign in to Harborview International.",
+      code: "GPS26",
+      subdomain: "greenwood",
+      welcome:
+        "Welcome to Greenwood Public School. Sign in for classes, homework, tests and results.",
     },
     cedar: {
       displayName: "Cedar Grove College",

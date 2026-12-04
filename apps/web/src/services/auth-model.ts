@@ -1,4 +1,4 @@
-import { academicRecords, platformUser } from "@/mocks/academics";
+import { academicRecords, emailPrefix, platformUser } from "@/mocks/academics";
 import type { DemoRole, SchoolId } from "@/types/demo";
 import type { AcademicState } from "./academic-model";
 import { sha256 } from "./hash";
@@ -169,7 +169,7 @@ export function accountsFor(
       role: "school-admin",
       person: source.admin.id,
       name: source.admin.name,
-      email: scope + ".admin@example.test",
+      email: emailPrefix[scope] + ".admin@example.test",
       studentNumber: "",
       phone: "",
     },

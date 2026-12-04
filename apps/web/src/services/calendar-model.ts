@@ -1403,8 +1403,12 @@ export function calendarEntries(
         records.allocations.find((entry) => entry.id === allocation)?.subject,
     )?.name;
 
+  // A school with Assignments or Exams and results switched off (e.g. a
+  // preschool) gets no deadlines or exam dates from them.
+  const off = new Set(actor.modulesOff ?? []);
   for (const item of records.assignments)
     if (
+      !off.has("assignments") &&
       item.published &&
       allocationIds.has(item.allocation) &&
       validDate(item.due)
@@ -1430,7 +1434,9 @@ export function calendarEntries(
         sections: [sectionOf(item.allocation) ?? ""].filter(Boolean),
       });
 
-  const learningSchool = learning.schools[actor.school];
+  const learningSchool = off.has("results")
+    ? undefined
+    : learning.schools[actor.school];
   if (learningSchool) {
     const student = viewerStudent(records, actor);
     const exams =

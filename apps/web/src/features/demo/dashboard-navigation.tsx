@@ -408,6 +408,7 @@ export function DashboardHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
     schools,
     scopeKey,
     schoolId,
+    preschool,
     setSchool,
     setChild,
   } = useDemo();
@@ -418,16 +419,17 @@ export function DashboardHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
   const [query, setQuery] = useState("");
   const term = query.trim().toLowerCase();
   const allowed = useSectionAllowed(role);
-  const results = navItems(role).filter(
+  const results = navItems(role, preschool).filter(
     (entry) =>
       allowed(entry.slug) &&
       (entry.title + " " + entry.description + " " + entry.group)
         .toLowerCase()
         .includes(term),
   );
-  const notificationsHref = findNavItem(role, "announcements")
-    ? roleHref(role, "announcements")
-    : roleHref(role, "schools");
+  const notificationsHref =
+    findNavItem(role, "announcements") && allowed("announcements")
+      ? roleHref(role, "announcements")
+      : roleHref(role, "schools");
   const initials = data.person.name
     .split(" ")
     .slice(0, 2)

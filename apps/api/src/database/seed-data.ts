@@ -4,6 +4,9 @@
  * services/branding-model.ts and services/auth-model.ts) so the same
  * sign-ins work against the API. Keep them in step if the demo changes.
  */
+import { demoSchoolProducts } from "../modules/platform/lms/product-model";
+import type { ProductType } from "../modules/platform/products";
+
 export const demoPassword = "Demo@1234";
 
 export interface SeedPerson {
@@ -25,6 +28,13 @@ export interface SeedSchool {
   name: string;
   /** Matches apps/web/src/mocks/schools.ts. */
   location: string;
+  /** The product the demo school runs as (services/product-model.ts). */
+  productType: ProductType;
+  /**
+   * Earlier builds' demo sign-in prefix (e.g. "westfield"): the seed renames
+   * those demo accounts to the current prefix instead of adding new ones.
+   */
+  legacyEmailPrefix?: string;
   plan: "STARTER" | "PROFESSIONAL" | "ENTERPRISE";
   status: "ACTIVE" | "TRIAL";
   /**
@@ -49,7 +59,7 @@ function school(
     SeedSchool,
     "location" | "plan" | "status" | "featureOverrides"
   >,
-  theme: Omit<SeedSchool["theme"], "subdomain">,
+  theme: SeedSchool["theme"],
   names: {
     admin: string;
     teacher: string;
@@ -61,31 +71,36 @@ function school(
     senior: string;
   },
 ): SeedSchool {
+  // Demo sign-ins start with the subdomain, as in apps/web/src/mocks/academics.ts
+  // (emailPrefix), e.g. greenwood.teacher@example.test.
+  const prefix = theme.subdomain;
   return {
     slug,
     code,
     name,
     ...account,
-    theme: { ...theme, subdomain: slug },
+    productType: demoSchoolProducts[slug as keyof typeof demoSchoolProducts],
+    legacyEmailPrefix: prefix === slug ? undefined : slug,
+    theme,
     people: [
       {
         key: "admin",
         name: names.admin,
-        email: slug + ".admin@example.test",
+        email: prefix + ".admin@example.test",
         role: "school-admin",
         canSignIn: true,
       },
       {
         key: "teacher",
         name: names.teacher,
-        email: slug + ".teacher@example.test",
+        email: prefix + ".teacher@example.test",
         role: "teacher",
         canSignIn: true,
       },
       {
         key: "teacher-2",
         name: names.substitute,
-        email: slug + ".faculty@example.test",
+        email: prefix + ".faculty@example.test",
         role: "teacher",
         canSignIn: false,
       },
@@ -113,7 +128,7 @@ function school(
       {
         key: "parent",
         name: names.parent,
-        email: slug + ".family@example.test",
+        email: prefix + ".family@example.test",
         phone: names.parentPhone,
         role: "parent",
         canSignIn: true,
@@ -122,7 +137,7 @@ function school(
       {
         key: "guardian",
         name: "Sam Rivera",
-        email: slug + ".guardian@example.test",
+        email: prefix + ".guardian@example.test",
         role: "parent",
         canSignIn: false,
         children: ["student-0"],
@@ -134,13 +149,15 @@ function school(
 export const seedSchools: SeedSchool[] = [
   school(
     "westfield",
-    "WFA26",
-    "Westfield Academy",
-    { location: "Pune", plan: "PROFESSIONAL", status: "ACTIVE" },
+    "PRE26",
+    "Preschool Demo",
+    { location: "Dehradun", plan: "PROFESSIONAL", status: "ACTIVE" },
     {
-      primary: "#4937b8",
-      tagline: "Curious minds, kind hearts",
-      welcome: "Welcome to Westfield Academy's learning space.",
+      primary: "#1f4a35",
+      tagline: "Dehradun · Where little roots grow strong",
+      welcome:
+        "Welcome to the Preschool Demo. Sign in to follow your child's day.",
+      subdomain: "preschool",
     },
     {
       admin: "Amelia Brooks",
@@ -154,13 +171,15 @@ export const seedSchools: SeedSchool[] = [
   ),
   school(
     "harborview",
-    "HBV26",
-    "Harborview International",
-    { location: "Kochi", plan: "PROFESSIONAL", status: "ACTIVE" },
+    "GPS26",
+    "Greenwood Public School",
+    { location: "Dehradun", plan: "PROFESSIONAL", status: "ACTIVE" },
     {
-      primary: "#185483",
-      tagline: "Learning by the sea",
-      welcome: "Sign in to Harborview International.",
+      primary: "#1d4f8c",
+      tagline: "Dehradun · Nursery to Class 12",
+      welcome:
+        "Welcome to Greenwood Public School. Sign in for classes, homework, tests and results.",
+      subdomain: "greenwood",
     },
     {
       admin: "Nisha Rao",
@@ -191,6 +210,7 @@ export const seedSchools: SeedSchool[] = [
       primary: "#5b398f",
       tagline: "Grow with purpose",
       welcome: "Welcome to Cedar Grove College.",
+      subdomain: "cedar",
     },
     {
       admin: "Rafael D'Souza",

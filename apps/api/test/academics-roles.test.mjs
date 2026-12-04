@@ -121,8 +121,8 @@ test("a new client school starts with an empty workspace", async (t) => {
   const demo = await api.call("/auth/login", {
     method: "POST",
     body: {
-      schoolCode: "WFA26",
-      identifier: "westfield.admin@example.test",
+      schoolCode: "PRE26",
+      identifier: "preschool.admin@example.test",
       password: "Demo@1234",
     },
   });
@@ -381,7 +381,7 @@ test("names and emails shared with another school can't be changed here", async 
       record: {
         id: "x",
         name: "Maya Patel",
-        email: "westfield.teacher@example.test",
+        email: "preschool.teacher@example.test",
         availability: "",
         status: "Active",
       },
@@ -389,7 +389,7 @@ test("names and emails shared with another school can't be changed here", async 
   ]);
   assert.equal(joined.status, 200, "an existing account joins the school");
   const shared = joined.json.teachers.find(
-    (item) => item.email === "westfield.teacher@example.test",
+    (item) => item.email === "preschool.teacher@example.test",
   );
   const renamed = await change(admin.accessToken, [
     { table: "teachers", record: { ...shared, name: "Someone Else" } },

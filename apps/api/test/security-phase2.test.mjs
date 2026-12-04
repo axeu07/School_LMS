@@ -269,7 +269,7 @@ test("sign-in limits are per account, not per school network", async () => {
   const attempt = (identifier) =>
     api.call("/auth/login", {
       method: "POST",
-      body: { schoolCode: "WFA26", identifier, password: "wrong" },
+      body: { schoolCode: "PRE26", identifier, password: "wrong" },
     });
   const crowded = "nobody-" + suffix + "@example.test";
   const statuses = [];

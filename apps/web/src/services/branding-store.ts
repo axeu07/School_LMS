@@ -4,20 +4,21 @@ import type { SchoolId } from "@/types/demo";
 import {
   brandingSeed,
   decodeBrandingState,
+  neutralBranding,
   type BrandingState,
   type SchoolBranding,
 } from "./branding-model";
 import { createLocalStore, useLocalStore } from "./local-store";
 
 const store = createLocalStore(
-  "school-lms-branding",
+  "school-lms-branding-v2",
   brandingSeed,
   decodeBrandingState,
   undefined,
   () => clientBranding,
 );
 
-let clientBranding: SchoolBranding = brandingSeed.schools.westfield;
+let clientBranding: SchoolBranding = neutralBranding;
 /** The signed-in client school's branding (from the API). */
 export function setClientBranding(branding: SchoolBranding) {
   if (JSON.stringify(branding) === JSON.stringify(clientBranding)) return;

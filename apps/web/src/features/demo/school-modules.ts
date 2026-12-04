@@ -1,50 +1,29 @@
 "use client";
 
+import { createContext, useContext } from "react";
 import { useAuthState } from "@/services/auth-store";
 import type { DemoRole } from "@/types/demo";
-import { navigation, type NavGroup } from "./navigation";
+import { workspaceView, type ProductView } from "@/features/preschool/config";
+import type { NavGroup } from "./navigation";
+import { menuFor, pageOpen } from "./section-modules";
+
+export { pageModules, sectionModules } from "./section-modules";
 
 /**
- * Which school module (apps/api/src/modules/platform/modules.ts) each page
- * belongs to. Pages not listed (dashboards, settings, branding, children,
- * progress) are always available. Module switches are set per school by
- * the Super Admin and also enforced by the API.
+ * The product view of the workspace on screen (DemoProvider sets it from the
+ * selected school): its product, modules and experience.
  */
-export const sectionModules: Record<string, string> = {
-  "academic-years": "academics",
-  classes: "academics",
-  subjects: "academics",
-  allocations: "academics",
-  timetable: "academics",
-  teachers: "people",
-  students: "people",
-  parents: "people",
-  import: "import",
-  announcements: "announcements",
-  assignments: "assignments",
-  homework: "assignments",
-  attendance: "attendance",
-  "leave-management": "leave",
-  "leave-requests": "leave",
-  results: "results",
-  calendar: "calendar",
-  messages: "messages",
-  fees: "fees",
-  performance: "insights",
-  marketing: "insights",
-  leads: "insights",
-  recruitment: "insights",
-  privacy: "privacy",
-  audit: "audit",
-  courses: "courses",
-  assessments: "online-tests",
-  quizzes: "online-tests",
-  "daily-quiz": "online-tests",
-  "ai-tools": "ai-tools",
-  "ai-homework-helper": "ai-tools",
-  "ai-notes": "ai-tools",
-  "doubt-board": "doubt-board",
-};
+export const ProductViewContext = createContext<ProductView | null>(null);
+
+/**
+ * The school's product view for a role: the workspace's, or outside one,
+ * the role's server session (or the demo defaults).
+ */
+export function useProductView(role: DemoRole): ProductView {
+  const { session } = useAuthState();
+  const shown = useContext(ProductViewContext);
+  return shown ?? workspaceView(role, undefined, session);
+}
 
 /**
  * The permissions that open each page (any one of them), for custom roles
@@ -115,50 +94,37 @@ export function useSectionPermitted(role: DemoRole) {
 }
 
 /**
- * Whether a page is open to this workspace. Only API sessions carry module
- * switches; the browser demo and the platform console show everything. A
- * custom role also needs a permission that opens the page.
+ * Whether a page is open to this workspace: its module is switched on for the
+ * school (the server session's modules, or a demo school's product
+ * defaults). The platform console shows everything. A custom role also needs
+ * a permission that opens the page.
  */
 export function useSectionAllowed(role: DemoRole) {
-  const { session } = useAuthState();
   const permitted = useSectionPermitted(role);
-  const modules =
-    role !== "super-admin" && session?.api && session.role === role
-      ? session.api.modules
-      : undefined;
-  return (slug: string) => {
-    const key = sectionModules[slug];
-    return (!modules || !key || modules.includes(key)) && permitted(slug);
-  };
+  const view = useProductView(role);
+  return (slug: string) =>
+    (role === "super-admin" || pageOpen(view, slug)) && permitted(slug);
 }
 
-/** Whether a module is on for this workspace (always, outside API sessions). */
+/** Whether a module is on for this workspace's school. */
 export function useModuleOn(role: DemoRole, key: string) {
-  const { session } = useAuthState();
-  return !(
-    role !== "super-admin" &&
-    session?.api &&
-    session.role === role &&
-    session.api.modules &&
-    !session.api.modules.includes(key)
-  );
+  const view = useProductView(role);
+  return role === "super-admin" || view.moduleOn(key);
 }
 
 /** The role's navigation without switched-off modules (and empty groups). */
 export function useNavigation(role: DemoRole): NavGroup[] {
-  const allowed = useSectionAllowed(role);
-  return navigation[role]
-    .map((group) => ({
-      ...group,
-      items: group.items.filter((entry) => allowed(entry.slug)),
-    }))
-    .filter((group) => group.items.length);
+  const permitted = useSectionPermitted(role);
+  const view = useProductView(role);
+  return menuFor(role, role === "super-admin" ? undefined : view, permitted);
 }
 
 /**
- * Pages already backed by the server for client schools (Phases 3a and
- * 3b). Other pages show a notice until their module moves to the server, so
- * a client school's records never sit in a browser.
+ * Pages already backed by the server for client schools. Other pages show a
+ * notice until their module moves to the server, so a client school's
+ * records never sit in a browser. The care and safety pages (daily diary,
+ * pickup, health, transport, emergency) are not here: their records are
+ * browser-only until their server modules are built.
  */
 export const serverReadySections = new Set([
   "calendar",

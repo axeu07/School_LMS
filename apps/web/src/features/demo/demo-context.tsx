@@ -15,6 +15,12 @@ import { useAcademicState } from "@/services/academic-store";
 import { useServerChildren } from "@/services/server-children";
 import type { AssignmentActor } from "@/services/assignment-model";
 import { listDemoSchools } from "@/services/demo-service";
+import {
+  demoSchools,
+  roleHidden,
+  workspaceView,
+  type ProductView,
+} from "@/features/preschool/config";
 import { studentStage, type StudentStage } from "@/services/student-stage";
 import type { DemoRole, School, SchoolId } from "@/types/demo";
 import {
@@ -24,9 +30,18 @@ import {
   usePreference,
 } from "./preferences";
 import { useWorkspaceSession } from "./session-guard";
+import { pageModules, ProductViewContext } from "./school-modules";
 
-const schools = listDemoSchools();
-const defaultSchool = schools[0].id;
+/**
+ * The demo schools a role can open: the preschool and Greenwood Public School,
+ * minus any school that hides the role (children never sign in at the
+ * preschool, so students only see Greenwood).
+ */
+function schoolsFor(role: DemoRole) {
+  return listDemoSchools().filter(
+    ({ id }) => demoSchools.includes(id) && !roleHidden(role, id),
+  );
+}
 
 type DashboardData = NonNullable<ReturnType<typeof getAcademicDashboard>>;
 export type DemoContextValue = {
@@ -35,6 +50,15 @@ export type DemoContextValue = {
   schools: readonly School[];
   school: School;
   schoolId: SchoolId;
+  /** The school's product, modules and experience (never its name). */
+  view: ProductView;
+  /** The preschool experience (care dashboards, preschool page names). */
+  preschool: boolean;
+  /**
+   * The school's records live in this browser (a demo school). The care
+   * modules exist only here, so a client school never sees their demo data.
+   */
+  browserRecords: boolean;
   /** Shared academic records for the selected school. */
   records: AcademicSchool;
   data: DashboardData;
@@ -64,6 +88,8 @@ export function DemoProvider({
   fallback: ReactNode;
   children: ReactNode;
 }) {
+  const schools = schoolsFor(role);
+  const defaultSchool = schools[0].id;
   const [schoolPreference, setSchool] = usePreference(
     schoolPreferenceKey,
     defaultSchool,
@@ -144,12 +170,16 @@ export function DemoProvider({
         }
       : dashboard;
   if (!data) return fallback;
+  const view = workspaceView(role, schoolId, signedIn);
   const value: DemoContextValue = {
     role,
     profile: roleProfiles[role],
     schools: client ? [client.school] : schools,
     school: data.school,
     schoolId,
+    view,
+    preschool: view.preschool,
+    browserRecords: !client,
     records,
     data,
     actor: {
@@ -157,6 +187,7 @@ export function DemoProvider({
       school: schoolId,
       person: data.person.id,
       child: data.child?.id,
+      modulesOff: pageModules.filter((key) => !view.moduleOn(key)),
     },
     scopeKey:
       schoolId +
@@ -171,5 +202,11 @@ export function DemoProvider({
     setSchool,
     setChild,
   };
-  return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;
+  return (
+    <DemoContext.Provider value={value}>
+      <ProductViewContext.Provider value={view}>
+        {children}
+      </ProductViewContext.Provider>
+    </DemoContext.Provider>
+  );
 }

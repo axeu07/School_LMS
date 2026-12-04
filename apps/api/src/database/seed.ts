@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { resolve } from "node:path";
 import { config } from "dotenv";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../generated/prisma/client";
+import { Prisma, PrismaClient } from "../generated/prisma/client";
 import { hashPassword } from "../modules/auth/password";
 import {
   permissionCatalog,
@@ -102,6 +102,11 @@ async function main() {
         plan: source.plan,
         status: source.status,
         featureOverrides: source.featureOverrides ?? {},
+        // The demo school's product, with its defaults (no stored module
+        // or experience choices), as the browser demo shows it.
+        productType: source.productType,
+        moduleSwitches: Prisma.DbNull,
+        experience: Prisma.DbNull,
         // Demo schools keep their records in the browser demo only.
         isDemo: true,
         isActive: true,
@@ -142,6 +147,32 @@ async function main() {
           skipDuplicates: true,
         });
       }
+
+      // Demo accounts from an earlier build (e.g. westfield.teacher@…) are
+      // renamed to the current prefix, not duplicated. Only an account that
+      // belongs to this demo school is renamed, and never onto an address
+      // that is already taken.
+      if (source.legacyEmailPrefix)
+        for (const person of source.people) {
+          if (!person.email) continue;
+          const legacy = person.email.replace(
+            /^[^.]+\./,
+            source.legacyEmailPrefix + ".",
+          );
+          const old = await db.user.findUnique({ where: { email: legacy } });
+          if (!old) continue;
+          const member = await db.schoolMembership.findUnique({
+            where: { schoolId_userId: { schoolId: school.id, userId: old.id } },
+          });
+          const taken = await db.user.findUnique({
+            where: { email: person.email },
+          });
+          if (member && !taken)
+            await db.user.update({
+              where: { id: old.id },
+              data: { email: person.email },
+            });
+        }
 
       const memberships = new Map<string, string>();
       for (const person of source.people) {

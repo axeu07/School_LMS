@@ -9,6 +9,11 @@ import { StudentDashboard } from "./dashboard/student-dashboard";
 import { SuperAdminDashboard } from "./dashboard/super-admin-dashboard";
 import { TeacherDashboard } from "./dashboard/teacher-dashboard";
 import {
+  PreschoolAdminDashboard,
+  PreschoolParentDashboard,
+  PreschoolTeacherDashboard,
+} from "@/features/preschool/dashboards";
+import {
   useDashboardSources,
   type DashboardSources,
 } from "./dashboard/use-dashboard";
@@ -28,11 +33,27 @@ const dashboards: Record<
   parent: ParentDashboard,
 };
 
+/**
+ * The preschool experience gets day-care dashboards. They read the care
+ * modules' records, which exist only in the browser demo, so a client
+ * school keeps the standard (server-backed) dashboards until those modules
+ * reach the server.
+ */
+const preschoolDashboards: Partial<typeof dashboards> = {
+  "school-admin": PreschoolAdminDashboard,
+  teacher: PreschoolTeacherDashboard,
+  parent: PreschoolParentDashboard,
+};
+
 export function RoleOverview() {
   const sources = useDashboardSources();
   // Time-based figures need the client clock; show the layout until then.
   if (!sources.now || !sources.today) return <DashboardSkeleton />;
-  const View = dashboards[sources.role];
+  const View =
+    (sources.preschool &&
+      sources.browserRecords &&
+      preschoolDashboards[sources.role]) ||
+    dashboards[sources.role];
   return (
     <Dashboard>
       <View sources={sources as DashboardSources} />

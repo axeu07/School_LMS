@@ -4,6 +4,7 @@ import {
   BookMarked,
   BookOpen,
   Building2,
+  BusFront,
   CalendarClock,
   CalendarDays,
   CalendarOff,
@@ -13,11 +14,14 @@ import {
   ClipboardCheck,
   ClipboardList,
   CreditCard,
+  DoorOpen,
   FileUp,
   GraduationCap,
   History,
   ShieldCheck,
+  Siren,
   HeartHandshake,
+  HeartPulse,
   IndianRupee,
   LayoutDashboard,
   Library,
@@ -28,6 +32,7 @@ import {
   MessagesSquare,
   Network,
   NotebookPen,
+  NotebookText,
   Palette,
   School,
   Settings,
@@ -41,6 +46,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import type { DemoRole } from "@/types/demo";
+import { preschoolPageNames } from "@/features/preschool/config";
 
 /**
  * "live" pages use the shared demo records and working actions.
@@ -82,7 +88,8 @@ const doubtBoard = (description: string) => ({
   ],
 });
 
-export const navigation: Record<DemoRole, NavGroup[]> = {
+/** The K-12 menu. The care pages are added below. */
+export const fullNavigation: Record<DemoRole, NavGroup[]> = {
   "super-admin": [
     dashboard("Platform health, schools and subscriptions at a glance."),
     {
@@ -586,16 +593,152 @@ export const navigation: Record<DemoRole, NavGroup[]> = {
   ],
 };
 
+/* ---------- Preschool mode ---------- */
+
+/** Day-care and safety pages added for the preschool, per role. */
+const preschoolGroups: Partial<Record<DemoRole, NavGroup>> = {
+  parent: {
+    label: "Care & safety",
+    items: [
+      item(
+        "daily-diary",
+        "Daily Diary",
+        NotebookText,
+        "Meals, nap, mood, toilet and a note from the teacher, every day.",
+      ),
+      item(
+        "pickup",
+        "Pickup & Drop",
+        DoorOpen,
+        "People allowed to collect your child, pickup passes and the gate log.",
+      ),
+      item(
+        "health",
+        "Health & Medical",
+        HeartPulse,
+        "Allergies, medicines, vaccinations, doctor details and incident reports.",
+      ),
+      item(
+        "transport",
+        "Bus Tracking",
+        BusFront,
+        "Your child's bus on a live map, with pickup and drop alerts.",
+      ),
+      item(
+        "emergency",
+        "Emergency Contacts",
+        Siren,
+        "Who to call in an emergency, and urgent alerts from the school.",
+      ),
+    ],
+  },
+  teacher: {
+    label: "Daily care",
+    items: [
+      item(
+        "daily-diary",
+        "Daily Diary",
+        NotebookText,
+        "Write and send each child's daily report to their parents.",
+      ),
+      item(
+        "pickup",
+        "Check-in & Pickup",
+        DoorOpen,
+        "Check children in and out, and verify pickups by OTP or QR pass.",
+      ),
+      item(
+        "health",
+        "Health & Incidents",
+        HeartPulse,
+        "Allergy alerts, medicines and incident reports for your classes.",
+      ),
+      item(
+        "transport",
+        "Vehicle Tracking",
+        BusFront,
+        "Track any school vehicle live by its vehicle number.",
+      ),
+      item(
+        "emergency",
+        "Emergency & Alerts",
+        Siren,
+        "Emergency contacts for your children and urgent broadcasts.",
+      ),
+    ],
+  },
+  "school-admin": {
+    label: "Care & safety",
+    items: [
+      item(
+        "daily-diary",
+        "Daily Diaries",
+        NotebookText,
+        "Which classes have sent today's daily reports to parents.",
+      ),
+      item(
+        "pickup",
+        "Pickup & Gate Log",
+        DoorOpen,
+        "Check-in and check-out times, pickup passes and verifications.",
+      ),
+      item(
+        "health",
+        "Health Records",
+        HeartPulse,
+        "Allergies, vaccinations and incident reports across the school.",
+      ),
+      item(
+        "transport",
+        "Transport & Fleet",
+        BusFront,
+        "Routes, drivers and live tracking for every vehicle.",
+      ),
+      item(
+        "emergency",
+        "Emergency Broadcasts",
+        Siren,
+        "Send urgent alerts such as early closure or a rainy day.",
+      ),
+    ],
+  },
+};
+
+/**
+ * A role's menu: every page, including the care pages, which are modules
+ * like any other. Which of them a school gets is decided by its modules (see
+ * school-modules.ts), never by naming the school. In the preschool
+ * experience the care pages sit right below the dashboard (they are what
+ * families use most) and some pages get friendlier names.
+ */
+export function navigationFor(role: DemoRole, preschool = false): NavGroup[] {
+  const groups = fullNavigation[role].map((group) => ({
+    ...group,
+    items: preschool
+      ? group.items.map((entry) => ({
+          ...entry,
+          ...preschoolPageNames[role + "/" + entry.slug],
+        }))
+      : group.items,
+  }));
+  const care = preschoolGroups[role];
+  if (!care) return groups;
+  return preschool ? [groups[0], care, ...groups.slice(1)] : [...groups, care];
+}
+
 export function roleHref(role: DemoRole, slug = "") {
   return "/demo/" + role + (slug ? "/" + slug : "");
 }
 
-export function navItems(role: DemoRole) {
-  return navigation[role].flatMap((group) =>
+type NavEntry = NavItem & { group: string };
+
+/** A role's pages (every page, so each one gets a static route). */
+export function navItems(role: DemoRole, preschool = false): NavEntry[] {
+  return navigationFor(role, preschool).flatMap((group) =>
     group.items.map((entry) => ({ ...entry, group: group.label })),
   );
 }
 
-export function findNavItem(role: DemoRole, slug: string) {
-  return navItems(role).find((entry) => entry.slug === slug);
+export function findNavItem(role: DemoRole, slug: string, preschool = false) {
+  return navItems(role, preschool).find((entry) => entry.slug === slug);
 }

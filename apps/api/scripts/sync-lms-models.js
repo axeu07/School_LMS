@@ -142,6 +142,7 @@ const files = {
       '} from "./messaging-model";',
       'import type { AssignmentActor } from "./assignment-model";',
       'import { markRead, type AppNotification } from "./notification-model";',
+      'import { demoSchoolProducts } from "../../platform/lms/product-model";',
     ),
   ],
   "doubt-model.ts": [
@@ -157,6 +158,13 @@ const files = {
     "services/fee-model.ts",
     'import {\n  currentEnrollment,\n  linkedStudents,\n  requireRule,\n  validDate,\n  type AcademicSchool,\n  type AssignmentActor,\n  type SchoolId,\n} from "../../attendance/lms/academic";\n',
     "fees/lms",
+  ],
+  // Product types (School, Preschool and Custom LMS): one catalogue for the
+  // browser demo and the server.
+  "product-model.ts": [
+    "services/product-model.ts",
+    lines('import type { SchoolId } from "../../attendance/lms/demo-types";'),
+    "platform/lms",
   ],
 };
 

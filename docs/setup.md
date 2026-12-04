@@ -31,6 +31,16 @@ npm.cmd run db:seed:reset -w @school-lms/api    # restore Demo@1234 and clear lo
 npm.cmd test -w @school-lms/api                 # unit + API tests against the local database
 ```
 
+Demo schools (records stay in the browser demo; the API holds only their accounts, branding and product):
+
+| Demo school (slug)                     | Code    | Product       | Sign-ins                                                                                              |
+| -------------------------------------- | ------- | ------------- | ----------------------------------------------------------------------------------------------------- |
+| Preschool Demo (`westfield`)           | `PRE26` | Preschool LMS | `preschool.admin@`, `preschool.teacher@`, `preschool.family@example.test`; children don't sign in     |
+| Greenwood Public School (`harborview`) | `GPS26` | School LMS    | `greenwood.admin@`, `greenwood.teacher@`, `greenwood.family@example.test`; students `ST-1` and `ST-3` |
+| Cedar Grove College (`cedar`)          | `CGC26` | School LMS    | `cedar.admin@`, `cedar.teacher@`, `cedar.family@example.test`                                         |
+
+Re-seeding an older database renames its `westfield.*` and `harborview.*` demo accounts to the new addresses (only accounts that belong to that demo school, and never onto an address in use) and resets each demo school's modules and experience to its product's defaults. Client schools are not touched.
+
 Apply migrations to a new or updated database with `npm.cmd exec -w @school-lms/api -- prisma migrate deploy` before seeding.
 
 Endpoints, all under `/api`:

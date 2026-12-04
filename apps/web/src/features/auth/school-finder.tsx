@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowRight, Building2, Mail, ShieldCheck } from "lucide-react";
 import { Brand } from "@/components/common/brand";
+import { demoSchools } from "@/features/preschool/config";
 import { findSchool, type SchoolBranding } from "@/services/branding-model";
 import { useBrandingState } from "@/services/branding-store";
 import { apiEnabled, lookupSchool } from "@/services/api-client";
@@ -73,7 +74,7 @@ export function SchoolFinder() {
                   setValue(event.target.value);
                   setError("");
                 }}
-                placeholder="e.g. WFA26"
+                placeholder="e.g. GPS26"
                 autoComplete="organization"
                 autoCapitalize="characters"
                 aria-invalid={!!error}
@@ -112,22 +113,22 @@ export function SchoolFinder() {
             Demo schools
           </h2>
           <ul>
-            {(
-              Object.entries(branding.schools) as [SchoolId, SchoolBranding][]
-            ).map(([id, item]) => (
-              <li key={id}>
-                <Link href={"/login/" + id} className="auth-school">
-                  <SchoolLogo branding={item} size={42} />
-                  <span>
-                    <strong>{item.displayName}</strong>
-                    <small>
-                      Code {item.code} · {item.tagline}
-                    </small>
-                  </span>
-                  <ArrowRight size={16} aria-hidden="true" />
-                </Link>
-              </li>
-            ))}
+            {(Object.entries(branding.schools) as [SchoolId, SchoolBranding][])
+              .filter(([id]) => demoSchools.includes(id))
+              .map(([id, item]) => (
+                <li key={id}>
+                  <Link href={"/login/" + id} className="auth-school">
+                    <SchoolLogo branding={item} size={42} />
+                    <span>
+                      <strong>{item.displayName}</strong>
+                      <small>
+                        Code {item.code} · {item.tagline}
+                      </small>
+                    </span>
+                    <ArrowRight size={16} aria-hidden="true" />
+                  </Link>
+                </li>
+              ))}
           </ul>
         </section>
       </main>

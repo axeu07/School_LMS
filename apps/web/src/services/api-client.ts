@@ -430,6 +430,8 @@ export type ModuleInfo = {
   label: string;
   foundation?: boolean;
   custom?: boolean;
+  /** No server backend yet: its records exist only in the browser demo. */
+  pending?: boolean;
   /** Modules this one's workflow reads (it can't be on without them). */
   requires?: string[];
 };

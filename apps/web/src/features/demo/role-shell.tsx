@@ -20,6 +20,8 @@ import {
   SyncErrorNotice,
   useApiSession,
 } from "./api-session-ui";
+import { UrgentBanner } from "@/features/preschool/emergency";
+import { useModuleOn } from "./school-modules";
 
 /** Persistent layout: stays mounted while nested role routes change. */
 export function RoleShell({
@@ -46,7 +48,24 @@ export function RoleShell({
 }
 
 function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
-  const { schoolId, scopeKey, records, data, stage } = useDemo();
+  const {
+    schoolId,
+    scopeKey,
+    records,
+    data,
+    stage,
+    preschool,
+    browserRecords,
+  } = useDemo();
+  // Urgent alerts come from the Emergency module, whose records are still
+  // browser-only: shown for demo schools that have the module on.
+  const emergency = useModuleOn(role, "emergency") && browserRecords;
+  // The preschool theme replaces the brand colour, so it is used only by the
+  // browser demo's preschool; a client school keeps its own branding.
+  const theme =
+    preschool && browserRecords && role !== "super-admin"
+      ? "oak-ivy"
+      : undefined;
   const branding = useSchoolBranding(schoolId);
   const apiSession = useApiSession(role);
   const personName = data.person.name;
@@ -74,6 +93,7 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
       data-role={role}
       data-stage={stage}
       data-school={schoolId}
+      data-theme={theme}
       data-collapsed={collapsed ? "true" : undefined}
       style={role === "super-admin" ? undefined : brandStyle(branding)}
     >
@@ -92,6 +112,7 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
         <DashboardHeader onOpenMenu={() => menu.current?.showModal()} />
         {apiSession?.api?.support && <SupportBanner session={apiSession} />}
         <SyncErrorNotice />
+        {emergency && <UrgentBanner />}
         <main
           id="main-content"
           className="dashboard-main"
@@ -119,7 +140,8 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
         </button>
         <Sidebar role={role} onNavigate={() => menu.current?.close()} />
       </dialog>
-      <ChatAssistant key={scopeKey} />
+      {/* The assistant answers K-12 questions (homework, doubts, leads). */}
+      {!preschool && <ChatAssistant key={scopeKey} />}
     </div>
   );
 }

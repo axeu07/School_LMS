@@ -144,8 +144,8 @@ export const blankGateway: GatewayColumns = {
 /* ---------- Numbering ---------- */
 
 const demoCodes: Record<string, string> = {
-  westfield: "WA",
-  harborview: "HI",
+  westfield: "PD",
+  harborview: "GP",
   cedar: "CG",
 };
 const code = (school: SchoolId, fees?: FeeSchool) =>

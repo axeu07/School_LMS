@@ -17,6 +17,9 @@ const {
   switchesFor,
 } = require("../dist/modules/platform/modules.js");
 const {
+  demoSchoolProducts,
+} = require("../dist/modules/platform/lms/product-model.js");
+const {
   effectiveExperience,
   productCatalog,
 } = require("../dist/modules/platform/products.js");
@@ -180,21 +183,90 @@ test("product rules: the School LMS is exactly the previous behaviour; others se
   ]);
 });
 
-test("existing schools keep their configuration", async (t) => {
+test("care modules: on for the Preschool LMS, available to any product, flagged as not on the server", () => {
+  const care = ["daily-diary", "pickup", "health", "transport", "emergency"];
+  for (const key of care) {
+    assert.equal(moduleCatalog[key].custom, true, key);
+    assert.equal(moduleCatalog[key].pending, true, key + " has no backend yet");
+    assert.ok(productModules("preschool").includes(key), key);
+    assert.ok(!productModules("school").includes(key), key);
+    assert.ok(!productModules("custom").includes(key), key);
+  }
+  // Sold independently: a School LMS can add one care module on its own.
+  const withBus = enabledModules({ transport: true }, "school");
+  assert.ok(withBus.includes("transport"));
+  assert.ok(!withBus.includes("daily-diary"));
+  assert.deepEqual(switchesFor(withBus, "school"), { transport: true });
+  // A preschool can drop one, keeping the rest.
+  assert.deepEqual(
+    switchesFor(
+      productModules("preschool").filter((key) => key !== "health"),
+      "preschool",
+    ),
+    { health: false },
+  );
+  // No other module claims to be unbuilt.
+  assert.deepEqual(
+    Object.entries(moduleCatalog)
+      .filter(([, info]) => info.pending)
+      .map(([key]) => key),
+    care,
+  );
+});
+
+test("demo sign-ins follow each demo school's product", async (t) => {
+  if (!seeded) return t.skip("needs the seeded database");
+  const demo = (schoolCode, identifier) =>
+    post("/auth/login", undefined, {
+      schoolCode,
+      identifier,
+      password: "Demo@1234",
+    });
+  // The preschool demo: children don't sign in; parents get care modules.
+  assert.equal((await demo("PRE26", "ST-1")).status, 401);
+  const parent = await demo("PRE26", "preschool.family@example.test");
+  assert.equal(parent.status, 200, JSON.stringify(parent.json));
+  assert.equal(parent.json.school.name, "Preschool Demo");
+  assert.equal(parent.json.product, "preschool");
+  assert.ok(parent.json.modules.includes("daily-diary"));
+  assert.ok(!parent.json.modules.includes("assignments"));
+  // The K-12 demo: students sign in; no care modules unless switched on.
+  const student = await demo("GPS26", "ST-1");
+  assert.equal(student.status, 200, JSON.stringify(student.json));
+  assert.equal(student.json.product, "school");
+  assert.ok(student.json.modules.includes("assignments"));
+  assert.ok(!student.json.modules.includes("daily-diary"));
+});
+
+test("demo schools run as the product the browser demo shows", async (t) => {
   if (!seeded) return t.skip("needs the seeded database");
   const demo = await api.db.school.findMany({
     where: { isDemo: true },
-    select: { productType: true, experience: true, moduleSwitches: true },
+    select: {
+      slug: true,
+      productType: true,
+      experience: true,
+      moduleSwitches: true,
+    },
   });
   assert.ok(demo.length >= 3);
   for (const school of demo) {
-    assert.equal(school.productType, "school");
+    // Same product as services/product-model.ts in the web app, and no
+    // stored choices: the product's defaults, as the demo shows them.
+    assert.equal(school.productType, demoSchoolProducts[school.slug]);
     assert.equal(school.experience, null);
     assert.deepEqual(
       enabledModules(school.moduleSwitches, school.productType),
-      enabledModules(school.moduleSwitches),
+      productModules(school.productType),
     );
   }
+  // The K-12 demo schools keep exactly the School LMS's previous defaults.
+  for (const school of demo.filter((row) => row.productType === "school"))
+    assert.deepEqual(
+      enabledModules(school.moduleSwitches, "school"),
+      enabledModules(school.moduleSwitches),
+    );
+  assert.ok(demo.some((row) => row.productType === "preschool"));
 });
 
 test("onboarding: the product fills in the defaults; choices are stored as differences", async (t) => {

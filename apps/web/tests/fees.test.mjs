@@ -100,7 +100,7 @@ test("fee structure validates and locks invoiced amounts", () => {
   const item = {
     id: "fee-new",
     year: "westfield-year",
-    grade: "Grade 8",
+    grade: "UKG",
     name: "Sports fee",
     amount: 2500,
     due: "2027-01-15",
@@ -158,11 +158,11 @@ test("invoices generate once per eligible student with sequential numbers", () =
   const created = fees(state).invoices.filter(
     (item) => item.fee === "westfield-fee-exam",
   );
-  // Grade 8 · A, Grade 7 · B and the Class 10 demo student.
+  // UKG · Sunflower, LKG · Daisy and the Nursery demo child.
   assert.equal(created.length, 3);
   assert.deepEqual(
     created.map((item) => item.number),
-    ["INV-WA-0007", "INV-WA-0008", "INV-WA-0009"],
+    ["INV-PD-0007", "INV-PD-0008", "INV-PD-0009"],
   );
   assert.throws(
     () => generateInvoices(state, school, admin, "westfield-fee-exam", today),
@@ -240,7 +240,7 @@ test("front-office payments validate amounts, methods and references", () => {
   );
   const state = recordPayment(feeSeed, admin, term2.id, payment, today);
   const added = fees(state).payments.at(-1);
-  assert.equal(added.receipt, "RCPT-WA-0006");
+  assert.equal(added.receipt, "RCPT-PD-0006");
   assert.equal(added.status, "Recorded");
   assert.equal(invoiceSummary(fees(state), term2, today).balance, 17000);
   assert.throws(
@@ -335,7 +335,7 @@ test("installment plans validate and bill one invoice per installment", () => {
   const plan = {
     id: "fee-plan",
     year: "westfield-year",
-    grade: "Grade 8",
+    grade: "UKG",
     name: "Transport",
     amount: 9000,
     due: "",

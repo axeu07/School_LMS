@@ -13,7 +13,12 @@ import {
   type Submission,
 } from "./academic";
 
-export type AssignmentActor = Actor & { person: string; child?: string };
+export type AssignmentActor = Actor & {
+  person: string;
+  child?: string;
+  /** Modules switched off for the actor's school (its pages are left out). */
+  modulesOff?: readonly string[];
+};
 
 export function activeAllocations(
   school: AcademicSchool,

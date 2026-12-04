@@ -14,6 +14,7 @@ import { resetPrivacyState } from "@/services/privacy-store";
 import { logAudit, resetAuditState } from "@/services/audit-store";
 import { resetLeaveState } from "@/services/leave-store";
 import { getClientSchool } from "@/services/local-store";
+import { resetPreschoolState } from "@/services/preschool-store";
 import { SectionTopics } from "./results-pages";
 import {
   formatPercent,
@@ -27,7 +28,9 @@ import { currentEnrollment } from "@/services/academic-model";
 import { AcademicWorkspace } from "../academic-workspace";
 import { useDemo } from "../demo-context";
 import { EmptyState, Meter, StatCards, TrendChart } from "../dashboard-widgets";
-import { navigation } from "../navigation";
+import { navigationFor } from "../navigation";
+import { sectionModules } from "../school-modules";
+import { demoRoles } from "@/types/demo";
 import { SectionCard } from "../page-header";
 
 export function AcademicPage({ tables }: { tables: AcademicTable[] }) {
@@ -442,7 +445,7 @@ export function SchoolSettings() {
 }
 
 function DemoSchoolSettings() {
-  const { school, records, schoolId } = useDemo();
+  const { school, records, schoolId, preschool, view } = useDemo();
   const dialog = useRef<HTMLDialogElement>(null);
   const [notice, setNotice] = useState("");
   const enrolled = records.students.filter((item) =>
@@ -450,10 +453,14 @@ function DemoSchoolSettings() {
   ).length;
   const limit = planLimits[school.plan] ?? 2000;
   const modules = new Map<string, "live" | "preview">();
-  for (const groups of Object.values(navigation))
+  for (const groups of demoRoles.map((role) => navigationFor(role, preschool)))
     for (const group of groups)
       for (const entry of group.items)
-        if (entry.slug && !modules.has(entry.title))
+        if (
+          entry.slug &&
+          !modules.has(entry.title) &&
+          view.moduleOn(sectionModules[entry.slug] ?? "")
+        )
           modules.set(entry.title, entry.status);
   return (
     <>
@@ -596,6 +603,7 @@ function DemoSchoolSettings() {
               resetLearningState();
               resetFeeState();
               resetLeaveState();
+              resetPreschoolState();
               resetBrandingState();
               resetPrivacyState();
               resetAuditState();

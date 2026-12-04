@@ -14,6 +14,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { Brand, productLogo } from "@/components/common/brand";
+import { roleHidden } from "@/features/preschool/config";
 import { roleProfiles } from "@/mocks/academics";
 import { useAcademicState } from "@/services/academic-store";
 import { logAudit } from "@/services/audit-store";
@@ -39,7 +40,7 @@ import {
   useAuthState,
 } from "@/services/auth-store";
 import { useBrandingState } from "@/services/branding-store";
-import { brandingSeed } from "@/services/branding-model";
+import { neutralBranding } from "@/services/branding-model";
 import * as remote from "@/services/api-client";
 import { apiEnabled } from "@/services/api-client";
 import { fallbackBranding, hasDemoWorkspace } from "@/services/api-session";
@@ -61,7 +62,7 @@ import {
 type View = "password" | "otp" | "forgot" | "setup";
 
 const platformBranding = {
-  ...brandingSeed.schools.westfield,
+  ...neutralBranding,
   displayName: "ACADMAXIS Platform",
   tagline: "Owner console",
   welcome: "Sign in to manage schools, plans and billing.",
@@ -87,7 +88,13 @@ export function SignIn({ scope: rawScope }: { scope: string }) {
   const auth = useAuthState();
   const router = useRouter();
   const params = useSearchParams();
-  const accounts = demoSchool ? accountsFor(academic, scope) : [];
+  // Roles the demo school's product does not sign in (children, at a
+  // preschool) are not offered.
+  const accounts = demoSchool
+    ? accountsFor(academic, scope).filter(
+        (account) => !roleHidden(account.role, scope),
+      )
+    : [];
   const schoolCode = platform ? undefined : branding.code;
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<View>(
@@ -443,7 +450,9 @@ export function SignIn({ scope: rawScope }: { scope: string }) {
               {view === "password" && (
                 <form className="auth-form" onSubmit={submitPassword}>
                   <label>
-                    {platform ? "Email" : "Email or student number"}
+                    {platform || roleHidden("student", scope)
+                      ? "Email"
+                      : "Email or student number"}
                     <input
                       value={identifier}
                       onChange={(event) => setIdentifier(event.target.value)}

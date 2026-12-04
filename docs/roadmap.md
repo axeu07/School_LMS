@@ -469,7 +469,85 @@ Before any preschool module is built, the platform supports several independentl
   - API: 99/99. New: product rules (the School LMS reproduces the previous defaults exactly), existing schools unchanged, onboarding per product, module refusal, sign-in roles (offered, sessions ended, invites refused), product change and `applyDefaults`, platform-only permissions and school isolation, the fee bell (parent only, other channels not shown, follows the Fees switch, blanked on erasure), and the refresh race.
   - Web: 90/90; lint and typecheck clean.
   - Edge, every suite against this branch: Phase 1–2 12/12, 3a 16/16 (the outdated check now uses a page still off the server, and Fees opens), one person and several roles 12/12, 3b 13/13, 3c 7/7, 3d 8/8, 3d+ 9/9, 3e/3f 8/8, fees 19/19, integration checks 5/5, product types 6/6 (preschool onboarding defaults, preschool menus and dashboard, direct URL refused, a module switched off later disappears, product change keeps the setup, fee reminder in the parent's bell).
-- ⏳ **Preschool modules** (daily diary, pickup and gate, health, emergency, transport) and the preschool dashboard: next, on this architecture.
+- ✅ **Preschool frontend:** integrated in Phase 4B.1 below.
+- ⏳ **Preschool modules on the server** (daily diary, pickup and gate, health, emergency, transport): next, on this architecture (Phase 4B.2).
+
+## Phase 4B.1: Preschool frontend integration ✅ (4 Dec 2026, branch `preschool-integration` from `product-types` 7b41723; not merged into `main`, not pushed)
+
+The Oak and Ivy preschool frontend (origin/main 34d4b0b and 3b429e4) is merged onto the product-type architecture. It is one product (Preschool LMS) of the same platform, and no school is a preschool by name.
+
+**Scope.** Only the Oak and Ivy commits were merged. origin/main has moved on since: the admin-view redesign (PR #1, 4092883 to 159fef4) and the Greenwood Hills UI update (d7a8875) restyle the School LMS. They are not in this branch and need their own merge and review.
+
+- ✅ **No hard-coded preschool:** `isPreschool(slug)`, the hidden-roles and hidden-pages lists and the `westfield` checks are gone.
+  - Each workspace has a _product view_ (`features/preschool/config.ts`): its product, modules, sign-in roles and dashboard. For a school on the server, the view comes from its session, as set by the Super Admin. For a browser demo school, it comes from its product's defaults.
+  - Menus (`features/demo/section-modules.ts`), the page guard, dashboards, quick actions, search, the preschool page names (Children, Learning Areas, Classes & Groups, My Classes) and the profile picker all follow that view.
+  - The calendar leaves out assignment deadlines and exam dates when the school has Assignments or Exams and results switched off (`actor.modulesOff`). This replaces the calendar model's import of web config, and also fixes the same gap for any School LMS with those modules switched off.
+- ✅ **One product catalogue:** `services/product-model.ts` (web) is copied to the API (`modules/platform/lms/product-model.ts`) by `sync-lms-models.js`, and the parity test guards the copy. `demoSchoolProducts` gives each demo school its product, used by both the browser demo and the seed.
+- ✅ **Care modules:** `daily-diary`, `pickup`, `health`, `transport` and `emergency` are registered in `moduleCatalog` as independent custom modules.
+  - The Preschool LMS switches them on by default. Any school can have one, e.g. a School LMS with bus tracking only.
+  - They are marked `pending`, and the Super Admin sees "(demo only: server backend pending)".
+  - In the Preschool LMS, the care pages sit below the dashboard. Elsewhere they come last.
+- ✅ **Demo schools aligned** between the frontend and the backend. The internal slugs are unchanged.
+
+  | Slug         | Demo school             | Code  | Product       | Sign-in prefix |
+  | ------------ | ----------------------- | ----- | ------------- | -------------- |
+  | `westfield`  | Preschool Demo          | PRE26 | Preschool LMS | `preschool.`   |
+  | `harborview` | Greenwood Public School | GPS26 | School LMS    | `greenwood.`   |
+  | `cedar`      | Cedar Grove College     | CGC26 | School LMS    | unchanged      |
+  - The seed also stores each demo school's product, and resets that school's module and experience choices to the product's defaults.
+  - Older `westfield.*` and `harborview.*` demo accounts are renamed to the new prefixes, not duplicated. Only accounts that belong to that demo school are renamed, and never onto an address already in use.
+  - Client schools are not touched. Verified on `school_lms_integration_db`: 3 demo schools updated, 10 accounts renamed, the client schools unchanged.
+
+- ✅ **Shared models merged without losing functionality:**
+  - Fees: the Phase 4 model and its separate seed are kept, with Oak and Ivy's invoice codes (PD, GP).
+  - Academic store: the server records view and the demo reset are both kept, with the full preschool rosters.
+  - Communication: the preschool events follow the demo school's product, not its slug.
+  - Sign-in, the role shell, the section page and navigation: the API session, support banner, sync notice, module and permission checks, and client "being connected" notices are kept, and the preschool pages are added.
+- ✅ **Safeguards added during the merge:**
+  - The one-time browser reset of old demo data no longer clears the sign-in keys (`school-lms-auth`, `school-lms-client-school`), so a client school's session survives it.
+  - The platform sign-in page and a client school's branding before it loads now start from neutral branding. Before, they started from the first demo school's, which is now the preschool's green and its PRE26 code.
+- ✅ **Enforcement, both ends:**
+  - The server enforces modules (`@RequireModule`), sign-in roles and school isolation, as before.
+  - The web app hides and refuses switched-off pages.
+  - Demo sign-in pages don't offer a role that the demo school's product doesn't sign in. Children are refused at PRE26, at the server as well.
+
+### Preschool features that still need a backend (browser-only, not production-ready)
+
+These run only for the browser demo schools, from `services/preschool-model.ts` and `preschool-store.ts` (localStorage). A client school never sees their demo records:
+
+| Feature                                                                       | Module                | Client school today                                          |
+| ----------------------------------------------------------------------------- | --------------------- | ------------------------------------------------------------ |
+| Daily diary (meals, nap, mood, toilet, teacher's note)                        | `daily-diary`         | "being connected"                                            |
+| Check-in, pickup passes, OTP and QR verification, gate log                    | `pickup`              | "being connected"                                            |
+| Allergies, medicines, vaccinations, incidents                                 | `health`              | "being connected"                                            |
+| Routes, drivers, live bus map and alerts (`transport-sim.ts` is a simulation) | `transport`           | "being connected"                                            |
+| Emergency contacts, urgent broadcasts and their banner                        | `emergency`           | "being connected"; no banner                                 |
+| Preschool dashboards (parent, teacher, School Admin)                          | dashboard `preschool` | standard dashboard (`dashboards.preschool.available: false`) |
+| Preschool theme (forest green, serif headings)                                | presentation          | not applied; the school's own brand                          |
+
+Everything else a preschool uses is already on the server and reused unchanged: sign-in and profiles, people and classes, attendance and leave, fees and Razorpay, the calendar and PTM, messages and notifications, privacy and audit.
+
+### Verified
+
+- API: 101/101, including:
+  - care modules per product and sold independently
+  - only the care modules flagged `pending`
+  - demo schools seeded with their products
+  - preschool demo sign-in: children refused, parent gets the care modules
+  - K-12 demo unchanged
+
+  Lint and typecheck are clean, and the migrations are up to date (no new migration).
+
+- Web: 108/108. The menu tests now build each demo school's menu from its product's modules, and new tests check that a server session decides the preschool view (Custom LMS with the preschool dashboard, care modules switched individually).
+- Edge, Phase 4B suite 8/8, no console errors:
+  - Preschool Demo: sign-in by code, no student sign-in
+  - parent, teacher and School Admin menus, preschool dashboard, theme and page names
+  - K-12 pages refused
+  - Greenwood: full K-12, no care pages, student sign-in
+  - client Preschool LMS: server modules, care pages "being connected", standard dashboard, own branding, no demo records
+  - client Custom LMS: K-12 defaults; transport switched on appears as "being connected"
+  - Super Admin: the pending flags
+- Edge regression, every Phase 1–4 suite: Phase 1–2 12/12, 3a 16/16, one person and several roles 12/12, 3b 13/13, 3c 7/7, 3d 8/8, 3d+ 9/9, 3e/3f 8/8, fees 19/19, integration checks 5/5, product types 6/6. The older suites' demo-school checks now use Greenwood (K-12 pages) and the renamed Preschool Demo (branding, support session).
 
 ## Phase 5: Infrastructure ⏳
 

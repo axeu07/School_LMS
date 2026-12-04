@@ -14,7 +14,7 @@ import {
   type SignInMethod,
 } from "./auth-model";
 import { getAuthSnapshot, updateAuthState } from "./auth-store";
-import { brandingSeed, type SchoolBranding } from "./branding-model";
+import { neutralBranding, type SchoolBranding } from "./branding-model";
 import { setClientBranding, updateBrandingState } from "./branding-store";
 import { getClientSchool } from "./local-store";
 import { getAcademicSnapshot } from "./academic-store";
@@ -179,9 +179,5 @@ export function syncBranding(branding: ApiBranding) {
 }
 
 export const fallbackBranding: SchoolBranding = {
-  ...brandingSeed.schools.westfield,
-  displayName: "Your school",
-  tagline: "",
-  welcome: "",
-  logo: "",
+  ...neutralBranding,
 };

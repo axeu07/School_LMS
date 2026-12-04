@@ -47,12 +47,35 @@ export const moduleCatalog = {
     requires: ["attendance", "assignments"],
   },
   "ai-tools": { label: "AI teaching and homework tools" },
+  // Care and safety modules (first built for the Preschool LMS, which
+  // switches them on; any school can have them). Their records are still
+  // browser-only: a client school sees them as "being connected" until their
+  // server modules are built.
+  "daily-diary": { label: "Daily diary", custom: true, pending: true },
+  pickup: {
+    label: "Check-in, pickup and gate log",
+    custom: true,
+    pending: true,
+  },
+  health: { label: "Health and medical records", custom: true, pending: true },
+  transport: {
+    label: "Transport and bus tracking",
+    custom: true,
+    pending: true,
+  },
+  emergency: {
+    label: "Emergency contacts and alerts",
+    custom: true,
+    pending: true,
+  },
 } as const satisfies Record<
   string,
   {
     label: string;
     foundation?: boolean;
     custom?: boolean;
+    /** No server backend yet: its records exist only in the browser demo. */
+    pending?: boolean;
     requires?: readonly string[];
   }
 >;

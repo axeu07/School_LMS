@@ -10,7 +10,7 @@ let seeded = false;
 before(async () => {
   api = await startApi();
   seeded = Boolean(
-    await api.db.school.findUnique({ where: { code: "WFA26" } }),
+    await api.db.school.findUnique({ where: { code: "PRE26" } }),
   );
 });
 after(async () => {
@@ -21,10 +21,10 @@ const password = "Demo@1234";
 
 test("school branding is public by code", async (t) => {
   if (!seeded) return t.skip("run npm run db:seed first");
-  const found = await api.call("/schools/by-code/wfa26");
+  const found = await api.call("/schools/by-code/pre26");
   assert.equal(found.status, 200);
-  assert.equal(found.json.name, "Westfield Academy");
-  assert.equal(found.json.primary, "#4937b8");
+  assert.equal(found.json.name, "Preschool Demo");
+  assert.equal(found.json.primary, "#1f4a35");
   assert.equal((await api.call("/schools/by-code/NOPE1")).status, 404);
 });
 
@@ -33,15 +33,15 @@ test("teacher signs in, refreshes, and signs out", async (t) => {
   const login = await api.call("/auth/login", {
     method: "POST",
     body: {
-      schoolCode: "WFA26",
-      identifier: "Westfield.Teacher@example.test",
+      schoolCode: "PRE26",
+      identifier: "Preschool.Teacher@example.test",
       password,
     },
   });
   assert.equal(login.status, 200);
   assert.equal(login.json.role, "teacher");
   assert.equal(login.json.user.name, "Maya Patel");
-  assert.equal(login.json.school.code, "WFA26");
+  assert.equal(login.json.school.code, "PRE26");
   assert.ok(login.json.permissions.includes("attendance.mark"));
   assert.ok(!login.json.permissions.includes("fees.manage"));
   assert.match(login.setCookie, /HttpOnly/i);
@@ -56,7 +56,7 @@ test("teacher signs in, refreshes, and signs out", async (t) => {
   assert.equal((await api.call("/auth/me")).status, 401);
   const me = await api.call("/auth/me", { token: login.json.accessToken });
   assert.equal(me.status, 200);
-  assert.equal(me.json.user.email, "westfield.teacher@example.test");
+  assert.equal(me.json.user.email, "preschool.teacher@example.test");
 
   const refreshed = await api.call("/auth/refresh", {
     method: "POST",
@@ -117,16 +117,16 @@ test("students sign in with their student number in their own school", async (t)
   if (!seeded) return t.skip("run npm run db:seed first");
   const login = await api.call("/auth/login", {
     method: "POST",
-    body: { schoolCode: "hbv26", identifier: "st-1", password },
+    body: { schoolCode: "gps26", identifier: "st-1", password },
   });
   assert.equal(login.status, 200);
   assert.equal(login.json.role, "student");
   assert.equal(login.json.user.name, "Kiran Menon");
-  assert.equal(login.json.school.code, "HBV26");
+  assert.equal(login.json.school.code, "GPS26");
 
   const secondChild = await api.call("/auth/login", {
     method: "POST",
-    body: { schoolCode: "HBV26", identifier: "ST-2", password },
+    body: { schoolCode: "GPS26", identifier: "ST-2", password },
   });
   assert.equal(
     secondChild.status,
@@ -140,8 +140,8 @@ test("accounts are scoped to their school", async (t) => {
   const wrongSchool = await api.call("/auth/login", {
     method: "POST",
     body: {
-      schoolCode: "HBV26",
-      identifier: "westfield.teacher@example.test",
+      schoolCode: "GPS26",
+      identifier: "preschool.teacher@example.test",
       password,
     },
   });
@@ -155,11 +155,11 @@ test("accounts are scoped to their school", async (t) => {
   // never gives school staff a platform session.
   const notPlatform = await api.call("/auth/login", {
     method: "POST",
-    body: { identifier: "westfield.admin@example.test", password },
+    body: { identifier: "preschool.admin@example.test", password },
   });
   assert.equal(notPlatform.status, 200);
   assert.equal(notPlatform.json.role, "school-admin");
-  assert.equal(notPlatform.json.school.code, "WFA26");
+  assert.equal(notPlatform.json.school.code, "PRE26");
   const platformOnly = await api.call("/platform/schools", {
     token: notPlatform.json.accessToken,
   });
@@ -220,7 +220,7 @@ test("parents sign in with a one-time code sent to their phone", async (t) => {
   const before = api.outbox.length;
   const unknown = await api.call("/auth/otp/request", {
     method: "POST",
-    body: { schoolCode: "WFA26", phone: "+91 90000 00000" },
+    body: { schoolCode: "PRE26", phone: "+91 90000 00000" },
   });
   assert.equal(
     unknown.status,
@@ -231,7 +231,7 @@ test("parents sign in with a one-time code sent to their phone", async (t) => {
 
   const sent = await api.call("/auth/otp/request", {
     method: "POST",
-    body: { schoolCode: "WFA26", phone: "98200 11001" },
+    body: { schoolCode: "PRE26", phone: "98200 11001" },
   });
   assert.equal(sent.status, 202);
   assert.equal(sent.json.message, unknown.json.message);
@@ -244,7 +244,7 @@ test("parents sign in with a one-time code sent to their phone", async (t) => {
   const wrong = await api.call("/auth/otp/verify", {
     method: "POST",
     body: {
-      schoolCode: "WFA26",
+      schoolCode: "PRE26",
       phone: "+91 98200 11001",
       code: code === "000000" ? "111111" : "000000",
     },
@@ -254,7 +254,7 @@ test("parents sign in with a one-time code sent to their phone", async (t) => {
 
   const ok = await api.call("/auth/otp/verify", {
     method: "POST",
-    body: { schoolCode: "WFA26", phone: "+91 98200 11001", code },
+    body: { schoolCode: "PRE26", phone: "+91 98200 11001", code },
   });
   assert.equal(ok.status, 200);
   assert.equal(ok.json.role, "parent");
@@ -262,7 +262,7 @@ test("parents sign in with a one-time code sent to their phone", async (t) => {
 
   const again = await api.call("/auth/otp/verify", {
     method: "POST",
-    body: { schoolCode: "WFA26", phone: "+91 98200 11001", code },
+    body: { schoolCode: "PRE26", phone: "+91 98200 11001", code },
   });
   assert.equal(again.status, 400, "a code works only once");
 });
@@ -271,7 +271,7 @@ test("bad input is rejected before it reaches the service", async () => {
   const response = await api.call("/auth/login", {
     method: "POST",
     body: {
-      schoolCode: "WFA26",
+      schoolCode: "PRE26",
       identifier: "x",
       password: "y",
       isAdmin: true,

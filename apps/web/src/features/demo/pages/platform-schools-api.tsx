@@ -46,6 +46,7 @@ function moduleOptions(catalog: Catalog | null) {
       label:
         info.label +
         (info.custom ? " (custom)" : "") +
+        (info.pending ? " (demo only: server backend pending)" : "") +
         (info.requires?.length
           ? " (needs " + info.requires.map(label).join(" and ") + ")"
           : ""),
@@ -88,7 +89,9 @@ function dashboardOptions(catalog: Catalog | null) {
     value,
     label:
       info.label +
-      (info.available ? "" : " (arrives with the preschool modules)"),
+      (info.available
+        ? ""
+        : " (demo only until the care modules reach the server)"),
   }));
 }
 const experienceFields = (catalog: Catalog | null) => [
