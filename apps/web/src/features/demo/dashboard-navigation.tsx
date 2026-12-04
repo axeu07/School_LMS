@@ -24,11 +24,12 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Brand } from "@/components/common/brand";
 import { Icon as AxIcon } from "@/components/icons/icon";
-import { adminGroupIcon, adminPageIcon } from "./admin-icons";
+import { groupIcon, pageIcon } from "./nav-icons";
 import { SchoolBrand } from "../brand/school-brand";
 import { signOutTo, useWorkspaceSession } from "./session-guard";
 import type { DemoRole, DemoRow } from "@/types/demo";
 import { useDemo } from "./demo-context";
+import { isPlayfulWorkspace } from "@/services/student-stage";
 import { DemoBanner, PersonIcon, SchoolSelector, roleIcons } from "./demo-ui";
 import { EmptyState } from "./dashboard-widgets";
 import { findNavItem, navItems, navigationFor, roleHref } from "./navigation";
@@ -68,7 +69,7 @@ export function Sidebar({
   onToggleCollapse?: () => void;
   onNavigate?: () => void;
 }) {
-  const { data, profile, schoolId } = useDemo();
+  const { data, profile, schoolId, stage } = useDemo();
   const session = useWorkspaceSession(role, schoolId);
   const router = useRouter();
   const active = useActiveSlug(role);
@@ -87,8 +88,9 @@ export function Sidebar({
     choice && choice.active === active ? choice.group : (activeGroup ?? null);
   const [tooltip, setTooltip] = useState<{ label: string; top: number }>();
   const RoleIcon = roleIcons[role];
-  // School admin uses the new design system (docs/ui-redesign/design-system.md).
-  const admin = role === "school-admin";
+  // Every role uses the design system (docs/ui-redesign/design-system.md)
+  // except students up to Class 8, who keep the playful sidebar.
+  const playful = isPlayfulWorkspace(stage);
   const initials = data.person.name
     .split(" ")
     .slice(0, 2)
@@ -161,9 +163,9 @@ export function Sidebar({
                       setChoice({ active, group: open ? null : group.label })
                     }
                   >
-                    {admin && <AxIcon name={adminGroupIcon(group.label)} />}
+                    {!playful && <AxIcon name={groupIcon(group.label)} />}
                     <span>{group.label}</span>
-                    {!open && !admin && (
+                    {!open && playful && (
                       <span className="nav-group-count" aria-hidden="true">
                         {group.items.length}
                       </span>
@@ -193,10 +195,10 @@ export function Sidebar({
                           onFocus={(event) => showTip(label, event)}
                           onBlur={() => setTooltip(undefined)}
                         >
-                          {admin ? (
-                            <AxIcon name={adminPageIcon(entry.slug)} />
-                          ) : (
+                          {playful ? (
                             <Icon size={18} aria-hidden="true" />
+                          ) : (
+                            <AxIcon name={pageIcon(entry.slug)} />
                           )}
                           <span className="nav-label">{entry.title}</span>
                           {entry.status === "preview" && (
@@ -216,7 +218,17 @@ export function Sidebar({
       </nav>
       <div className="sidebar-footer">
         <div className="sidebar-person">
-          {admin ? (
+          {playful ? (
+            <>
+              <span className="person-avatar">
+                <RoleIcon size={17} aria-hidden="true" />
+              </span>
+              <span className="nav-label">
+                <strong>{data.person.name}</strong>
+                <small>{profile.label}</small>
+              </span>
+            </>
+          ) : (
             <details className="popover side-profile">
               <summary aria-label="Profile menu">
                 <span className="person-avatar">{initials}</span>
@@ -227,16 +239,6 @@ export function Sidebar({
               </summary>
               <ProfilePanel role={role} />
             </details>
-          ) : (
-            <>
-              <span className="person-avatar">
-                <RoleIcon size={17} aria-hidden="true" />
-              </span>
-              <span className="nav-label">
-                <strong>{data.person.name}</strong>
-                <small>{profile.label}</small>
-              </span>
-            </>
           )}
           <button
             type="button"
@@ -622,14 +624,13 @@ export function DashboardHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
         {results.length ? (
           <ul className="popover-list search-results">
             {results.map((entry) => {
-              const Icon = entry.icon;
               return (
                 <li key={entry.slug}>
                   <Link
                     href={roleHref(role, entry.slug)}
                     onClick={() => searchDialog.current?.close()}
                   >
-                    <Icon size={18} aria-hidden="true" />
+                    <AxIcon name={pageIcon(entry.slug)} />
                     <span>
                       <strong>{entry.title}</strong>
                       <span>

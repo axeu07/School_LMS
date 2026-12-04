@@ -1,5 +1,6 @@
 import type { DemoRole, SchoolId } from "@/types/demo";
 import { requireRule } from "./academic-model";
+import { greenwoodLogo } from "./greenwood-logo";
 import { oakIvyLogo } from "./oak-ivy-logo";
 
 /** White-label settings for one school's space. */
@@ -8,6 +9,11 @@ export type SchoolBranding = {
   tagline: string;
   /** Brand colour as #rrggbb. Must be readable as a background for white text. */
   primary: string;
+  /**
+   * Highlight colour as #rrggbb for badges, avatars and banner icons, with
+   * dark text on it. Omit for the design system's default yellow.
+   */
+  accent?: string;
   /** A small logo as a data URL, or "" to show initials. */
   logo: string;
   /** Short code parents and staff type on the sign-in page. */
@@ -38,8 +44,10 @@ export const brandingSeed: BrandingState = {
     harborview: {
       displayName: "Greenwood Public School",
       tagline: "Dehradun · Nursery to Class 12",
-      primary: "#1d4f8c",
-      logo: "",
+      // The green and yellow of the school crest.
+      primary: "#006600",
+      accent: "#ffff00",
+      logo: greenwoodLogo,
       code: "GPS26",
       subdomain: "greenwood",
       welcome:
@@ -125,14 +133,15 @@ function mix(hex: string, target: number, amount: number) {
   );
 }
 
-/** CSS variables derived from a school's brand colour. */
-export function brandPalette(primary: string) {
+/** CSS variables derived from a school's brand and highlight colours. */
+export function brandPalette(primary: string, accent?: string) {
   return {
     "--primary": primary,
     "--primary-strong": mix(primary, 0, 0.18),
     "--accent": mix(primary, 255, 0.9),
     "--school-accent": primary,
     "--school-soft": mix(primary, 255, 0.88),
+    ...(accent && hexPattern.test(accent) ? { "--ax-accent": accent } : {}),
   };
 }
 
@@ -164,6 +173,7 @@ export function saveBranding(
     displayName: value.displayName.trim(),
     tagline: value.tagline.trim(),
     primary: value.primary.trim().toLowerCase(),
+    ...(value.accent ? { accent: value.accent.trim().toLowerCase() } : {}),
     logo: value.logo,
     code: value.code.trim().toUpperCase(),
     subdomain: value.subdomain.trim().toLowerCase(),
@@ -182,6 +192,10 @@ export function saveBranding(
     "Keep the welcome message under 200 characters.",
   );
   requireRule(hexPattern.test(next.primary), "Choose a brand colour.");
+  requireRule(
+    next.accent === undefined || hexPattern.test(next.accent),
+    "Choose a highlight colour as #rrggbb.",
+  );
   requireRule(
     contrastRatio(next.primary, "#ffffff") >= 4.5,
     "This colour is too light for white text on buttons. Choose a darker shade (contrast must be at least 4.5:1).",

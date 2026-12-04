@@ -94,7 +94,8 @@ export function FormDialog({
   const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState("");
   const [step, setStep] = useState(0);
-  const admin = useDemoRole() === "school-admin";
+  // Every workspace uses the design-system form (step form, centred modal).
+  const ax = useDemoRole() !== undefined;
   const [shown, setShown] = useState<{ config?: FormConfig; version: number }>({
     version: 0,
   });
@@ -124,7 +125,7 @@ export function FormDialog({
 
   const value = (name: string) => config?.values?.[name];
   const steps = config
-    ? admin
+    ? ax
       ? stepsFor(config.fields)
       : [{ name: "Details", fields: config.fields }]
     : [];
@@ -133,14 +134,14 @@ export function FormDialog({
     <dialog
       ref={dialog}
       className={
-        "search-dialog academic-dialog form-dialog" + (admin ? " ax-form" : "")
+        "search-dialog academic-dialog form-dialog" + (ax ? " ax-form" : "")
       }
       aria-labelledby="form-dialog-title"
       onClose={onClose}
     >
       {config && (
         <form onSubmit={submit} key={shown.version}>
-          {admin ? (
+          {ax ? (
             <header className="ax-form-head">
               <span className="ax-form-icon" aria-hidden="true">
                 <AxIcon name={iconFor(config.title)} size={22} />
@@ -176,7 +177,7 @@ export function FormDialog({
               )}
             </>
           )}
-          {admin && steps.length > 1 && (
+          {ax && steps.length > 1 && (
             <ol className="ax-steps">
               {steps.map((item, index) => (
                 <li
@@ -197,11 +198,11 @@ export function FormDialog({
               ))}
             </ol>
           )}
-          <div className={admin ? "ax-form-body" : "form-dialog-fields"}>
+          <div className={ax ? "ax-form-body" : "form-dialog-fields"}>
             {steps.map((group, index) => (
               <fieldset
                 key={group.name}
-                className={admin ? "ax-form-grid" : "form-dialog-fields"}
+                className={ax ? "ax-form-grid" : "form-dialog-fields"}
                 hidden={index !== step}
               >
                 {group.fields.map((field) => {
@@ -321,7 +322,7 @@ export function FormDialog({
             ))}
           </div>
           {error && <p role="alert">{error}</p>}
-          <div className={admin ? "ax-form-foot" : "academic-toolbar"}>
+          <div className={ax ? "ax-form-foot" : "academic-toolbar"}>
             <button
               type="button"
               className="button button-outline"

@@ -51,16 +51,22 @@ export function DashboardIntro({
   greeting,
   date,
   context,
+  below,
   aside,
-  hero = false,
+  hero = true,
 }: {
   greeting: ReactNode;
   date?: Date;
   /** One sentence answering "what is happening today?". */
   context?: ReactNode;
+  /** Shown under the greeting, such as the parent's child card. */
+  below?: ReactNode;
   /** Filters, child profile or school chip on the right. */
   aside?: ReactNode;
-  /** School-colour banner (school admin design system). */
+  /**
+   * School-colour banner (design-system.md). Off only for students up to
+   * Class 8, whose playful theme styles the intro itself.
+   */
   hero?: boolean;
 }) {
   return (
@@ -80,6 +86,7 @@ export function DashboardIntro({
         </p>
         <h1>{greeting}</h1>
         {context && <p className="db-context">{context}</p>}
+        {below && <div className="db-intro-below">{below}</div>}
       </div>
       {aside && <div className="db-intro-aside">{aside}</div>}
     </header>
@@ -387,6 +394,7 @@ export function QuickActions({ actions }: { actions: QuickAction[] }) {
               <AxIcon name={Icon} size={17} />
             </span>
           ) : (
+            // Playful student workspace: a plain icon, coloured by its theme.
             <Icon size={15} aria-hidden="true" />
           )}
           <span>{label}</span>

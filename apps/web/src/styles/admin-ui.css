@@ -1,10 +1,10 @@
 /* ==========================================================================
-   School admin design system (docs/ui-redesign/design-system.md).
-   Scoped to the school-admin workspace; other roles keep their themes.
+   ACADMAXIS design system (docs/ui-redesign/design-system.md).
+   Scoped to every workspace shell ([data-ui="ax"], set in role-shell.tsx).
    A school changes only --primary (brand) and, later, --ax-accent and the logo.
    ========================================================================== */
 
-.app-shell[data-role="school-admin"] {
+.app-shell[data-ui="ax"] {
   /* School theme: --primary comes from the school's branding (inline style). */
   --brand: var(--primary);
   --brand-strong: color-mix(in srgb, var(--primary) 72%, #000);
@@ -613,61 +613,58 @@
 }
 
 /* The mobile menu dialog holds the sidebar outside .app-sidebar */
-.app-shell[data-role="school-admin"] .mobile-dialog {
+.app-shell[data-ui="ax"] .mobile-dialog {
   background: linear-gradient(185deg, var(--brand), var(--brand-strong) 72%);
   color: #dbe8e0;
 }
-.app-shell[data-role="school-admin"] .mobile-dialog .dialog-close {
+.app-shell[data-ui="ax"] .mobile-dialog .dialog-close {
   color: #fff;
 }
 
 @media (max-width: 850px) {
-  .app-shell[data-role="school-admin"] .dashboard-header {
+  .app-shell[data-ui="ax"] .dashboard-header {
     height: 56px;
     min-height: 56px;
     padding: 0 12px;
     flex-wrap: nowrap;
   }
-  .app-shell[data-role="school-admin"] .search-trigger {
+  .app-shell[data-ui="ax"] .search-trigger {
     min-width: 0;
     flex: 1;
   }
-  .app-shell[data-role="school-admin"] .search-trigger kbd {
+  .app-shell[data-ui="ax"] .search-trigger kbd {
     display: none;
   }
 }
 @media (max-width: 625px) {
-  .app-shell[data-role="school-admin"] .ax-head h1 {
+  .app-shell[data-ui="ax"] .ax-head h1 {
     font-size: 21px;
   }
-  .app-shell[data-role="school-admin"] .ax-head-group,
-  .app-shell[data-role="school-admin"] .ax-head-sep {
+  .app-shell[data-ui="ax"] .ax-head-group,
+  .app-shell[data-ui="ax"] .ax-head-sep {
     display: none;
   }
-  .app-shell[data-role="school-admin"] .dashboard-header .search-trigger {
+  .app-shell[data-ui="ax"] .dashboard-header .search-trigger {
     flex: 0 0 42px;
     min-width: 42px;
   }
 }
 
 /* ---------- Shell fixes: active markers inside the clipped lists ---------- */
-.app-shell[data-role="school-admin"]
-  .nav-group[data-single]
-  .nav-group-panel
-  > ul {
+.app-shell[data-ui="ax"] .nav-group[data-single] .nav-group-panel > ul {
   margin: -4px -10px;
   padding: 4px 10px;
 }
-.app-shell[data-role="school-admin"]
+.app-shell[data-ui="ax"]
   .nav-group:not([data-single])
   .nav-link[aria-current="page"]::before {
   left: -9px;
   width: 3px;
 }
-.app-shell[data-role="school-admin"] .nav-link:hover {
+.app-shell[data-ui="ax"] .nav-link:hover {
   transform: none;
 }
-.app-shell[data-role="school-admin"] .side-profile > summary .person-avatar {
+.app-shell[data-ui="ax"] .side-profile > summary .person-avatar {
   width: 34px;
   height: 34px;
   border-radius: 50%;
@@ -678,10 +675,10 @@
 }
 
 /* ---------- Helper: a small round button, no greeting bubble ---------- */
-.app-shell[data-role="school-admin"] .chat-nudge {
+.app-shell[data-ui="ax"] .chat-nudge {
   display: none;
 }
-.app-shell[data-role="school-admin"] .chat-launcher {
+.app-shell[data-ui="ax"] .chat-launcher {
   width: 56px;
   height: 56px;
   padding: 6px 8px 2px;
@@ -692,14 +689,14 @@
   filter: none;
   overflow: hidden;
 }
-.app-shell[data-role="school-admin"] .chat-launcher .m-shadow {
+.app-shell[data-ui="ax"] .chat-launcher .m-shadow {
   display: none;
 }
 
 /* ==========================================================================
    Dashboard (school admin)
    ========================================================================== */
-.app-shell[data-role="school-admin"] .db {
+.app-shell[data-ui="ax"] .db {
   --db-c1: var(--brand);
   --db-radius: 18px;
   --db-gap: 14px;
@@ -708,7 +705,7 @@
   --db-warn: #d98a00;
   --db-danger: #c2362b;
 }
-.app-shell[data-role="school-admin"] .db-hero {
+.app-shell[data-ui="ax"] .db-hero {
   position: relative;
   overflow: hidden;
   isolation: isolate;
@@ -728,7 +725,7 @@
     linear-gradient(120deg, var(--brand-strong), var(--brand));
   box-shadow: var(--ax-shadow-2);
 }
-.app-shell[data-role="school-admin"] .db-hero-art {
+.app-shell[data-ui="ax"] .db-hero-art {
   position: absolute;
   inset: auto 0 0;
   height: 70%;
@@ -739,48 +736,48 @@
     radial-gradient(340px 150px at 58% 118%, #fff 0 60%, transparent 61%),
     radial-gradient(300px 120px at 95% 112%, #fff 0 60%, transparent 61%);
 }
-.app-shell[data-role="school-admin"] .db-hero .db-eyebrow {
+.app-shell[data-ui="ax"] .db-hero .db-eyebrow {
   color: rgb(255 255 255 / 0.78);
   font-size: 11.5px;
   font-weight: 800;
   letter-spacing: 0.08em;
   text-transform: uppercase;
 }
-.app-shell[data-role="school-admin"] .db .db-hero h1 {
+.app-shell[data-ui="ax"] .db .db-hero h1 {
   color: #fff;
   font: 400 clamp(28px, 3vw, 36px) / 1.15 var(--ax-serif);
   letter-spacing: 0;
 }
-.app-shell[data-role="school-admin"] .db-hero h1 em {
+.app-shell[data-ui="ax"] .db-hero h1 em {
   font-style: normal;
   box-shadow: inset 0 -0.16em 0
     color-mix(in srgb, var(--ax-accent) 75%, transparent);
 }
-.app-shell[data-role="school-admin"] .db-hero .db-context {
+.app-shell[data-ui="ax"] .db-hero .db-context {
   color: rgb(255 255 255 / 0.88);
   font-size: 14px;
 }
-.app-shell[data-role="school-admin"] .db-hero .db-intro-aside {
+.app-shell[data-ui="ax"] .db-hero .db-intro-aside {
   align-items: stretch;
 }
-.app-shell[data-role="school-admin"] .db-hero .db-select {
+.app-shell[data-ui="ax"] .db-hero .db-select {
   color: rgb(255 255 255 / 0.8);
   justify-content: flex-end;
 }
-.app-shell[data-role="school-admin"] .db-hero .db-select select {
+.app-shell[data-ui="ax"] .db-hero .db-select select {
   border-color: rgb(255 255 255 / 0.3);
   background: rgb(255 255 255 / 0.12);
   color: #fff;
 }
-.app-shell[data-role="school-admin"] .db-hero .db-select option {
+.app-shell[data-ui="ax"] .db-hero .db-select option {
   color: var(--ax-ink);
 }
-.app-shell[data-role="school-admin"] .db-hero .db-actions {
+.app-shell[data-ui="ax"] .db-hero .db-actions {
   display: grid;
   grid-template-columns: repeat(3, 112px);
   gap: 8px;
 }
-.app-shell[data-role="school-admin"] .db-hero .db-action {
+.app-shell[data-ui="ax"] .db-hero .db-action {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -802,12 +799,12 @@
     background 0.18s,
     transform 0.18s;
 }
-.app-shell[data-role="school-admin"] .db-hero .db-action:hover,
-.app-shell[data-role="school-admin"] .db-hero .db-action:focus-visible {
+.app-shell[data-ui="ax"] .db-hero .db-action:hover,
+.app-shell[data-ui="ax"] .db-hero .db-action:focus-visible {
   background: rgb(255 255 255 / 0.18);
   transform: translateY(-2px);
 }
-.app-shell[data-role="school-admin"] .db-action-icon {
+.app-shell[data-ui="ax"] .db-action-icon {
   display: grid;
   place-items: center;
   width: 30px;
@@ -816,78 +813,78 @@
   background: var(--ax-accent);
   color: var(--ax-accent-ink);
 }
-.app-shell[data-role="school-admin"] .db-hero .db-action-icon svg {
+.app-shell[data-ui="ax"] .db-hero .db-action-icon svg {
   color: var(--ax-accent-ink);
 }
-.app-shell[data-role="school-admin"] .db-kpi {
+.app-shell[data-ui="ax"] .db-kpi {
   padding: 15px 16px 14px;
   border-color: var(--ax-line);
   border-radius: 18px;
 }
-.app-shell[data-role="school-admin"] a.db-kpi:hover {
+.app-shell[data-ui="ax"] a.db-kpi:hover {
   transform: translateY(-3px);
   box-shadow: var(--ax-shadow-2);
   border-color: var(--ax-line-strong);
 }
-.app-shell[data-role="school-admin"] .db-kpi-icon {
+.app-shell[data-ui="ax"] .db-kpi-icon {
   width: 32px;
   height: 32px;
   border-radius: 10px;
   background: var(--brand-soft);
   color: var(--brand);
 }
-.app-shell[data-role="school-admin"] .db-kpi-label {
+.app-shell[data-ui="ax"] .db-kpi-label {
   color: var(--ax-muted);
   font-size: 13px;
   font-weight: 700;
 }
-.app-shell[data-role="school-admin"] .db .db-kpi-value {
+.app-shell[data-ui="ax"] .db .db-kpi-value {
   font-size: 28px;
   font-weight: 800;
   letter-spacing: -0.03em;
 }
-.app-shell[data-role="school-admin"] .db-kpi-hint {
+.app-shell[data-ui="ax"] .db-kpi-hint {
   font-size: 12.5px;
   color: var(--ax-muted);
 }
-.app-shell[data-role="school-admin"] .db-panel {
+.app-shell[data-ui="ax"] .db-panel {
   border-color: var(--ax-line);
   border-radius: 18px;
   box-shadow: var(--ax-shadow-1);
 }
-.app-shell[data-role="school-admin"] .db-panel-head h2 {
+.app-shell[data-ui="ax"] .db-panel-head h2 {
   font-size: 15px;
   font-weight: 800;
   letter-spacing: -0.01em;
 }
-.app-shell[data-role="school-admin"] .db-panel-head p {
+.app-shell[data-ui="ax"] .db-panel-head p {
   font-size: 12.5px;
   color: var(--ax-muted);
 }
 @media (max-width: 1180px) {
-  .app-shell[data-role="school-admin"] .db-hero {
+  .app-shell[data-ui="ax"] .db-hero {
     grid-template-columns: minmax(0, 1fr);
   }
-  .app-shell[data-role="school-admin"] .db-hero .db-actions {
+  .app-shell[data-ui="ax"] .db-hero .db-actions {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }
-  .app-shell[data-role="school-admin"] .db-hero .db-action {
+  .app-shell[data-ui="ax"] .db-hero .db-action {
     align-items: center;
     text-align: center;
   }
 }
 @media (max-width: 625px) {
-  .app-shell[data-role="school-admin"] .db-hero {
+  .app-shell[data-ui="ax"] .db-hero {
     padding: 18px;
     border-radius: 18px;
   }
-  .app-shell[data-role="school-admin"] .db-hero .db-actions {
+  .app-shell[data-ui="ax"] .db-hero .db-actions {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
 /* Needs-attention rows: one same-width button each */
-.app-shell[data-role="school-admin"] .db-rows-actions .db-item-meta {
+.app-shell[data-ui="ax"] .db-rows-actions .db-item-meta {
   flex: none;
   display: inline-grid;
   place-items: center;
@@ -900,10 +897,7 @@
   font-size: 13px;
   font-weight: 700;
 }
-.app-shell[data-role="school-admin"]
-  .db-rows-actions
-  .db-item:hover
-  .db-item-meta {
+.app-shell[data-ui="ax"] .db-rows-actions .db-item:hover .db-item-meta {
   border-color: color-mix(in srgb, var(--brand) 40%, #fff);
   background: var(--brand-tint);
 }
@@ -911,12 +905,12 @@
 /* ==========================================================================
    Record lists (AcademicWorkspace: Students, Teachers, Classes and 6 more)
    ========================================================================== */
-.app-shell[data-role="school-admin"] .academic-workspace {
+.app-shell[data-ui="ax"] .academic-workspace {
   padding: 0;
   overflow: hidden;
   gap: 0;
 }
-.app-shell[data-role="school-admin"] .ax-tabs {
+.app-shell[data-ui="ax"] .ax-tabs {
   display: flex;
   gap: 2px;
   padding: 0 16px;
@@ -925,7 +919,7 @@
   background: none;
   border-bottom: 1px solid var(--ax-line);
 }
-.app-shell[data-role="school-admin"] .ax-tabs button {
+.app-shell[data-ui="ax"] .ax-tabs button {
   margin-bottom: -1px;
   padding: 12px 12px 10px;
   border-radius: 0;
@@ -936,21 +930,18 @@
   font-size: 14px;
   font-weight: 700;
 }
-.app-shell[data-role="school-admin"] .ax-tabs button[aria-pressed="true"] {
+.app-shell[data-ui="ax"] .ax-tabs button[aria-pressed="true"] {
   background: none;
   box-shadow: none;
   color: var(--brand-text);
   border-color: var(--brand-text);
 }
-.app-shell[data-role="school-admin"] .academic-workspace > .academic-toolbar {
+.app-shell[data-ui="ax"] .academic-workspace > .academic-toolbar {
   align-items: center;
   gap: 8px;
   padding: 14px 16px;
 }
-.app-shell[data-role="school-admin"]
-  .academic-workspace
-  > .academic-toolbar
-  > label {
+.app-shell[data-ui="ax"] .academic-workspace > .academic-toolbar > label {
   display: flex;
   align-items: center;
   gap: 6px;
@@ -964,7 +955,7 @@
   font-weight: 600;
   white-space: nowrap;
 }
-.app-shell[data-role="school-admin"]
+.app-shell[data-ui="ax"]
   .academic-workspace
   > .academic-toolbar
   > label:has(select:not([value=""]) option:checked:not([value=""])) {
@@ -972,16 +963,8 @@
   border-color: color-mix(in srgb, var(--brand) 40%, #fff);
   color: var(--brand-text);
 }
-.app-shell[data-role="school-admin"]
-  .academic-workspace
-  > .academic-toolbar
-  > label
-  select,
-.app-shell[data-role="school-admin"]
-  .academic-workspace
-  > .academic-toolbar
-  > label
-  input {
+.app-shell[data-ui="ax"] .academic-workspace > .academic-toolbar > label select,
+.app-shell[data-ui="ax"] .academic-workspace > .academic-toolbar > label input {
   min-height: 34px;
   height: 34px;
   border: 0;
@@ -991,16 +974,13 @@
   font-weight: 800;
   color: var(--ax-ink);
 }
-.app-shell[data-role="school-admin"]
-  .academic-workspace
-  > .academic-toolbar
-  > .ax-search {
+.app-shell[data-ui="ax"] .academic-workspace > .academic-toolbar > .ax-search {
   flex: 1 1 220px;
   max-width: 300px;
   padding: 0 12px;
   color: var(--ax-muted);
 }
-.app-shell[data-role="school-admin"]
+.app-shell[data-ui="ax"]
   .academic-workspace
   > .academic-toolbar
   > .ax-search
@@ -1009,36 +989,36 @@
   min-width: 0;
   font-weight: 600;
 }
-.app-shell[data-role="school-admin"]
+.app-shell[data-ui="ax"]
   .academic-workspace
   > .academic-toolbar
   > .button-primary {
   margin-left: auto;
 }
-.app-shell[data-role="school-admin"] .academic-workspace > [role="status"] {
+.app-shell[data-ui="ax"] .academic-workspace > [role="status"] {
   padding: 0 16px;
 }
-.app-shell[data-role="school-admin"] .academic-table {
+.app-shell[data-ui="ax"] .academic-table {
   border-top: 1px solid var(--ax-line);
 }
-.app-shell[data-role="school-admin"] .academic-table tbody tr {
+.app-shell[data-ui="ax"] .academic-table tbody tr {
   cursor: pointer;
 }
-.app-shell[data-role="school-admin"] .academic-table th:last-child,
-.app-shell[data-role="school-admin"] .ax-row-actions {
+.app-shell[data-ui="ax"] .academic-table th:last-child,
+.app-shell[data-ui="ax"] .ax-row-actions {
   text-align: right;
   white-space: nowrap;
   width: 1%;
 }
-.app-shell[data-role="school-admin"] .ax-who {
+.app-shell[data-ui="ax"] .ax-who {
   display: inline-flex;
   align-items: center;
   gap: 10px;
 }
-.app-shell[data-role="school-admin"] .ax-who b {
+.app-shell[data-ui="ax"] .ax-who b {
   font-weight: 700;
 }
-.app-shell[data-role="school-admin"] .ax-avatar {
+.app-shell[data-ui="ax"] .ax-avatar {
   display: inline-grid;
   place-items: center;
   flex: none;
@@ -1050,7 +1030,7 @@
   font-size: 12px;
   font-weight: 800;
 }
-.app-shell[data-role="school-admin"] .ax-icon-btn {
+.app-shell[data-ui="ax"] .ax-icon-btn {
   display: inline-grid;
   place-items: center;
   width: 32px;
@@ -1060,50 +1040,50 @@
   background: transparent;
   color: var(--ax-muted);
 }
-.app-shell[data-role="school-admin"] .ax-icon-btn:hover {
+.app-shell[data-ui="ax"] .ax-icon-btn:hover {
   background: var(--brand-soft);
   color: var(--brand-text);
 }
-.app-shell[data-role="school-admin"] .ax-icon-btn.ax-danger:hover {
+.app-shell[data-ui="ax"] .ax-icon-btn.ax-danger:hover {
   background: var(--ax-bad-bg);
   color: var(--ax-bad);
 }
-.app-shell[data-role="school-admin"] .ax-foot {
+.app-shell[data-ui="ax"] .ax-foot {
   margin: 0;
   padding: 10px 16px;
   color: var(--ax-muted);
   font-size: 13px;
 }
-.app-shell[data-role="school-admin"] .ax-empty {
+.app-shell[data-ui="ax"] .ax-empty {
   padding: 28px 16px;
   text-align: center;
   color: var(--ax-muted);
 }
-.app-shell[data-role="school-admin"] .button-danger {
+.app-shell[data-ui="ax"] .button-danger {
   background: var(--ax-bad);
   color: #fff;
 }
 
 /* Themed dropdowns: our own list where the browser supports styling it */
 @supports (appearance: base-select) {
-  .app-shell[data-role="school-admin"] select,
-  .app-shell[data-role="school-admin"] ::picker(select) {
+  .app-shell[data-ui="ax"] select,
+  .app-shell[data-ui="ax"] ::picker(select) {
     appearance: base-select;
   }
-  .app-shell[data-role="school-admin"] select {
+  .app-shell[data-ui="ax"] select {
     display: inline-flex;
     align-items: center;
     gap: 6px;
     cursor: pointer;
   }
-  .app-shell[data-role="school-admin"] select::picker-icon {
+  .app-shell[data-ui="ax"] select::picker-icon {
     color: var(--ax-muted);
     transition: rotate 0.15s;
   }
-  .app-shell[data-role="school-admin"] select:open::picker-icon {
+  .app-shell[data-ui="ax"] select:open::picker-icon {
     rotate: 180deg;
   }
-  .app-shell[data-role="school-admin"] ::picker(select) {
+  .app-shell[data-ui="ax"] ::picker(select) {
     margin-top: 6px;
     padding: 6px;
     min-width: max(anchor-size(width), 160px);
@@ -1113,7 +1093,7 @@
     background: var(--ax-surface);
     box-shadow: var(--ax-shadow-2);
   }
-  .app-shell[data-role="school-admin"] option {
+  .app-shell[data-ui="ax"] option {
     display: flex;
     align-items: center;
     gap: 8px;
@@ -1123,17 +1103,17 @@
     font-weight: 600;
     color: var(--ax-ink);
   }
-  .app-shell[data-role="school-admin"] option:hover,
-  .app-shell[data-role="school-admin"] option:focus-visible {
+  .app-shell[data-ui="ax"] option:hover,
+  .app-shell[data-ui="ax"] option:focus-visible {
     background: var(--brand-tint);
     outline: none;
   }
-  .app-shell[data-role="school-admin"] option:checked {
+  .app-shell[data-ui="ax"] option:checked {
     background: var(--brand-soft);
     color: var(--brand-text);
     font-weight: 800;
   }
-  .app-shell[data-role="school-admin"] option::checkmark {
+  .app-shell[data-ui="ax"] option::checkmark {
     order: 1;
     margin-left: auto;
     color: var(--brand-text);
@@ -1141,13 +1121,13 @@
 }
 
 /* ---------- Record modal ---------- */
-.app-shell[data-role="school-admin"] dialog.ax-record {
+.app-shell[data-ui="ax"] dialog.ax-record {
   width: min(900px, calc(100vw - 32px));
   max-height: min(680px, calc(100dvh - 32px));
   padding: 0;
   overflow: hidden;
 }
-.app-shell[data-role="school-admin"] dialog.ax-record[open] {
+.app-shell[data-ui="ax"] dialog.ax-record[open] {
   display: flex;
   flex-direction: column;
   animation: ax-pop 0.22s cubic-bezier(0.2, 0.8, 0.2, 1) both;
@@ -1158,13 +1138,13 @@
     opacity: 0;
   }
 }
-.app-shell[data-role="school-admin"] .ax-record-inner {
+.app-shell[data-ui="ax"] .ax-record-inner {
   display: flex;
   flex-direction: column;
   min-height: 0;
   flex: 1;
 }
-.app-shell[data-role="school-admin"] .ax-record-head {
+.app-shell[data-ui="ax"] .ax-record-head {
   display: flex;
   align-items: center;
   flex-wrap: wrap;
@@ -1173,7 +1153,7 @@
   color: #fff;
   background: linear-gradient(120deg, var(--brand-strong), var(--brand));
 }
-.app-shell[data-role="school-admin"] .ax-avatar-lg {
+.app-shell[data-ui="ax"] .ax-avatar-lg {
   width: 56px;
   height: 56px;
   font-size: 17px;
@@ -1181,60 +1161,60 @@
   color: #fff;
   border: 2px solid rgb(255 255 255 / 0.4);
 }
-.app-shell[data-role="school-admin"] .ax-record-title {
+.app-shell[data-ui="ax"] .ax-record-title {
   flex: 1;
   min-width: 180px;
 }
-.app-shell[data-role="school-admin"] .ax-record-title h2 {
+.app-shell[data-ui="ax"] .ax-record-title h2 {
   color: #fff;
   font-size: 19px;
   font-weight: 800;
 }
-.app-shell[data-role="school-admin"] .ax-record-title p {
+.app-shell[data-ui="ax"] .ax-record-title p {
   margin: 2px 0 0;
   color: rgb(255 255 255 / 0.8);
   font-size: 13px;
 }
-.app-shell[data-role="school-admin"] .ax-record-chips {
+.app-shell[data-ui="ax"] .ax-record-chips {
   display: flex;
   gap: 6px;
   margin-top: 6px;
 }
-.app-shell[data-role="school-admin"] .ax-record-head .button-outline {
+.app-shell[data-ui="ax"] .ax-record-head .button-outline {
   background: rgb(255 255 255 / 0.14);
   border-color: rgb(255 255 255 / 0.25);
   color: #fff;
   min-height: 34px;
 }
-.app-shell[data-role="school-admin"] .ax-on-brand {
+.app-shell[data-ui="ax"] .ax-on-brand {
   background: rgb(255 255 255 / 0.14);
   color: #fff;
 }
-.app-shell[data-role="school-admin"] .ax-on-brand:hover {
+.app-shell[data-ui="ax"] .ax-on-brand:hover {
   background: rgb(255 255 255 / 0.24);
   color: #fff;
 }
-.app-shell[data-role="school-admin"] .ax-record-tabs {
+.app-shell[data-ui="ax"] .ax-record-tabs {
   flex: none;
 }
-.app-shell[data-role="school-admin"] .ax-record-body {
+.app-shell[data-ui="ax"] .ax-record-body {
   flex: 1;
   overflow: auto;
   padding: 18px 20px 22px;
 }
-.app-shell[data-role="school-admin"] .ax-record-body .academic-detail {
+.app-shell[data-ui="ax"] .ax-record-body .academic-detail {
   margin: 0;
   padding: 0;
   border: 0;
   background: none;
 }
-.app-shell[data-role="school-admin"] .ax-tiles {
+.app-shell[data-ui="ax"] .ax-tiles {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 10px;
   margin-bottom: 18px;
 }
-.app-shell[data-role="school-admin"] .ax-tile {
+.app-shell[data-ui="ax"] .ax-tile {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1243,62 +1223,59 @@
   border: 1px solid var(--ax-line);
   border-radius: 14px;
 }
-.app-shell[data-role="school-admin"] .ax-tile small {
+.app-shell[data-ui="ax"] .ax-tile small {
   color: var(--ax-muted);
   font-size: 12.5px;
 }
-.app-shell[data-role="school-admin"] .ax-tile b {
+.app-shell[data-ui="ax"] .ax-tile b {
   font-size: 20px;
   font-weight: 800;
   letter-spacing: -0.02em;
 }
-.app-shell[data-role="school-admin"] .ax-kv {
+.app-shell[data-ui="ax"] .ax-kv {
   display: grid;
   grid-template-columns: auto 1fr;
   margin: 0;
   font-size: 13.5px;
 }
-.app-shell[data-role="school-admin"] .ax-kv dt,
-.app-shell[data-role="school-admin"] .ax-kv dd {
+.app-shell[data-ui="ax"] .ax-kv dt,
+.app-shell[data-ui="ax"] .ax-kv dd {
   margin: 0;
   padding: 9px 0;
   border-bottom: 1px solid var(--ax-line);
 }
-.app-shell[data-role="school-admin"] .ax-kv dt {
+.app-shell[data-ui="ax"] .ax-kv dt {
   color: var(--ax-muted);
 }
-.app-shell[data-role="school-admin"] .ax-kv dd {
+.app-shell[data-ui="ax"] .ax-kv dd {
   padding-left: 16px;
   text-align: right;
   font-weight: 700;
 }
-.app-shell[data-role="school-admin"] .ax-list {
+.app-shell[data-ui="ax"] .ax-list {
   display: grid;
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.app-shell[data-role="school-admin"] .ax-list li {
+.app-shell[data-ui="ax"] .ax-list li {
   display: flex;
   align-items: center;
   gap: 12px;
   padding: 11px 0;
   border-bottom: 1px solid var(--ax-line);
 }
-.app-shell[data-role="school-admin"]
-  .ax-list
-  li
-  > span:not(.ax-avatar):not(.ax-chip) {
+.app-shell[data-ui="ax"] .ax-list li > span:not(.ax-avatar):not(.ax-chip) {
   flex: 1;
   min-width: 0;
   display: flex;
   flex-direction: column;
 }
-.app-shell[data-role="school-admin"] .ax-list li small {
+.app-shell[data-ui="ax"] .ax-list li small {
   color: var(--ax-muted);
   font-size: 12.5px;
 }
-.app-shell[data-role="school-admin"] .ax-list li > .ax-icon {
+.app-shell[data-ui="ax"] .ax-list li > .ax-icon {
   width: 34px;
   height: 34px;
   padding: 8px;
@@ -1306,7 +1283,7 @@
   background: var(--brand-soft);
   color: var(--brand-text);
 }
-.app-shell[data-role="school-admin"] .ax-chip {
+.app-shell[data-ui="ax"] .ax-chip {
   display: inline-flex;
   align-items: center;
   gap: 4px;
@@ -1316,41 +1293,41 @@
   font-weight: 700;
   white-space: nowrap;
 }
-.app-shell[data-role="school-admin"] .ax-ok {
+.app-shell[data-ui="ax"] .ax-ok {
   background: var(--ax-ok-bg);
   color: var(--ax-ok);
 }
-.app-shell[data-role="school-admin"] .ax-warn {
+.app-shell[data-ui="ax"] .ax-warn {
   background: var(--ax-warn-bg);
   color: var(--ax-warn);
 }
-.app-shell[data-role="school-admin"] .ax-bad {
+.app-shell[data-ui="ax"] .ax-bad {
   background: var(--ax-bad-bg);
   color: var(--ax-bad);
 }
-.app-shell[data-role="school-admin"] .ax-info {
+.app-shell[data-ui="ax"] .ax-info {
   background: var(--ax-info-bg);
   color: var(--ax-info);
 }
-.app-shell[data-role="school-admin"] .ax-idle {
+.app-shell[data-ui="ax"] .ax-idle {
   background: var(--ax-idle-bg);
   color: var(--ax-idle);
 }
-.app-shell[data-role="school-admin"] .ax-num {
+.app-shell[data-ui="ax"] .ax-num {
   font-variant-numeric: tabular-nums;
 }
 @media (max-width: 625px) {
-  .app-shell[data-role="school-admin"] .ax-tiles {
+  .app-shell[data-ui="ax"] .ax-tiles {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .app-shell[data-role="school-admin"] dialog.ax-record {
+  .app-shell[data-ui="ax"] dialog.ax-record {
     width: 100vw;
     max-width: 100vw;
     margin: auto 0 0;
     border-radius: 22px 22px 0 0;
     max-height: 92dvh;
   }
-  .app-shell[data-role="school-admin"]
+  .app-shell[data-ui="ax"]
     .academic-workspace
     > .academic-toolbar
     > .ax-search {
@@ -1359,18 +1336,18 @@
   }
 }
 
-.app-shell[data-role="school-admin"] dialog.ax-record {
+.app-shell[data-ui="ax"] dialog.ax-record {
   margin: auto;
 }
-.app-shell[data-role="school-admin"] .ax-tile b {
+.app-shell[data-ui="ax"] .ax-tile b {
   font-size: 18px;
   line-height: 1.25;
 }
-.app-shell[data-role="school-admin"] .school-selector select::picker-icon {
+.app-shell[data-ui="ax"] .school-selector select::picker-icon {
   display: none;
 }
 @supports (appearance: base-select) {
-  .app-shell[data-role="school-admin"] select::picker-icon {
+  .app-shell[data-ui="ax"] select::picker-icon {
     content: "";
     width: 12px;
     height: 12px;
@@ -1382,21 +1359,21 @@
 
 /* Phone and tablet: keep the top bar on one line */
 @media (max-width: 850px) {
-  .app-shell[data-role="school-admin"] .header-actions {
+  .app-shell[data-ui="ax"] .header-actions {
     flex-wrap: nowrap;
     margin-left: auto;
     min-width: 0;
   }
-  .app-shell[data-role="school-admin"] .header-actions .context-controls {
+  .app-shell[data-ui="ax"] .header-actions .context-controls {
     order: 0;
     width: auto;
     min-width: 0;
   }
-  .app-shell[data-role="school-admin"] .school-selector {
+  .app-shell[data-ui="ax"] .school-selector {
     max-width: min(240px, 52vw);
     min-width: 0;
   }
-  .app-shell[data-role="school-admin"] .school-selector select {
+  .app-shell[data-ui="ax"] .school-selector select {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -1404,21 +1381,21 @@
   }
 }
 @media (max-width: 625px) {
-  .app-shell[data-role="school-admin"] .page-header.ax-head {
+  .app-shell[data-ui="ax"] .page-header.ax-head {
     flex-direction: row;
     align-items: center;
   }
-  .app-shell[data-role="school-admin"] .ax-head h1 {
+  .app-shell[data-ui="ax"] .ax-head h1 {
     gap: 0;
   }
 }
-.app-shell[data-role="school-admin"] .dashboard-header .school-selector select {
+.app-shell[data-ui="ax"] .dashboard-header .school-selector select {
   padding-right: 30px;
   padding-left: 42px;
 }
 
 /* ---------- Calendar (admin): full-width grid, next-up strip ---------- */
-.app-shell[data-role="school-admin"] .cal-page {
+.app-shell[data-ui="ax"] .cal-page {
   & .cal-context {
     display: none;
   }
@@ -1634,12 +1611,12 @@
   }
 }
 @media (max-width: 850px) {
-  .app-shell[data-role="school-admin"] .cal-page .cal-day {
+  .app-shell[data-ui="ax"] .cal-page .cal-day {
     min-height: 5.2rem;
   }
 }
 @media (max-width: 625px) {
-  .app-shell[data-role="school-admin"] .cal-page {
+  .app-shell[data-ui="ax"] .cal-page {
     & .cal-nextup {
       grid-auto-columns: 78%;
     }
@@ -1656,7 +1633,7 @@
   }
 }
 @media (max-width: 625px) {
-  .app-shell[data-role="school-admin"] .cal-page {
+  .app-shell[data-ui="ax"] .cal-page {
     & > .segmented-tabs,
     & .cal-filters,
     & .cal-quick {
@@ -1672,20 +1649,17 @@
     }
   }
   /* Phone: the school picker shrinks to its badge */
-  .app-shell[data-role="school-admin"] .dashboard-header .school-selector {
+  .app-shell[data-ui="ax"] .dashboard-header .school-selector {
     width: 72px;
   }
-  .app-shell[data-role="school-admin"]
-    .dashboard-header
-    .school-selector
-    select {
+  .app-shell[data-ui="ax"] .dashboard-header .school-selector select {
     color: transparent;
     padding-right: 24px;
   }
 }
 
 /* Many filters: search and the main button share the first line, filters go under */
-.app-shell[data-role="school-admin"]
+.app-shell[data-ui="ax"]
   .academic-workspace
   > .academic-toolbar:has(> label:nth-of-type(5)) {
   & > .ax-search {
@@ -1701,7 +1675,7 @@
 /* ==========================================================================
    Record lists v2: folder tabs, filter pane, insight tiles, content panel
    ========================================================================== */
-.app-shell[data-role="school-admin"] .academic-workspace {
+.app-shell[data-ui="ax"] .academic-workspace {
   display: grid;
   gap: 14px;
   padding: 0;
@@ -1712,7 +1686,7 @@
 }
 
 /* Folder tabs (style B): the open tab joins the filter pane under it */
-.app-shell[data-role="school-admin"] .ax-tabs.ax-folder {
+.app-shell[data-ui="ax"] .ax-tabs.ax-folder {
   gap: 4px;
   padding: 0 14px;
   border: 0;
@@ -1720,7 +1694,7 @@
   position: relative;
   z-index: 1;
 }
-.app-shell[data-role="school-admin"] .ax-folder button {
+.app-shell[data-ui="ax"] .ax-folder button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -1737,17 +1711,17 @@
     background 0.15s,
     color 0.15s;
 }
-.app-shell[data-role="school-admin"] .ax-folder button:hover {
+.app-shell[data-ui="ax"] .ax-folder button:hover {
   background: color-mix(in srgb, var(--brand) 11%, #edf0ec);
   color: var(--ax-ink);
 }
-.app-shell[data-role="school-admin"] .ax-folder button[aria-pressed="true"] {
+.app-shell[data-ui="ax"] .ax-folder button[aria-pressed="true"] {
   background: #fff;
   color: var(--brand-text);
   border-color: var(--ax-line);
   box-shadow: inset 0 3px 0 var(--brand);
 }
-.app-shell[data-role="school-admin"] .ax-folder .tab-count {
+.app-shell[data-ui="ax"] .ax-folder .tab-count {
   padding: 1px 7px;
   border-radius: 99px;
   background: #fff;
@@ -1755,39 +1729,33 @@
   font-size: 11px;
   font-weight: 800;
 }
-.app-shell[data-role="school-admin"]
-  .ax-folder
-  button[aria-pressed="true"]
-  .tab-count {
+.app-shell[data-ui="ax"] .ax-folder button[aria-pressed="true"] .tab-count {
   background: var(--brand);
   color: #fff;
 }
 
 /* Filter pane: its own card */
-.app-shell[data-role="school-admin"] .academic-workspace > .academic-toolbar {
+.app-shell[data-ui="ax"] .academic-workspace > .academic-toolbar {
   padding: 14px 16px;
   background: #fff;
   border: 1px solid var(--ax-line);
   border-radius: 18px;
   box-shadow: var(--ax-shadow-1);
 }
-.app-shell[data-role="school-admin"]
-  .academic-workspace
-  > .ax-folder
-  + .academic-toolbar {
+.app-shell[data-ui="ax"] .academic-workspace > .ax-folder + .academic-toolbar {
   border-top-left-radius: 0;
 }
-.app-shell[data-role="school-admin"] .academic-workspace > [role="status"] {
+.app-shell[data-ui="ax"] .academic-workspace > [role="status"] {
   padding: 0 4px;
 }
 
 /* Insight tiles */
-.app-shell[data-role="school-admin"] .ax-insights {
+.app-shell[data-ui="ax"] .ax-insights {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
   gap: 14px;
 }
-.app-shell[data-role="school-admin"] .ax-insight {
+.app-shell[data-ui="ax"] .ax-insight {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -1818,7 +1786,7 @@
     padding: 1px 8px;
   }
 }
-.app-shell[data-role="school-admin"] .ax-insight-icon {
+.app-shell[data-ui="ax"] .ax-insight-icon {
   display: grid;
   place-items: center;
   flex: none;
@@ -1828,21 +1796,17 @@
   background: var(--brand-soft);
   color: var(--brand-text);
 }
-.app-shell[data-role="school-admin"]
-  .ax-insight[data-tone="bad"]
-  .ax-insight-icon {
+.app-shell[data-ui="ax"] .ax-insight[data-tone="bad"] .ax-insight-icon {
   background: var(--ax-bad-bg);
   color: var(--ax-bad);
 }
-.app-shell[data-role="school-admin"]
-  .ax-insight[data-tone="warn"]
-  .ax-insight-icon {
+.app-shell[data-ui="ax"] .ax-insight[data-tone="warn"] .ax-insight-icon {
   background: var(--ax-warn-bg);
   color: var(--ax-warn);
 }
 
 /* Content panel */
-.app-shell[data-role="school-admin"] .ax-panel {
+.app-shell[data-ui="ax"] .ax-panel {
   min-width: 0;
   background: #fff;
   border: 1px solid var(--ax-line);
@@ -1850,10 +1814,10 @@
   box-shadow: var(--ax-shadow-1);
   overflow: hidden;
 }
-.app-shell[data-role="school-admin"] .ax-panel .academic-table {
+.app-shell[data-ui="ax"] .ax-panel .academic-table {
   border-top: 0;
 }
-.app-shell[data-role="school-admin"] .ax-panel-head {
+.app-shell[data-ui="ax"] .ax-panel-head {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1862,7 +1826,7 @@
   border-bottom: 1px solid var(--ax-line);
   font-size: 13px;
 }
-.app-shell[data-role="school-admin"] .ax-seg {
+.app-shell[data-ui="ax"] .ax-seg {
   display: inline-flex;
   gap: 3px;
   padding: 4px;
@@ -1887,18 +1851,18 @@
     box-shadow: var(--ax-shadow-1);
   }
 }
-.app-shell[data-role="school-admin"] .ax-muted {
+.app-shell[data-ui="ax"] .ax-muted {
   color: var(--ax-muted);
 }
-.app-shell[data-role="school-admin"] .ax-num {
+.app-shell[data-ui="ax"] .ax-num {
   font-variant-numeric: tabular-nums;
 }
 
 /* Sortable headers */
-.app-shell[data-role="school-admin"] .academic-table th {
+.app-shell[data-ui="ax"] .academic-table th {
   white-space: nowrap;
 }
-.app-shell[data-role="school-admin"] .ax-sort {
+.app-shell[data-ui="ax"] .ax-sort {
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -1923,19 +1887,19 @@
 }
 
 /* Rich cells */
-.app-shell[data-role="school-admin"] .ax-who > span:last-child {
+.app-shell[data-ui="ax"] .ax-who > span:last-child {
   display: grid;
   gap: 1px;
   min-width: 0;
 }
-.app-shell[data-role="school-admin"] .ax-who small,
-.app-shell[data-role="school-admin"] .ax-stack small,
-.app-shell[data-role="school-admin"] .ax-class small {
+.app-shell[data-ui="ax"] .ax-who small,
+.app-shell[data-ui="ax"] .ax-stack small,
+.app-shell[data-ui="ax"] .ax-class small {
   color: var(--ax-muted);
   font-size: 12px;
   font-weight: 600;
 }
-.app-shell[data-role="school-admin"] .ax-who-sm {
+.app-shell[data-ui="ax"] .ax-who-sm {
   gap: 8px;
   & .ax-avatar {
     width: 28px;
@@ -1946,34 +1910,34 @@
     font-weight: 650;
   }
 }
-.app-shell[data-role="school-admin"] .ax-subject {
+.app-shell[data-ui="ax"] .ax-subject {
   display: inline-flex;
   align-items: center;
   gap: 7px;
   font-weight: 700;
   color: var(--ax-ink);
 }
-.app-shell[data-role="school-admin"] .ax-subject-dot {
+.app-shell[data-ui="ax"] .ax-subject-dot {
   width: 9px;
   height: 9px;
   border-radius: 3px;
   background: var(--sub);
   flex: none;
 }
-.app-shell[data-role="school-admin"] .ax-class,
-.app-shell[data-role="school-admin"] .ax-stack {
+.app-shell[data-ui="ax"] .ax-class,
+.app-shell[data-ui="ax"] .ax-stack {
   display: inline-grid;
   gap: 1px;
 }
-.app-shell[data-role="school-admin"] .ax-class b {
+.app-shell[data-ui="ax"] .ax-class b {
   font-weight: 700;
 }
-.app-shell[data-role="school-admin"] .ax-tags {
+.app-shell[data-ui="ax"] .ax-tags {
   display: flex;
   flex-wrap: wrap;
   gap: 4px;
 }
-.app-shell[data-role="school-admin"] .ax-tag {
+.app-shell[data-ui="ax"] .ax-tag {
   padding: 2px 8px;
   border-radius: 7px;
   background: var(--ax-idle-bg);
@@ -1982,7 +1946,7 @@
   font-weight: 650;
   white-space: nowrap;
 }
-.app-shell[data-role="school-admin"] .ax-meter {
+.app-shell[data-ui="ax"] .ax-meter {
   display: inline-block;
   width: 72px;
   height: 6px;
@@ -1997,7 +1961,7 @@
     background: var(--brand);
   }
 }
-.app-shell[data-role="school-admin"] .ax-cellmeter {
+.app-shell[data-ui="ax"] .ax-cellmeter {
   display: inline-flex;
   align-items: center;
   gap: 9px;
@@ -2018,29 +1982,29 @@
     color: var(--ax-bad);
   }
 }
-.app-shell[data-role="school-admin"] .ax-foot {
+.app-shell[data-ui="ax"] .ax-foot {
   display: flex;
   align-items: center;
   gap: 14px;
 }
 
 /* ---------- Timetable week grid ---------- */
-.app-shell[data-role="school-admin"] .ax-tt-wrap {
+.app-shell[data-ui="ax"] .ax-tt-wrap {
   display: grid;
   grid-template-columns: minmax(0, 1fr) 250px;
   align-items: start;
 }
-.app-shell[data-role="school-admin"] .ax-tt {
+.app-shell[data-ui="ax"] .ax-tt {
   display: grid;
   grid-template-columns: 78px repeat(var(--days), minmax(128px, 1fr));
   overflow-x: auto;
   border-right: 1px solid var(--ax-line);
 }
-.app-shell[data-role="school-admin"] .ax-tt-row {
+.app-shell[data-ui="ax"] .ax-tt-row {
   display: contents;
 }
-.app-shell[data-role="school-admin"] .ax-tt-corner,
-.app-shell[data-role="school-admin"] .ax-tt-day {
+.app-shell[data-ui="ax"] .ax-tt-corner,
+.app-shell[data-ui="ax"] .ax-tt-day {
   position: sticky;
   top: 0;
   display: grid;
@@ -2050,11 +2014,11 @@
   background: var(--ax-surface-2);
   border-bottom: 1px solid var(--ax-line);
 }
-.app-shell[data-role="school-admin"] .ax-tt-corner {
+.app-shell[data-ui="ax"] .ax-tt-corner {
   place-items: center;
   color: var(--ax-faint);
 }
-.app-shell[data-role="school-admin"] .ax-tt-day {
+.app-shell[data-ui="ax"] .ax-tt-day {
   & b {
     font-size: 13px;
     font-weight: 800;
@@ -2075,7 +2039,7 @@
     font-weight: 800;
   }
 }
-.app-shell[data-role="school-admin"] .ax-tt-time {
+.app-shell[data-ui="ax"] .ax-tt-time {
   display: grid;
   align-content: start;
   gap: 1px;
@@ -2095,7 +2059,7 @@
     color: var(--ax-faint);
   }
 }
-.app-shell[data-role="school-admin"] .ax-tt-cell {
+.app-shell[data-ui="ax"] .ax-tt-cell {
   display: grid;
   align-content: start;
   gap: 6px;
@@ -2110,7 +2074,7 @@
     box-shadow: inset 0 0 0 2px var(--brand);
   }
 }
-.app-shell[data-role="school-admin"] .ax-tt-break {
+.app-shell[data-ui="ax"] .ax-tt-break {
   grid-column: 1 / -1;
   padding: 6px 14px;
   background: repeating-linear-gradient(135deg, #f6f8f5 0 8px, #fff 8px 16px);
@@ -2120,7 +2084,7 @@
   font-weight: 700;
   text-align: center;
 }
-.app-shell[data-role="school-admin"] .ax-tt-card {
+.app-shell[data-ui="ax"] .ax-tt-card {
   display: grid;
   gap: 3px;
   justify-items: start;
@@ -2149,12 +2113,12 @@
     margin-top: 2px;
   }
 }
-.app-shell[data-role="school-admin"] .ax-tt-sub {
+.app-shell[data-ui="ax"] .ax-tt-sub {
   font-size: 13.5px;
   font-weight: 800;
   color: color-mix(in srgb, var(--sub) 70%, #111);
 }
-.app-shell[data-role="school-admin"] .ax-tt-class {
+.app-shell[data-ui="ax"] .ax-tt-class {
   padding: 1px 7px;
   border-radius: 6px;
   background: #fff;
@@ -2162,7 +2126,7 @@
   font-weight: 750;
   color: var(--ax-ink);
 }
-.app-shell[data-role="school-admin"] .ax-tt-meta {
+.app-shell[data-ui="ax"] .ax-tt-meta {
   display: inline-flex;
   align-items: center;
   gap: 6px;
@@ -2180,7 +2144,7 @@
     background: #fff;
   }
 }
-.app-shell[data-role="school-admin"] .ax-tt-add {
+.app-shell[data-ui="ax"] .ax-tt-add {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2196,13 +2160,13 @@
   cursor: pointer;
   transition: 0.15s;
 }
-.app-shell[data-role="school-admin"] .ax-tt-cell:hover .ax-tt-add,
-.app-shell[data-role="school-admin"] .ax-tt-add:focus-visible {
+.app-shell[data-ui="ax"] .ax-tt-cell:hover .ax-tt-add,
+.app-shell[data-ui="ax"] .ax-tt-add:focus-visible {
   border-color: color-mix(in srgb, var(--brand) 35%, transparent);
   background: var(--brand-tint, #f3f8f4);
   color: var(--brand-text);
 }
-.app-shell[data-role="school-admin"] .ax-load {
+.app-shell[data-ui="ax"] .ax-load {
   padding: 14px 16px;
   & h3 {
     margin: 0 0 10px;
@@ -2271,10 +2235,10 @@
 }
 
 /* ---------- Coverage grid ---------- */
-.app-shell[data-role="school-admin"] .ax-matrix-wrap {
+.app-shell[data-ui="ax"] .ax-matrix-wrap {
   overflow-x: auto;
 }
-.app-shell[data-role="school-admin"] .ax-matrix {
+.app-shell[data-ui="ax"] .ax-matrix {
   width: 100%;
   border-collapse: collapse;
   & th,
@@ -2312,7 +2276,7 @@
     font-size: 12.5px;
   }
 }
-.app-shell[data-role="school-admin"] .ax-mx-cell {
+.app-shell[data-ui="ax"] .ax-mx-cell {
   display: flex;
   align-items: center;
   gap: 9px;
@@ -2347,11 +2311,11 @@
     box-shadow: var(--ax-shadow-1);
   }
 }
-.app-shell[data-role="school-admin"] .ax-warn-text {
+.app-shell[data-ui="ax"] .ax-warn-text {
   color: var(--ax-warn) !important;
   font-weight: 750 !important;
 }
-.app-shell[data-role="school-admin"] .ax-mx-add {
+.app-shell[data-ui="ax"] .ax-mx-add {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -2371,7 +2335,7 @@
     color: var(--brand-text);
   }
 }
-.app-shell[data-role="school-admin"] .ax-empty-lg {
+.app-shell[data-ui="ax"] .ax-empty-lg {
   display: grid;
   justify-items: center;
   gap: 8px;
@@ -2383,7 +2347,7 @@
 }
 
 /* ---------- Record modal sections ---------- */
-.app-shell[data-role="school-admin"] .ax-rsec {
+.app-shell[data-ui="ax"] .ax-rsec {
   margin-top: 18px;
   & h3 {
     margin: 0 0 8px;
@@ -2394,11 +2358,11 @@
     color: var(--ax-muted);
   }
 }
-.app-shell[data-role="school-admin"] .ax-list-grid {
+.app-shell[data-ui="ax"] .ax-list-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
 }
-.app-shell[data-role="school-admin"] .ax-when {
+.app-shell[data-ui="ax"] .ax-when {
   display: grid;
   place-items: center;
   flex: none;
@@ -2417,7 +2381,7 @@
     font-weight: 700;
   }
 }
-.app-shell[data-role="school-admin"] .ax-note {
+.app-shell[data-ui="ax"] .ax-note {
   margin: 0;
   padding: 12px 14px;
   border-radius: 12px;
@@ -2425,7 +2389,7 @@
 }
 
 /* ---------- Add / edit form modal ---------- */
-.app-shell[data-role="school-admin"] dialog.ax-form {
+.app-shell[data-ui="ax"] dialog.ax-form {
   margin: auto;
   inset: 0;
   width: min(640px, calc(100vw - 32px));
@@ -2435,10 +2399,10 @@
   border: 0;
   border-radius: 22px;
 }
-.app-shell[data-role="school-admin"] dialog.ax-form[open] {
+.app-shell[data-ui="ax"] dialog.ax-form[open] {
   animation: ax-pop 0.2s ease-out;
 }
-.app-shell[data-role="school-admin"] .ax-form-head {
+.app-shell[data-ui="ax"] .ax-form-head {
   display: flex;
   align-items: center;
   gap: 14px;
@@ -2458,7 +2422,7 @@
     font-size: 13.5px;
   }
 }
-.app-shell[data-role="school-admin"] .ax-form-icon {
+.app-shell[data-ui="ax"] .ax-form-icon {
   display: grid;
   place-items: center;
   flex: none;
@@ -2468,7 +2432,7 @@
   background: var(--brand);
   color: var(--ax-accent);
 }
-.app-shell[data-role="school-admin"] .ax-steps {
+.app-shell[data-ui="ax"] .ax-steps {
   display: flex;
   gap: 8px;
   margin: 0;
@@ -2513,15 +2477,15 @@
     color: var(--ax-ok);
   }
 }
-.app-shell[data-role="school-admin"] .ax-form form {
+.app-shell[data-ui="ax"] .ax-form form {
   display: block;
   margin: 0;
 }
-.app-shell[data-role="school-admin"] .ax-form-body {
+.app-shell[data-ui="ax"] .ax-form-body {
   padding: 18px 22px 6px;
   border-top: 1px solid var(--ax-line);
 }
-.app-shell[data-role="school-admin"] .ax-form-grid {
+.app-shell[data-ui="ax"] .ax-form-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 14px 16px;
@@ -2547,7 +2511,7 @@
     min-height: 120px;
   }
 }
-.app-shell[data-role="school-admin"] .ax-form [role="alert"] {
+.app-shell[data-ui="ax"] .ax-form [role="alert"] {
   margin: 8px 22px 0;
   padding: 9px 12px;
   border-radius: 10px;
@@ -2555,7 +2519,7 @@
   color: var(--ax-bad);
   font-weight: 650;
 }
-.app-shell[data-role="school-admin"] .ax-form-foot {
+.app-shell[data-ui="ax"] .ax-form-foot {
   display: flex;
   justify-content: flex-end;
   gap: 10px;
@@ -2569,68 +2533,68 @@
   }
 }
 /* Confirm dialog: centred too */
-.app-shell[data-role="school-admin"] dialog.academic-dialog {
+.app-shell[data-ui="ax"] dialog.academic-dialog {
   margin: auto;
   inset: 0;
 }
 @media (max-width: 625px) {
-  .app-shell[data-role="school-admin"] .ax-form-grid {
+  .app-shell[data-ui="ax"] .ax-form-grid {
     grid-template-columns: minmax(0, 1fr);
   }
-  .app-shell[data-role="school-admin"] .ax-tt-wrap {
+  .app-shell[data-ui="ax"] .ax-tt-wrap {
     grid-template-columns: minmax(0, 1fr);
   }
-  .app-shell[data-role="school-admin"] .ax-tt {
+  .app-shell[data-ui="ax"] .ax-tt {
     border-right: 0;
   }
-  .app-shell[data-role="school-admin"] .ax-folder {
+  .app-shell[data-ui="ax"] .ax-folder {
     overflow-x: auto;
     scrollbar-width: none;
   }
-  .app-shell[data-role="school-admin"] .ax-folder button {
+  .app-shell[data-ui="ax"] .ax-folder button {
     flex: none;
   }
 }
 @media (max-width: 1180px) {
-  .app-shell[data-role="school-admin"] .ax-tt-wrap {
+  .app-shell[data-ui="ax"] .ax-tt-wrap {
     grid-template-columns: minmax(0, 1fr);
   }
-  .app-shell[data-role="school-admin"] .ax-load {
+  .app-shell[data-ui="ax"] .ax-load {
     border-top: 1px solid var(--ax-line);
     & ul:first-of-type {
       grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
     }
   }
 }
-.app-shell[data-role="school-admin"] .ax-load .ax-legend .ax-subject {
+.app-shell[data-ui="ax"] .ax-load .ax-legend .ax-subject {
   font-size: 13px;
   font-weight: 650;
 }
 /* Record-modal list rows: tags stay inline */
-.app-shell[data-role="school-admin"] .ax-rsec .ax-list li > span.ax-subject,
-.app-shell[data-role="school-admin"] .ax-rsec .ax-list li > span.ax-who {
+.app-shell[data-ui="ax"] .ax-rsec .ax-list li > span.ax-subject,
+.app-shell[data-ui="ax"] .ax-rsec .ax-list li > span.ax-who {
   display: inline-flex;
   flex-direction: row;
   align-items: center;
   flex: 1;
 }
-.app-shell[data-role="school-admin"] .ax-rsec .ax-list li > span.ax-class {
+.app-shell[data-ui="ax"] .ax-rsec .ax-list li > span.ax-class {
   display: grid;
   flex: 1;
 }
-.app-shell[data-role="school-admin"] .ax-rsec .ax-list li > span.ax-when {
+.app-shell[data-ui="ax"] .ax-rsec .ax-list li > span.ax-when {
   display: grid;
   flex: none;
 }
-.app-shell[data-role="school-admin"] .ax-rsec .ax-list li > span > .ax-subject {
+.app-shell[data-ui="ax"] .ax-rsec .ax-list li > span > .ax-subject {
   align-self: flex-start;
 }
-.app-shell[data-role="school-admin"] .ax-list-grid li {
+.app-shell[data-ui="ax"] .ax-list-grid li {
   border-bottom: 0;
 }
 
 /* ---------- Attendance (admin) ---------- */
-.app-shell[data-role="school-admin"] .ax-attendance {
+.app-shell[data-ui="ax"] .ax-attendance {
   & .ax-toolbar-note {
     margin-left: auto;
     font-size: 12.5px;
@@ -2656,7 +2620,7 @@
     color: #fff !important;
   }
 }
-.app-shell[data-role="school-admin"] .ax-simple {
+.app-shell[data-ui="ax"] .ax-simple {
   width: 100%;
   border-collapse: collapse;
   & th {
@@ -2679,7 +2643,7 @@
     border-bottom: 0;
   }
 }
-.app-shell[data-role="school-admin"] .ax-rank {
+.app-shell[data-ui="ax"] .ax-rank {
   margin: 0;
   padding: 6px 8px;
   list-style: none;
@@ -2700,7 +2664,7 @@
     background: var(--brand-tint, #f3f8f4);
   }
 }
-.app-shell[data-role="school-admin"] .ax-cal-head {
+.app-shell[data-ui="ax"] .ax-cal-head {
   display: flex;
   align-items: center;
   gap: 12px;
@@ -2719,13 +2683,13 @@
     font-size: 12.5px;
   }
 }
-.app-shell[data-role="school-admin"] .ax-avatar-md {
+.app-shell[data-ui="ax"] .ax-avatar-md {
   width: 42px;
   height: 42px;
   font-size: 14px;
 }
 /* Heatmap in the brand palette, legend kept inside the card */
-.app-shell[data-role="school-admin"] .attendance-heatmap {
+.app-shell[data-ui="ax"] .attendance-heatmap {
   min-width: 0;
   & .heat-present {
     background: var(--brand);
@@ -2753,7 +2717,7 @@
   }
 }
 @media (max-width: 1080px) {
-  .app-shell[data-role="school-admin"] .ax-attendance .ax-att-grid {
+  .app-shell[data-ui="ax"] .ax-attendance .ax-att-grid {
     grid-template-columns: minmax(0, 1fr);
   }
 }
@@ -2781,12 +2745,12 @@
 }
 
 /* Calendar tabs: folder style (B), same as every other page */
-.app-shell[data-role="school-admin"] .cal-page > .segmented-tabs {
+.app-shell[data-ui="ax"] .cal-page > .segmented-tabs {
   gap: 4px;
   padding: 0 14px;
   border-bottom: 1px solid var(--ax-line);
 }
-.app-shell[data-role="school-admin"] .cal-page > .segmented-tabs button {
+.app-shell[data-ui="ax"] .cal-page > .segmented-tabs button {
   display: inline-flex;
   align-items: center;
   gap: 8px;
@@ -2799,7 +2763,7 @@
   font-size: 14px;
   font-weight: 700;
 }
-.app-shell[data-role="school-admin"]
+.app-shell[data-ui="ax"]
   .cal-page
   > .segmented-tabs
   button[aria-selected="true"] {
@@ -2809,13 +2773,13 @@
   border-bottom-color: #fff;
   box-shadow: inset 0 3px 0 var(--brand);
 }
-.app-shell[data-role="school-admin"] .cal-week .cal-entry-tags .cal-tag {
+.app-shell[data-ui="ax"] .cal-week .cal-entry-tags .cal-tag {
   display: none;
 }
 
 /* Filter pane for pages outside the record lists (Assignments, Leave,
    Invoices, Audit): a tinted tray with the same filter pills */
-.app-shell[data-role="school-admin"] .filter-bar {
+.app-shell[data-ui="ax"] .filter-bar {
   align-items: center;
   gap: 8px;
   margin: 2px 0 6px;
@@ -2874,7 +2838,7 @@
 }
 
 /* Page-level tabs on Fees, Leave, Leads: folder style (B) on a baseline */
-.app-shell[data-role="school-admin"] .ax-page-tabs {
+.app-shell[data-ui="ax"] .ax-page-tabs {
   display: flex;
   gap: 4px;
   width: 100%;
@@ -2923,9 +2887,9 @@
   }
 }
 /* Search boxes that are a bare input in a filter tray */
-.app-shell[data-role="school-admin"] .filter-bar > input[type="search"],
-.app-shell[data-role="school-admin"] .filter-bar > .search-field,
-.app-shell[data-role="school-admin"] .filter-bar > input:not([type]) {
+.app-shell[data-ui="ax"] .filter-bar > input[type="search"],
+.app-shell[data-ui="ax"] .filter-bar > .search-field,
+.app-shell[data-ui="ax"] .filter-bar > input:not([type]) {
   order: -1;
   flex: 1 1 260px;
   max-width: 360px;
@@ -2940,7 +2904,7 @@
   font-weight: 600;
 }
 /* A label that is itself the search box */
-.app-shell[data-role="school-admin"] .filter-bar > label.inline-search {
+.app-shell[data-ui="ax"] .filter-bar > label.inline-search {
   order: -1;
   flex: 1 1 260px;
   max-width: 360px;
@@ -2950,37 +2914,37 @@
   border-radius: 11px;
   background: #fff;
 }
-.app-shell[data-role="school-admin"] .filter-bar > label.inline-search input {
+.app-shell[data-ui="ax"] .filter-bar > label.inline-search input {
   flex: 1;
   border: 0;
   background: transparent;
   font-weight: 600;
 }
-.app-shell[data-role="school-admin"] .leave-table td:nth-child(2) {
+.app-shell[data-ui="ax"] .leave-table td:nth-child(2) {
   white-space: nowrap;
 }
-.app-shell[data-role="school-admin"] .leave-table td.leave-reason {
+.app-shell[data-ui="ax"] .leave-table td.leave-reason {
   display: table-cell;
   max-width: 16rem;
   overflow: visible;
 }
 
 /* Shared FormDialog in the admin look */
-.app-shell[data-role="school-admin"] dialog.form-dialog.ax-form form {
+.app-shell[data-ui="ax"] dialog.form-dialog.ax-form form {
   display: block;
   gap: 0;
 }
-.app-shell[data-role="school-admin"] .ax-form-grid .checklist,
-.app-shell[data-role="school-admin"] .ax-form-grid label:has(textarea),
-.app-shell[data-role="school-admin"] .ax-form-grid .check-row {
+.app-shell[data-ui="ax"] .ax-form-grid .checklist,
+.app-shell[data-ui="ax"] .ax-form-grid label:has(textarea),
+.app-shell[data-ui="ax"] .ax-form-grid .check-row {
   grid-column: 1 / -1;
 }
-.app-shell[data-role="school-admin"] .ax-form-grid .field-hint {
+.app-shell[data-ui="ax"] .ax-form-grid .field-hint {
   color: var(--ax-muted);
   font-size: 12px;
   font-weight: 500;
 }
-.app-shell[data-role="school-admin"] .ax-form-grid .check-row {
+.app-shell[data-ui="ax"] .ax-form-grid .check-row {
   display: flex;
   align-items: center;
   gap: 8px;
@@ -2996,7 +2960,7 @@
 }
 
 /* ---------- Charts (fees and exams) ---------- */
-.app-shell[data-role="school-admin"] .ax-fee-insights {
+.app-shell[data-ui="ax"] .ax-fee-insights {
   display: grid;
   grid-template-columns: 1.3fr 1fr 1fr;
   gap: 14px;
@@ -3006,7 +2970,7 @@
     font-weight: 800;
   }
 }
-.app-shell[data-role="school-admin"] .ax-bars {
+.app-shell[data-ui="ax"] .ax-bars {
   display: grid;
   grid-auto-flow: column;
   grid-auto-columns: 1fr;
@@ -3014,7 +2978,7 @@
   height: 200px;
   padding: 16px 18px 12px;
 }
-.app-shell[data-role="school-admin"] .ax-bar {
+.app-shell[data-ui="ax"] .ax-bar {
   display: grid;
   grid-template-rows: auto 1fr auto;
   justify-items: center;
@@ -3046,7 +3010,7 @@
     background: var(--brand-strong, var(--brand));
   }
 }
-.app-shell[data-role="school-admin"] .ax-hbars {
+.app-shell[data-ui="ax"] .ax-hbars {
   display: grid;
   gap: 12px;
   margin: 0;
@@ -3097,11 +3061,11 @@
   }
 }
 @media (max-width: 1180px) {
-  .app-shell[data-role="school-admin"] .ax-fee-insights {
+  .app-shell[data-ui="ax"] .ax-fee-insights {
     grid-template-columns: 1fr 1fr;
   }
 }
-.app-shell[data-role="school-admin"] .ax-exam-insights {
+.app-shell[data-ui="ax"] .ax-exam-insights {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 14px;
@@ -3121,14 +3085,14 @@
     grid-template-areas: "l bar v";
   }
 }
-.app-shell[data-role="school-admin"] .ax-eyebrow {
+.app-shell[data-ui="ax"] .ax-eyebrow {
   font-size: 11.5px;
   font-weight: 800;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   color: var(--ax-muted);
 }
-.app-shell[data-role="school-admin"] .ax-big {
+.app-shell[data-ui="ax"] .ax-big {
   display: grid;
   & b {
     font-size: 30px;
@@ -3142,7 +3106,7 @@
     font-weight: 600;
   }
 }
-.app-shell[data-role="school-admin"] .ax-podium {
+.app-shell[data-ui="ax"] .ax-podium {
   display: grid;
   gap: 10px;
   margin: 0;
@@ -3163,7 +3127,7 @@
     font-size: 12px;
   }
 }
-.app-shell[data-role="school-admin"] .ax-rank-no {
+.app-shell[data-ui="ax"] .ax-rank-no {
   display: grid;
   place-items: center;
   width: 28px;
@@ -3175,13 +3139,13 @@
   font-size: 13px;
 }
 @media (max-width: 1180px) {
-  .app-shell[data-role="school-admin"] .ax-exam-insights {
+  .app-shell[data-ui="ax"] .ax-exam-insights {
     grid-template-columns: 1fr 1fr;
   }
 }
 
 /* Settings: modules by role */
-.app-shell[data-role="school-admin"] .ax-modules {
+.app-shell[data-ui="ax"] .ax-modules {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
   gap: 14px;
@@ -3196,41 +3160,76 @@
     align-items: center;
     gap: 6px;
     margin-bottom: 8px;
-    & b { flex: 1; font-size: 0.9rem; color: var(--brand-text); }
+    & b {
+      flex: 1;
+      font-size: 0.9rem;
+      color: var(--brand-text);
+    }
   }
-  & ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; }
+  & ul {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 2px;
+  }
   & li {
     display: flex;
     align-items: center;
     gap: 8px;
     font-size: 0.82rem;
     padding: 3px 0;
-    & i { width: 7px; height: 7px; border-radius: 50%; background: var(--ax-ok); flex: none; }
-    &[data-status="preview"] { color: var(--ax-muted); & i { background: var(--ax-idle); } }
+    & i {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ax-ok);
+      flex: none;
+    }
+    &[data-status="preview"] {
+      color: var(--ax-muted);
+      & i {
+        background: var(--ax-idle);
+      }
+    }
   }
 }
 
 /* Demo notice: the title chip already says "Demo preview" */
-.app-shell[data-role="school-admin"] .preview-notice {
+.app-shell[data-ui="ax"] .preview-notice {
   padding: 12px 16px;
   background: color-mix(in srgb, var(--ax-warn-bg) 35%, #fff);
   border-color: color-mix(in srgb, var(--ax-warn) 18%, transparent);
-  & > svg { color: var(--ax-warn); }
-  & h2 { display: none; }
-  & p { margin: 0; font-size: 0.86rem; color: inherit; }
-  & ul { margin-top: 6px; gap: 4px 8px; font-size: 0.78rem; }
+  & > svg {
+    color: var(--ax-warn);
+  }
+  & h2 {
+    display: none;
+  }
+  & p {
+    margin: 0;
+    font-size: 0.86rem;
+    color: inherit;
+  }
+  & ul {
+    margin-top: 6px;
+    gap: 4px 8px;
+    font-size: 0.78rem;
+  }
   & li {
     padding: 2px 9px;
     border-radius: 99px;
     background: var(--ax-surface, #fff);
     border: 1px solid var(--ax-line);
     color: var(--ax-muted);
-    &::before { content: none; }
+    &::before {
+      content: none;
+    }
   }
 }
 
 /* Upload buttons: icon beside the label */
-.app-shell[data-role="school-admin"] .file-button {
+.app-shell[data-ui="ax"] .file-button {
   display: inline-flex;
   flex-direction: row;
   align-items: center;
@@ -3238,30 +3237,49 @@
 }
 
 /* Drop zones in brand colours */
-.app-shell[data-role="school-admin"] .dropzone {
+.app-shell[data-ui="ax"] .dropzone {
   border: 2px dashed color-mix(in srgb, var(--brand) 35%, transparent);
   background: var(--brand-tint);
   padding: 2rem 1.4rem;
-  & > svg { width: 40px; height: 40px; padding: 9px; border-radius: 12px; background: var(--brand-soft); color: var(--brand); }
-  &.is-dragging { border-color: var(--brand); background: var(--brand-soft); }
+  & > svg {
+    width: 40px;
+    height: 40px;
+    padding: 9px;
+    border-radius: 12px;
+    background: var(--brand-soft);
+    color: var(--brand);
+  }
+  &.is-dragging {
+    border-color: var(--brand);
+    background: var(--brand-soft);
+  }
 }
 
 /* Bar charts: brand colours, thin rounded marks */
-.app-shell[data-role="school-admin"] {
+.app-shell[data-ui="ax"] {
   & .bar-track {
-    background: repeating-linear-gradient(to top, transparent 0, transparent calc(25% - 1px), var(--ax-line) calc(25% - 1px), var(--ax-line) 25%);
+    background: repeating-linear-gradient(
+      to top,
+      transparent 0,
+      transparent calc(25% - 1px),
+      var(--ax-line) calc(25% - 1px),
+      var(--ax-line) 25%
+    );
     border-bottom-color: var(--ax-line);
   }
   & .chart-bar {
     background: color-mix(in srgb, var(--brand) 22%, #fff);
     border-radius: 4px 4px 0 0;
     box-shadow: none;
-    &:hover, &[aria-pressed="true"] { background: var(--brand); }
+    &:hover,
+    &[aria-pressed="true"] {
+      background: var(--brand);
+    }
   }
 }
 
 /* Payments table */
-.app-shell[data-role="school-admin"] {
+.app-shell[data-ui="ax"] {
   .table-wrap:has(.ax-pay-table, .ax-inv-table) {
     overflow-x: auto;
   }
@@ -3326,7 +3344,7 @@
 }
 
 /* Leave review modal */
-.app-shell[data-role="school-admin"] dialog.leave-drawer {
+.app-shell[data-ui="ax"] dialog.leave-drawer {
   inset: 0;
   margin: auto;
   width: min(620px, calc(100vw - 32px));
@@ -3337,8 +3355,12 @@
   overflow: hidden;
   background: var(--ax-surface, #fff);
   box-shadow: var(--ax-shadow-3);
-  &::backdrop { background: #15172a66; }
-  &[open] { animation: ax-pop 0.2s ease-out; }
+  &::backdrop {
+    background: #15172a66;
+  }
+  &[open] {
+    animation: ax-pop 0.2s ease-out;
+  }
   .leave-drawer-panel {
     height: auto;
     max-height: min(86dvh, 760px);
@@ -3351,7 +3373,10 @@
     padding: 18px 22px 14px;
     border-bottom: 1px solid var(--ax-line);
   }
-  .leave-drawer-body { padding: 18px 22px 22px; min-height: 0; }
+  .leave-drawer-body {
+    padding: 18px 22px 22px;
+    min-height: 0;
+  }
   .leave-drawer-foot {
     position: sticky;
     bottom: 0;
@@ -3362,24 +3387,92 @@
 }
 
 /* Communication page */
-.app-shell[data-role="school-admin"] {
-  & .comm-grid { align-items: start; }
-  & .comm-rules, & .comm-notices { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-  & .comm-rules li { display: flex; gap: 12px; align-items: center; padding: 10px 12px; border: 1px solid var(--ax-line); border-radius: 10px; background: var(--ax-surface-2); }
-  & .comm-rules li > span:last-child { display: grid; gap: 2px; min-width: 0; }
-  & .comm-rules strong { font-size: 0.9rem; }
-  & .comm-rules small { color: var(--ax-muted); font-size: 0.8rem; line-height: 1.35; }
-  & .comm-tile { flex: none; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 8px; background: var(--brand-soft); color: var(--brand-text); }
-  & .comm-notices li { display: flex; align-items: center; gap: 10px; padding: 8px 12px; border: 1px solid var(--ax-line); border-radius: 10px; background: var(--ax-surface-2); flex-wrap: wrap; }
-  & .comm-notices li > strong { flex: 1 1 140px; min-width: 0; font-size: 0.9rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  & .comm-chip { font-size: 0.75rem; padding: 2px 8px; border-radius: 999px; background: var(--brand-tint); color: var(--brand-text); white-space: nowrap; }
-  & .comm-chip-status { background: var(--ax-info-bg); color: var(--ax-info); }
-  & .comm-notices + .view-all { display: inline-block; margin-top: 10px; }
-  & .page-content, & main { padding-bottom: 96px; }
+.app-shell[data-ui="ax"] {
+  & .comm-grid {
+    align-items: start;
+  }
+  & .comm-rules,
+  & .comm-notices {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    gap: 8px;
+  }
+  & .comm-rules li {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    padding: 10px 12px;
+    border: 1px solid var(--ax-line);
+    border-radius: 10px;
+    background: var(--ax-surface-2);
+  }
+  & .comm-rules li > span:last-child {
+    display: grid;
+    gap: 2px;
+    min-width: 0;
+  }
+  & .comm-rules strong {
+    font-size: 0.9rem;
+  }
+  & .comm-rules small {
+    color: var(--ax-muted);
+    font-size: 0.8rem;
+    line-height: 1.35;
+  }
+  & .comm-tile {
+    flex: none;
+    width: 32px;
+    height: 32px;
+    display: grid;
+    place-items: center;
+    border-radius: 8px;
+    background: var(--brand-soft);
+    color: var(--brand-text);
+  }
+  & .comm-notices li {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 12px;
+    border: 1px solid var(--ax-line);
+    border-radius: 10px;
+    background: var(--ax-surface-2);
+    flex-wrap: wrap;
+  }
+  & .comm-notices li > strong {
+    flex: 1 1 140px;
+    min-width: 0;
+    font-size: 0.9rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  & .comm-chip {
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: var(--brand-tint);
+    color: var(--brand-text);
+    white-space: nowrap;
+  }
+  & .comm-chip-status {
+    background: var(--ax-info-bg);
+    color: var(--ax-info);
+  }
+  & .comm-notices + .view-all {
+    display: inline-block;
+    margin-top: 10px;
+  }
+  & .page-content,
+  & main {
+    padding-bottom: 96px;
+  }
 }
 
 /* Payments table: actions in one row */
-.app-shell[data-role="school-admin"] .ax-inv-table .card-actions {
+.app-shell[data-ui="ax"] .ax-inv-table .card-actions {
   display: inline-flex;
   flex-wrap: nowrap;
   align-items: center;
@@ -3389,17 +3482,17 @@
 }
 
 /* Payments table: contain scroll in card */
-.app-shell[data-role="school-admin"] .table-wrap:has(.ax-pay-table, .ax-inv-table) {
+.app-shell[data-ui="ax"] .table-wrap:has(.ax-pay-table, .ax-inv-table) {
   max-width: 100%;
   min-width: 0;
 }
-.app-shell[data-role="school-admin"] .ax-inv-table td:nth-child(2),
-.app-shell[data-role="school-admin"] .ax-inv-table th:nth-child(2) {
+.app-shell[data-ui="ax"] .ax-inv-table td:nth-child(2),
+.app-shell[data-ui="ax"] .ax-inv-table th:nth-child(2) {
   min-width: 7rem;
 }
 
 /* Leads and recruitment */
-.app-shell[data-role="school-admin"] {
+.app-shell[data-ui="ax"] {
   /* Filter selects on the leads / deals cards */
   & .filter-bar label select,
   & .page-section select:not(.row-select) {
@@ -3460,16 +3553,110 @@
   }
 }
 /* Leads and recruitment: label already draws the field frame */
-.app-shell[data-role="school-admin"] .filter-bar label select {
+.app-shell[data-ui="ax"] .filter-bar label select {
   min-height: 0;
   padding: 0 4px;
   border: 0;
   border-radius: 8px;
   background: transparent;
 }
-.app-shell[data-role="school-admin"] .page-section .filter-bar label select:not(.row-select) {
+.app-shell[data-ui="ax"]
+  .page-section
+  .filter-bar
+  label
+  select:not(.row-select) {
   min-height: 0;
   padding: 0 4px;
   border: 0;
   background: transparent;
+}
+
+/* ==========================================================================
+   Every role: what the other workspaces need beyond the school admin view
+   ========================================================================== */
+
+/* Super admin has no school, so it wears the ACADMAXIS brand. Without a
+   --primary of its own, --brand and --t-1 would only point at each other. */
+.app-shell[data-ui="ax"][data-role="super-admin"] {
+  --primary: #4c3bd2;
+}
+/* ...and shows the product logo where a school shows its own. */
+.app-shell[data-ui="ax"] .sidebar-top .brand:not(.school-brand) {
+  min-width: 0;
+  flex: 1;
+  gap: 11px;
+  color: #fff;
+  font-family: var(--ax-serif);
+  font-size: 19px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.app-shell[data-ui="ax"] .sidebar-top .brand:not(.school-brand) .brand-accent {
+  color: var(--ax-accent);
+}
+.app-shell[data-ui="ax"] .sidebar-top .brand:not(.school-brand) .brand-mark {
+  width: 38px;
+  border-radius: 12px;
+  background: #fff;
+  color: var(--brand);
+  font-family: var(--ax-font);
+  box-shadow: 0 2px 8px rgb(0 0 0 / 0.2);
+}
+
+/* Four quick actions (every role but the school admin): two by two, so the
+   banner keeps the admin's two-row height. */
+.app-shell[data-ui="ax"] .db-hero .db-actions:has(> :nth-child(4):last-child) {
+  grid-template-columns: repeat(2, 112px);
+}
+@media (max-width: 1180px) {
+  .app-shell[data-ui="ax"]
+    .db-hero
+    .db-actions:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+@media (max-width: 625px) {
+  .app-shell[data-ui="ax"]
+    .db-hero
+    .db-actions:has(> :nth-child(4):last-child) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Parent: the child card sits in the banner, in the same glass as the
+   quick actions. */
+.app-shell[data-ui="ax"] .db-hero .db-child {
+  border-color: rgb(255 255 255 / 0.18);
+  border-radius: 14px;
+  background: rgb(255 255 255 / 0.1);
+  backdrop-filter: blur(6px);
+  box-shadow: none;
+  color: #fff;
+}
+.app-shell[data-ui="ax"] .db-hero .db-child-copy small {
+  color: rgb(255 255 255 / 0.75);
+}
+.app-shell[data-ui="ax"] .db-hero .db-avatar {
+  background: var(--ax-accent);
+  color: var(--ax-accent-ink);
+}
+.app-shell[data-ui="ax"] .db-hero .db-child-switch {
+  background: rgb(255 255 255 / 0.16);
+  color: #fff;
+}
+.app-shell[data-ui="ax"] .db-hero .db-child-switch:hover {
+  background: rgb(255 255 255 / 0.26);
+}
+
+/* Parent: the child picker in the top bar has no school badge. */
+.app-shell[data-ui="ax"] .dashboard-header .child-selector select {
+  padding-left: 14px;
+}
+@media (max-width: 625px) {
+  .app-shell[data-ui="ax"] .dashboard-header .child-selector {
+    width: auto;
+  }
+  .app-shell[data-ui="ax"] .dashboard-header .child-selector select {
+    color: inherit;
+  }
 }

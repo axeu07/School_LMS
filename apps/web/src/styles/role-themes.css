@@ -7,6 +7,9 @@
      super-admin        → the original indigo brand
    Components read the --t-* tokens, so a theme is just a block of variables
    plus a few personality touches further down.
+   Every workspace now uses the ACADMAXIS design system (admin-ui.css): the
+   shell carries data-ui="ax", which takes the school-admin tokens below, and
+   the student and parent themes apply only to a shell without it.
    ========================================================================== */
 
 /* ---------- Default tokens (indigo brand, also used on marketing pages) --- */
@@ -44,7 +47,7 @@
 }
 
 /* ---------- Student: playful & bright ---------- */
-.app-shell[data-role="student"]:not([data-stage="senior"]) {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"]) {
   --t-1: #7c3aed;
   --t-1-strong: #5b21b6;
   --t-1-light: #a855f7;
@@ -77,6 +80,9 @@
   --tint3-bg: #ffecd9;
   --primary: var(--t-1);
   --accent: var(--t-soft);
+  /* Theme colours, not the school's (see role-shell.tsx). */
+  --school-accent: var(--t-1);
+  --school-soft: var(--t-soft);
   --border: #efe4f7;
   --radius: 1.35rem;
   font-family:
@@ -86,7 +92,7 @@
 
 /* ---------- Teacher & school admin: calm, soothing, professional ---------- */
 .app-shell[data-role="teacher"],
-.app-shell[data-role="school-admin"] {
+.app-shell[data-ui="ax"] {
   --t-1: #0f766e;
   --t-1-strong: #115e59;
   --t-1-light: #2a9d92;
@@ -124,7 +130,7 @@
   --radius: 0.9rem;
 }
 /* School admin: same calm family, a touch deeper (ocean) for authority. */
-.app-shell[data-role="school-admin"] {
+.app-shell[data-ui="ax"] {
   --t-1: #1f6383;
   --t-1-strong: #174d67;
   --t-1-light: #3a87a8;
@@ -146,7 +152,7 @@
 }
 
 /* ---------- Parent: mature & calm ---------- */
-.app-shell[data-role="parent"] {
+.app-shell:not([data-ui="ax"])[data-role="parent"] {
   --t-1: #2f4a6d;
   --t-1-strong: #22384f;
   --t-1-light: #4f6f96;
@@ -488,14 +494,19 @@
 /* ==========================================================================
    Student personality — candy colours, chunky toy buttons, bouncy motion
    ========================================================================== */
-.app-shell[data-role="student"]:not([data-stage="senior"]) h1,
-.app-shell[data-role="student"]:not([data-stage="senior"]) h2,
-.app-shell[data-role="student"]:not([data-stage="senior"]) h3 {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  h1,
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  h2,
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  h3 {
   letter-spacing: -0.01em;
   font-weight: 850;
 }
 /* Confetti dots sprinkled over the ambient background */
-.app-shell[data-role="student"]:not([data-stage="senior"])::after {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not(
+    [data-stage="senior"]
+  )::after {
   content: "";
   position: fixed;
   inset: 0;
@@ -530,65 +541,69 @@
 }
 
 /* Sidebar: every icon gets its own colour; active item is a candy pill. */
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-group
   li:nth-child(5n + 1)
   .nav-link
   svg {
   color: #8b5cf6;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-group
   li:nth-child(5n + 2)
   .nav-link
   svg {
   color: #0ea5e9;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-group
   li:nth-child(5n + 3)
   .nav-link
   svg {
   color: #10b981;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-group
   li:nth-child(5n + 4)
   .nav-link
   svg {
   color: #f97316;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-group
   li:nth-child(5n + 5)
   .nav-link
   svg {
   color: #ec4899;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .nav-link {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .nav-link {
   border-radius: 14px;
   font-weight: 700;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .nav-link:hover svg {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .nav-link:hover
+  svg {
   animation: wiggle 0.5s ease-in-out;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-link[aria-current="page"] {
   color: #fff;
   box-shadow:
     0 6px 14px -6px rgb(var(--t-glow) / 0.7),
     inset 0 1px 0 #ffffff55;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-link[aria-current="page"]
   svg {
   color: #fff;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-link[aria-current="page"]::before {
   display: none;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .nav-group-toggle {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .nav-group-toggle {
   border-radius: 12px;
   font-size: 0.72rem;
 }
@@ -606,16 +621,18 @@
 }
 
 /* Chunky, pressable toy buttons */
-.app-shell[data-role="student"]:not([data-stage="senior"]) .button {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .button {
   border-radius: 14px;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .button-primary {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .button-primary {
   box-shadow:
     0 4px 0 #5b21b6,
     0 10px 20px -8px rgb(var(--t-glow) / 0.6),
     inset 0 1px 0 #ffffff55;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .button-primary:hover {
   transform: translateY(-2px);
   box-shadow:
@@ -623,81 +640,91 @@
     0 14px 24px -8px rgb(var(--t-glow) / 0.65),
     inset 0 1px 0 #ffffff55;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .button-primary:active {
   transform: translateY(3px);
   box-shadow:
     0 1px 0 #5b21b6,
     0 4px 8px -4px rgb(var(--t-glow) / 0.5);
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .button-outline {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .button-outline {
   border-width: 2px;
   box-shadow: 0 3px 0 var(--t-line);
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .button-outline:active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--t-line);
 }
 
 /* Each stat card is its own pastel colour */
-.app-shell[data-role="student"]:not([data-stage="senior"]) .stat-card {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .stat-card {
   border-width: 2px;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .stat-grid
   > :nth-child(4n + 1) {
   background: linear-gradient(160deg, #ffffff 30%, #f3e8ff);
   border-color: #e9d5ff;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .stat-grid
   > :nth-child(4n + 2) {
   background: linear-gradient(160deg, #ffffff 30%, #e0f2fe);
   border-color: #bae6fd;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .stat-grid
   > :nth-child(4n + 3) {
   background: linear-gradient(160deg, #ffffff 30%, #dcfce7);
   border-color: #bbf7d0;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .stat-grid
   > :nth-child(4n + 4) {
   background: linear-gradient(160deg, #ffffff 30%, #ffedd5);
   border-color: #fed7aa;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .stat-icon {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .stat-icon {
   border-radius: 16px;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .stat-card:hover
   .stat-icon {
   transform: translateZ(30px) scale(1.15) rotate(-10deg);
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   [data-slot="card"]:hover,
-.app-shell[data-role="student"]:not([data-stage="senior"]) .action-card:hover {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .action-card:hover {
   border-color: #d8b4fe;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .stat-card:hover,
-.app-shell[data-role="student"]:not([data-stage="senior"]) .action-card:hover,
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .stat-card:hover,
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .action-card:hover,
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .course-grid
   > .dash-card:hover {
   transform: perspective(900px) rotateX(var(--rx, 0deg))
     rotateY(var(--ry, 0deg)) translateY(-6px) scale(1.015);
   transition-timing-function: var(--ease-spring);
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .pill,
-.app-shell[data-role="student"]:not([data-stage="senior"]) .row-meta {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .pill,
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .row-meta {
   border-radius: 999px;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .meter {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .meter {
   height: 9px;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .chart-bar {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .chart-bar {
   border-radius: 10px 10px 4px 4px;
 }
 
@@ -874,27 +901,27 @@
    Teacher & school admin — quiet, precise, unhurried
    ========================================================================== */
 .app-shell[data-role="teacher"] h1,
-.app-shell[data-role="school-admin"] h1 {
+.app-shell[data-ui="ax"] h1 {
   color: #0f2f2c;
 }
-.app-shell[data-role="school-admin"] h1 {
+.app-shell[data-ui="ax"] h1 {
   color: #10293a;
 }
 .app-shell[data-role="teacher"] .nav-link[aria-current="page"],
-.app-shell[data-role="school-admin"] .nav-link[aria-current="page"] {
+.app-shell[data-ui="ax"] .nav-link[aria-current="page"] {
   color: var(--t-1-strong);
 }
 .app-shell[data-role="teacher"] [data-slot="card"],
-.app-shell[data-role="school-admin"] [data-slot="card"] {
+.app-shell[data-ui="ax"] [data-slot="card"] {
   transition-duration: 0.5s;
 }
 .app-shell[data-role="teacher"] .stat-card .stat-icon,
-.app-shell[data-role="school-admin"] .stat-card .stat-icon {
+.app-shell[data-ui="ax"] .stat-card .stat-icon {
   animation-duration: 8s;
 }
 /* A calm accent rule along the top of each stat card. */
 .app-shell[data-role="teacher"] .stat-card,
-.app-shell[data-role="school-admin"] .stat-card {
+.app-shell[data-ui="ax"] .stat-card {
   background:
     linear-gradient(90deg, var(--t-1-light), transparent 70%) top / 100% 2px
       no-repeat,
@@ -904,41 +931,44 @@
 /* ==========================================================================
    Parent — mature and calm: serif headings, warm ivory, minimal motion
    ========================================================================== */
-.app-shell[data-role="parent"] h1,
-.app-shell[data-role="parent"] h2,
-.app-shell[data-role="parent"] h3 {
+.app-shell:not([data-ui="ax"])[data-role="parent"] h1,
+.app-shell:not([data-ui="ax"])[data-role="parent"] h2,
+.app-shell:not([data-ui="ax"])[data-role="parent"] h3 {
   font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
   font-weight: 600;
   letter-spacing: -0.015em;
   color: #1c2a3d;
 }
-.app-shell[data-role="parent"] .page-hero h1 {
+.app-shell:not([data-ui="ax"])[data-role="parent"] .page-hero h1 {
   font-weight: 560;
 }
-.app-shell[data-role="parent"] .hero-greeting {
+.app-shell:not([data-ui="ax"])[data-role="parent"] .hero-greeting {
   font-family: var(--font-fraunces), Georgia, serif;
   font-style: italic;
   font-weight: 500;
   color: #8a6a43;
 }
-.app-shell[data-role="parent"] .nav-link[aria-current="page"] {
+.app-shell:not([data-ui="ax"])[data-role="parent"]
+  .nav-link[aria-current="page"] {
   color: var(--t-ink);
 }
-.app-shell[data-role="parent"] .button-primary::after {
+.app-shell:not([data-ui="ax"])[data-role="parent"] .button-primary::after {
   display: none; /* no sheen — keep it understated */
 }
-.app-shell[data-role="parent"] .stat-card .stat-icon {
+.app-shell:not([data-ui="ax"])[data-role="parent"] .stat-card .stat-icon {
   animation: none;
 }
-.app-shell[data-role="parent"] [data-slot="card"] {
+.app-shell:not([data-ui="ax"])[data-role="parent"] [data-slot="card"] {
   box-shadow:
     0 1px 2px #3b2f1d0a,
     0 3px 10px -4px #3b2f1d12,
     inset 0 1px 0 #ffffff;
 }
-.app-shell[data-role="parent"] .stat-card:hover,
-.app-shell[data-role="parent"] .action-card:hover,
-.app-shell[data-role="parent"] .course-grid > .dash-card:hover {
+.app-shell:not([data-ui="ax"])[data-role="parent"] .stat-card:hover,
+.app-shell:not([data-ui="ax"])[data-role="parent"] .action-card:hover,
+.app-shell:not([data-ui="ax"])[data-role="parent"]
+  .course-grid
+  > .dash-card:hover {
   transform: perspective(1200px) rotateX(var(--rx, 0deg))
     rotateY(var(--ry, 0deg)) translateY(-2px);
 }
@@ -966,7 +996,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-shell[data-role="student"]:not([data-stage="senior"])::after,
+  .app-shell:not([data-ui="ax"])[data-role="student"]:not(
+      [data-stage="senior"]
+    )::after,
   .hero-art i,
   .hero-wave {
     animation: none !important;

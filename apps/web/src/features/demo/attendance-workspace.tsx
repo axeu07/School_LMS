@@ -181,37 +181,39 @@ export function AttendanceWorkspace({
             }
           }}
         >
-          {roster.map((item) => {
-            const approved = approvedLeaveOn(leave, "student", item.id, date);
-            const pending = pendingLeaveOn(leave, "student", item.id, date);
-            return (
-              <label key={item.id}>
-                <span className="attendance-name">
-                  {item.name}
-                  {approved ? (
-                    <span className="pill pill-info">
-                      Approved leave · {approved.type}
-                    </span>
-                  ) : (
-                    pending && (
-                      <span className="pill pill-warning">Leave pending</span>
-                    )
-                  )}
-                </span>
-                <select
-                  name={item.id}
-                  defaultValue={saved?.marks[item.id] ?? "Present"}
-                >
-                  {statuses.map((status) => (
-                    <option key={status}>{status}</option>
-                  ))}
-                </select>
-              </label>
-            );
-          })}
-          <button className="button button-outline" type="submit">
-            Save attendance
-          </button>
+          <div className="attendance-entry">
+            {roster.map((item) => {
+              const approved = approvedLeaveOn(leave, "student", item.id, date);
+              const pending = pendingLeaveOn(leave, "student", item.id, date);
+              return (
+                <label key={item.id}>
+                  <span className="attendance-name">
+                    {item.name}
+                    {approved ? (
+                      <span className="pill pill-info">
+                        Approved leave · {approved.type}
+                      </span>
+                    ) : (
+                      pending && (
+                        <span className="pill pill-warning">Leave pending</span>
+                      )
+                    )}
+                  </span>
+                  <select
+                    name={item.id}
+                    defaultValue={saved?.marks[item.id] ?? "Present"}
+                  >
+                    {statuses.map((status) => (
+                      <option key={status}>{status}</option>
+                    ))}
+                  </select>
+                </label>
+              );
+            })}
+            <button className="button button-outline" type="submit">
+              Save attendance
+            </button>
+          </div>
         </form>
       )}
       <div className="attendance-calendars">

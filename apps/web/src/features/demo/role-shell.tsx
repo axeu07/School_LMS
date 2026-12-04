@@ -12,6 +12,7 @@ import { syncReminders } from "@/services/calendar-model";
 import { updateCommunicationState } from "@/services/communication-store";
 import { setAuditActor } from "@/services/audit-store";
 import { useSchoolBranding } from "@/services/branding-store";
+import { isPlayfulWorkspace } from "@/services/student-stage";
 import { brandStyle } from "../brand/school-brand";
 import { SessionGuard } from "./session-guard";
 import { preschool } from "@/features/preschool/config";
@@ -74,9 +75,19 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
       data-role={role}
       data-stage={stage}
       data-school={schoolId}
+      // Every workspace uses the ACADMAXIS design system (admin-ui.css,
+      // docs/ui-redesign/design-system.md) except students up to Class 8,
+      // who keep the playful theme in role-themes.css.
+      data-ui={isPlayfulWorkspace(stage) ? undefined : "ax"}
       data-theme={care && role !== "super-admin" ? "oak-ivy" : undefined}
       data-collapsed={collapsed ? "true" : undefined}
-      style={role === "super-admin" ? undefined : brandStyle(branding)}
+      // School colours (from the logo) everywhere except the platform and the
+      // playful workspace, which keeps its own theme colours.
+      style={
+        role === "super-admin" || isPlayfulWorkspace(stage)
+          ? undefined
+          : brandStyle(branding)
+      }
     >
       <SessionGuard role={role} school={schoolId} />
       <a className="skip-link" href="#main-content">

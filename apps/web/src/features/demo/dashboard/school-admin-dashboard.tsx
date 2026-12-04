@@ -281,7 +281,6 @@ export function SchoolAdminDashboard({
   return (
     <>
       <DashboardIntro
-        hero
         greeting={
           <>
             {greetingFor(now)}, <em>{sources.firstName}</em>

@@ -8,6 +8,15 @@ export type StudentStage = "junior" | "senior";
 
 export const seniorFromGrade = 9;
 
+/**
+ * Students up to Class 8 keep the playful theme (role-themes.css) and its
+ * layout. Every other workspace uses the ACADMAXIS design system
+ * (admin-ui.css, docs/ui-redesign/design-system.md).
+ */
+export function isPlayfulWorkspace(stage: StudentStage | undefined) {
+  return stage === "junior";
+}
+
 /** Reads the class number from a grade label such as "Grade 10" or "Year 9". */
 export function stageForGrade(grade: string | undefined): StudentStage {
   const number = Number(grade?.match(/\d+/)?.[0]);

@@ -3,12 +3,8 @@
 import { useState } from "react";
 import {
   CalendarCheck2,
-  CalendarDays,
   ChartLine,
-  CreditCard,
-  FileText,
   IndianRupee,
-  MessageSquareText,
   UserRoundCheck,
 } from "lucide-react";
 import { visibleAnnouncements } from "@/services/academic-model";
@@ -70,10 +66,10 @@ export function ParentDashboard({ sources }: { sources: DashboardSources }) {
   const actions = (
     <QuickActions
       actions={[
-        ...sources.action("fees", "Pay fees", CreditCard),
-        ...sources.action("performance", "Report card", FileText),
-        ...sources.action("messages", "Contact teacher", MessageSquareText),
-        ...sources.action("calendar", "School calendar", CalendarDays),
+        ...sources.action("fees", "Pay fees", "wallet"),
+        ...sources.action("performance", "Report card", "award"),
+        ...sources.action("messages", "Contact teacher", "chat"),
+        ...sources.action("calendar", "School calendar", "calendar"),
       ]}
     />
   );
@@ -81,7 +77,11 @@ export function ParentDashboard({ sources }: { sources: DashboardSources }) {
     return (
       <>
         <DashboardIntro
-          greeting={greetingFor(now) + ", " + sources.firstName}
+          greeting={
+            <>
+              {greetingFor(now)}, <em>{sources.firstName}</em>
+            </>
+          }
           date={now}
           context="No children are linked to your account at this school yet."
           aside={actions}
@@ -291,24 +291,26 @@ export function ParentDashboard({ sources }: { sources: DashboardSources }) {
   return (
     <>
       <DashboardIntro
-        greeting={greetingFor(now) + ", " + sources.firstName}
+        greeting={
+          <>
+            {greetingFor(now)}, <em>{sources.firstName}</em>
+          </>
+        }
         date={now}
         context={
           context.length
             ? context.join(", and ") + "."
             : "Here's how " + firstName + " is doing."
         }
-        aside={
-          <>
-            <ChildCard
-              name={child.name}
-              detail={summary.section ?? "No current class"}
-              others={data.children.filter((item) => item.id !== child.id)}
-              onSwitch={sources.setChild}
-            />
-            {actions}
-          </>
+        below={
+          <ChildCard
+            name={child.name}
+            detail={summary.section ?? "No current class"}
+            others={data.children.filter((item) => item.id !== child.id)}
+            onSwitch={sources.setChild}
+          />
         }
+        aside={actions}
       />
       {absences[0] && (
         <DashAlert href={href("leave-requests")} action="Explain absence">

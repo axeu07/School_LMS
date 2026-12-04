@@ -1,14 +1,6 @@
 "use client";
 
-import {
-  Building2,
-  ChartColumn,
-  CircleCheckBig,
-  CreditCard,
-  Palette,
-  UserRoundCheck,
-  Users,
-} from "lucide-react";
+import { Building2, CircleCheckBig, UserRoundCheck, Users } from "lucide-react";
 import { useAcademicState } from "@/services/academic-store";
 import { useAuditState } from "@/services/audit-store";
 import { useBrandingState } from "@/services/branding-store";
@@ -112,7 +104,11 @@ export function SuperAdminDashboard({
   return (
     <>
       <DashboardIntro
-        greeting={greetingFor(now) + ", " + sources.firstName}
+        greeting={
+          <>
+            {greetingFor(now)}, <em>{sources.firstName}</em>
+          </>
+        }
         date={now}
         context={
           <>
@@ -130,10 +126,10 @@ export function SuperAdminDashboard({
         aside={
           <QuickActions
             actions={[
-              ...sources.action("schools", "Schools", Building2),
-              ...sources.action("subscriptions", "Subscriptions", CreditCard),
-              ...sources.action("branding", "Branding", Palette),
-              ...sources.action("analytics", "Analytics", ChartColumn),
+              ...sources.action("schools", "Schools", "class"),
+              ...sources.action("subscriptions", "Subscriptions", "receipt"),
+              ...sources.action("branding", "Branding", "palette"),
+              ...sources.action("analytics", "Analytics", "chart"),
             ]}
           />
         }
