@@ -37,6 +37,9 @@ export const permissionCatalog = {
   "insights.read": "View insights, leads and recruitment",
   "doubts.post": "Post doubts anonymously",
   "doubts.answer": "Answer doubts",
+  // 4B.2 daily diary
+  "diary.read": "View daily diaries",
+  "diary.write": "Write and send daily diaries",
 } as const;
 
 export type PermissionCode = keyof typeof permissionCatalog;
@@ -89,6 +92,9 @@ export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
     // LMS rules limit it to their own classes.
     "leave.approve",
     "doubts.answer",
+    // 4B.2 daily diary
+    "diary.read",
+    "diary.write",
   ],
   student: [
     "classes.read",
@@ -111,6 +117,8 @@ export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
     "messages.send",
     "leave.request",
     "consent.respond",
+    // 4B.2 daily diary: their children's sent diaries, read receipts and replies
+    "diary.read",
   ],
 };
 

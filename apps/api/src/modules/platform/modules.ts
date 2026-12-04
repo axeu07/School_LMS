@@ -51,7 +51,8 @@ export const moduleCatalog = {
   // switches them on; any school can have them). Their records are still
   // browser-only: a client school sees them as "being connected" until their
   // server modules are built.
-  "daily-diary": { label: "Daily diary", custom: true, pending: true },
+  // 4B.2 daily diary: on the server (modules/diary).
+  "daily-diary": { label: "Daily diary", custom: true },
   pickup: {
     label: "Check-in, pickup and gate log",
     custom: true,

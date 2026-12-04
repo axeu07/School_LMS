@@ -22,6 +22,8 @@ import { AttendanceModule } from "./modules/attendance/attendance.module";
 import { CommunicationModule } from "./modules/communication/communication.module";
 import { LearningModule } from "./modules/learning/learning.module";
 import { FeesModule } from "./modules/fees/fees.module";
+// 4B.2 daily diary
+import { DiaryModule } from "./modules/diary/diary.module";
 
 @Module({
   imports: [
@@ -62,6 +64,8 @@ import { FeesModule } from "./modules/fees/fees.module";
     LearningModule,
     CommunicationModule,
     FeesModule,
+    // 4B.2 daily diary
+    DiaryModule,
   ],
   controllers: [HealthController, AuditController],
   providers: [

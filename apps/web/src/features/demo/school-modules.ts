@@ -77,6 +77,8 @@ export const sectionPermissions: Record<string, string[]> = {
   quizzes: ["assessments.read", "assessments.attempt"],
   "daily-quiz": ["assessments.attempt"],
   "doubt-board": ["doubts.post", "doubts.answer"],
+  // 4B.2 daily diary
+  "daily-diary": ["diary.read", "diary.write"],
 };
 
 /** Whether this workspace's custom role holds a permission that opens the page. */
@@ -162,6 +164,8 @@ export const serverReadySections = new Set([
   "audit",
   // Phase 4
   "fees",
+  // 4B.2 daily diary (modules/diary on the server)
+  "daily-diary",
 ]);
 
 /** True in a signed-in client school, whose records live on the server. */

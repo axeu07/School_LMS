@@ -114,6 +114,9 @@ model School {
   feeReminders     FeeReminder[]
   paymentOrders    PaymentOrder[]
   paymentEvents    PaymentWebhookEvent[]
+  // 4B.2 daily diary
+  diaryEntries     DiaryEntry[]
+  diaryReceipts    DiaryReceipt[]
   createdAt        DateTime              @default(now()) @db.Timestamptz(3)
   updatedAt        DateTime              @updatedAt @db.Timestamptz(3)
 }
@@ -192,6 +195,10 @@ model SchoolMembership {
   feeInvoices            FeeInvoice[]                @relation("FeeInvoiceStudent")
   feePaymentsTaken       FeePayment[]                @relation("FeePaymentRecorder")
   paymentOrders          PaymentOrder[]              @relation("PaymentOrderPayer")
+  // 4B.2 daily diary
+  diariesAbout           DiaryEntry[]                @relation("DiaryStudent")
+  diariesWritten         DiaryEntry[]                @relation("DiaryAuthor")
+  diaryReceipts          DiaryReceipt[]              @relation("DiaryGuardian")
   createdAt              DateTime                    @default(now()) @db.Timestamptz(3)
   updatedAt              DateTime                    @updatedAt @db.Timestamptz(3)
 
@@ -320,6 +327,8 @@ model Section {
   leaveRequests           LeaveRequest[]
   enrollments             Enrollment[]
   teacherAssignments      TeacherAssignment[]
+  // 4B.2 daily diary
+  diaryEntries            DiaryEntry[]
   createdAt               DateTime            @default(now()) @db.Timestamptz(3)
   updatedAt               DateTime            @updatedAt @db.Timestamptz(3)
 
@@ -1217,4 +1226,68 @@ model PaymentWebhookEvent {
   receivedAt DateTime @default(now()) @db.Timestamptz(3)
 
   @@id([schoolId, eventId])
+}
+
+// ---- Phase 4B.2: daily diary ----
+
+/// A child's daily diary (care/diary-model.ts): one per child per day. The
+/// care content (meals, nap, mood, toilet, activities, note) is masked in
+/// the row audit trail; who wrote it, when and its status are audited.
+model DiaryEntry {
+  schoolId            String            @db.Uuid
+  id                  String            @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentMembershipId String            @db.Uuid
+  /// The child's class when the diary was written: a teacher sees diaries
+  /// from their own classes only.
+  academicYearId      String            @db.Uuid
+  sectionId           String            @db.Uuid
+  date                DateTime          @db.Date
+  /// Draft or Sent.
+  status              String            @default("Draft") @db.VarChar(8)
+  /// { breakfast, lunch, snack }: All, Most, Some or None.
+  meals               Json
+  napStart            String            @default("") @db.VarChar(5)
+  napEnd              String            @default("") @db.VarChar(5)
+  mood                String            @db.VarChar(16)
+  potty               Int               @default(0)
+  diaper              Int               @default(0)
+  activities          Json
+  note                String            @default("") @db.VarChar(600)
+  /// Null for a Super Admin in a support session (shown as the school office).
+  authorMembershipId  String?           @db.Uuid
+  authorRole          String            @db.VarChar(16)
+  /// How many versions were sent; a resend without a change is not one.
+  sentVersion         Int               @default(0)
+  sentAt              DateTime?         @db.Timestamptz(3)
+  school              School            @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student             SchoolMembership  @relation("DiaryStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  author              SchoolMembership? @relation("DiaryAuthor", fields: [schoolId, authorMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  section             Section           @relation(fields: [schoolId, academicYearId, sectionId], references: [schoolId, academicYearId, id], onDelete: Restrict, onUpdate: Restrict)
+  receipts            DiaryReceipt[]
+  createdAt           DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+  @@unique([schoolId, studentMembershipId, date])
+  @@index([schoolId, date])
+  @@index([schoolId, sectionId, date])
+}
+
+/// One linked guardian's read receipt for the current version, and their
+/// one reply (kept when a new version is sent).
+model DiaryReceipt {
+  schoolId             String           @db.Uuid
+  diaryId              String           @db.Uuid
+  guardianMembershipId String           @db.Uuid
+  readAt               DateTime?        @db.Timestamptz(3)
+  reply                String?          @db.VarChar(300)
+  repliedAt            DateTime?        @db.Timestamptz(3)
+  school               School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  diary                DiaryEntry       @relation(fields: [schoolId, diaryId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  guardian             SchoolMembership @relation("DiaryGuardian", fields: [schoolId, guardianMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt            DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, diaryId, guardianMembershipId])
+  @@index([schoolId, guardianMembershipId])
 }

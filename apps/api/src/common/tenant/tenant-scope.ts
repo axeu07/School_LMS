@@ -61,6 +61,9 @@ export const schoolScopedModels = new Set([
   "FeeReminder",
   "PaymentOrder",
   "PaymentWebhookEvent",
+  // 4B.2 daily diary
+  "DiaryEntry",
+  "DiaryReceipt",
 ]);
 
 const filtered = new Set([

@@ -7,6 +7,19 @@ import {
   type AcademicSchool,
 } from "./academic-model";
 import type { AssignmentActor } from "./assignment-model";
+// 4B.2 daily diary: its types and rules live in care/diary-model.ts.
+import {
+  checkDiaryDate,
+  checkDiaryReply,
+  cleanDiaryContent,
+  diaryContentKey,
+  diarySendOutcome,
+  receiptOf,
+  savesAsSend,
+  type Diary,
+  type DiaryInput,
+} from "./care/diary-model";
+export * from "./care/diary-model";
 
 /**
  * Day-care records for the preschool: the daily diary, pickup and the gate
@@ -18,54 +31,6 @@ import type { AssignmentActor } from "./assignment-model";
 /* ========================================================================
    Types
    ======================================================================== */
-
-export const mealLevels = ["All", "Most", "Some", "None"] as const;
-export type MealLevel = (typeof mealLevels)[number];
-export const meals = ["breakfast", "lunch", "snack"] as const;
-export type Meal = (typeof meals)[number];
-
-export const moods = [
-  { key: "happy", label: "Happy", emoji: "😊" },
-  { key: "calm", label: "Calm", emoji: "😌" },
-  { key: "sleepy", label: "Sleepy", emoji: "😴" },
-  { key: "fussy", label: "Fussy", emoji: "😣" },
-  { key: "unwell", label: "Unwell", emoji: "🤒" },
-] as const;
-export type Mood = (typeof moods)[number]["key"];
-
-export const activityOptions = [
-  "Circle time",
-  "Story time",
-  "Painting",
-  "Outdoor play",
-  "Music & movement",
-  "Blocks & puzzles",
-  "Sand & water",
-  "Phonics",
-  "Numbers",
-  "Garden walk",
-] as const;
-
-export type Diary = {
-  id: string;
-  student: string;
-  date: string;
-  meals: Record<Meal, MealLevel>;
-  /** "HH:MM", or "" when the child did not nap. */
-  napStart: string;
-  napEnd: string;
-  mood: Mood;
-  potty: number;
-  diaper: number;
-  activities: string[];
-  note: string;
-  status: "Draft" | "Sent";
-  author: string;
-  sentAt?: string;
-  readAt?: string;
-  /** A short thank-you or reply from the parent. */
-  reply?: string;
-};
 
 export type PickupPerson = {
   id: string;
@@ -459,11 +424,6 @@ export function personName(records: AcademicSchool, actor: AssignmentActor) {
    Daily diary
    ======================================================================== */
 
-export type DiaryInput = Omit<
-  Diary,
-  "id" | "status" | "author" | "sentAt" | "readAt" | "reply"
->;
-
 export function diaryFor(
   school: PreschoolSchool,
   student: string,
@@ -472,6 +432,11 @@ export function diaryFor(
   return school.diaries.find(
     (item) => item.student === student && item.date === date,
   );
+}
+
+/** The start of the active academic year, if there is one. */
+export function activeYearStart(records: AcademicSchool) {
+  return records.years.find((item) => item.status === "Active")?.start;
 }
 
 export function saveDiary(
@@ -486,59 +451,45 @@ export function saveDiary(
   id = newId("diary"),
 ): PreschoolState {
   requireStaffFor(records, actor, input.student);
-  requireRule(validDate(input.date), "Choose a valid date.");
-  requireRule(
-    input.date <= today,
-    "A diary can't be written for a future day.",
+  checkDiaryDate(
+    input.date,
+    today,
+    actor.role === "teacher" ? "teacher" : "school-admin",
+    activeYearStart(records),
   );
-  for (const meal of meals)
-    requireRule(
-      mealLevels.includes(input.meals[meal]),
-      "Choose how much was eaten at each meal.",
-    );
-  requireRule(
-    moods.some((item) => item.key === input.mood),
-    "Choose the child's mood.",
-  );
-  const napped = input.napStart || input.napEnd;
-  if (napped)
-    requireRule(
-      validTime(input.napStart) &&
-        validTime(input.napEnd) &&
-        input.napEnd > input.napStart,
-      "Nap must end after it starts.",
-    );
-  requireRule(
-    Number.isInteger(input.potty) &&
-      Number.isInteger(input.diaper) &&
-      input.potty >= 0 &&
-      input.diaper >= 0 &&
-      input.potty <= 15 &&
-      input.diaper <= 15,
-    "Enter toilet and diaper counts between 0 and 15.",
-  );
-  const note = input.note.trim();
-  requireRule(note.length <= 600, "Keep the note under 600 characters.");
-  if (send)
-    requireRule(
-      note.length >= 5,
-      "Add a short note for the parents before sending.",
-    );
   const school = schoolOf(state, actor.school);
   const existing = diaryFor(school, input.student, input.date);
+  const content = cleanDiaryContent(input, savesAsSend(existing, send));
+  const changed =
+    !existing || diaryContentKey(existing) !== diaryContentKey(content);
+  const outcome = diarySendOutcome(existing, changed, send);
+  if (outcome === "unchanged") return state;
+  const resent = outcome === "resent";
   const row: Diary = {
-    ...input,
-    note,
-    activities: [...new Set(input.activities.filter((item) => item.trim()))],
-    napStart: napped ? input.napStart : "",
-    napEnd: napped ? input.napEnd : "",
+    ...content,
+    student: input.student,
+    date: input.date,
     id: existing?.id ?? id,
     author: personName(records, actor),
-    status: send || existing?.status === "Sent" ? "Sent" : "Draft",
-    sentAt: send ? now : existing?.sentAt,
-    // A re-sent diary counts as new for the parent.
-    readAt: send ? undefined : existing?.readAt,
+    status: outcome === "draft" ? "Draft" : "Sent",
+    section: sectionOf(records, input.student),
+    sentAt: outcome === "published" || resent ? now : existing?.sentAt,
+    sentVersion:
+      (existing?.sentVersion ?? (existing?.status === "Sent" ? 1 : 0)) +
+      (outcome === "published" || resent ? 1 : 0),
+    // A new version is unread again for every guardian; replies stay.
+    readAt: resent ? undefined : existing?.readAt,
     reply: existing?.reply,
+    ...(existing?.receipts
+      ? {
+          receipts: resent
+            ? existing.receipts.map(({ guardian, reply, repliedAt }) => ({
+                guardian,
+                ...(reply ? { reply, repliedAt } : {}),
+              }))
+            : existing.receipts,
+        }
+      : {}),
   };
   return put(state, actor.school, {
     diaries: existing
@@ -547,19 +498,29 @@ export function saveDiary(
   });
 }
 
-/** Diaries a parent can read: only sent ones for their own child. */
+/**
+ * Diaries the actor can read: a parent only sent ones for their own child;
+ * a teacher only those written while the child was in one of their classes
+ * (a child who moves class doesn't bring their history along).
+ */
 export function visibleDiaries(
   school: PreschoolSchool,
   records: AcademicSchool,
   actor: AssignmentActor,
 ) {
+  const taught =
+    actor.role === "teacher"
+      ? new Set(teacherSections(records, actor.person).map((item) => item.id))
+      : undefined;
   return school.diaries.filter(
     (item) =>
       canSeeChild(records, actor, item.student) &&
-      (actor.role !== "parent" || item.status === "Sent"),
+      (actor.role !== "parent" || item.status === "Sent") &&
+      (!taught || !item.section || taught.has(item.section)),
   );
 }
 
+/** A guardian reads a diary: their own receipt, and the staff summary. */
 export function markDiaryRead(
   state: PreschoolState,
   records: AcademicSchool,
@@ -569,35 +530,72 @@ export function markDiaryRead(
 ): PreschoolState {
   const school = schoolOf(state, actor.school);
   const row = school.diaries.find((item) => item.id === id);
-  if (!row || row.readAt || actor.role !== "parent") return state;
+  if (!row || row.status !== "Sent" || actor.role !== "parent") return state;
+  if (receiptOf(row, actor.person).readAt) return state;
   requireFamilyOf(records, actor, row.student);
+  const receipts = row.receipts ?? [];
+  const mine = receipts.find((item) => item.guardian === actor.person);
   return put(state, actor.school, {
     diaries: school.diaries.map((item) =>
-      item.id === id ? { ...item, readAt: now } : item,
+      item.id === id
+        ? {
+            ...item,
+            readAt: item.readAt ?? now,
+            receipts: mine
+              ? receipts.map((r) => (r === mine ? { ...r, readAt: now } : r))
+              : [...receipts, { guardian: actor.person, readAt: now }],
+          }
+        : item,
     ),
   });
 }
 
+/** One reply per guardian; the first reply is the staff summary. */
 export function replyToDiary(
   state: PreschoolState,
   records: AcademicSchool,
   actor: AssignmentActor,
   id: string,
   reply: string,
+  now = new Date().toISOString(),
 ): PreschoolState {
   const school = schoolOf(state, actor.school);
   const row = school.diaries.find((item) => item.id === id);
   requireRule(row?.status === "Sent", "This diary isn't available.");
   requireFamilyOf(records, actor, row.student);
-  const text = reply.trim();
-  requireRule(
-    text.length >= 2 && text.length <= 300,
-    "Write a reply of 2 to 300 characters.",
-  );
+  const text = checkDiaryReply(row, actor.person, reply);
+  const receipts = row.receipts ?? [];
+  const mine = receipts.find((item) => item.guardian === actor.person);
+  const added = { reply: text, repliedAt: now };
   return put(state, actor.school, {
     diaries: school.diaries.map((item) =>
-      item.id === id ? { ...item, reply: text } : item,
+      item.id === id
+        ? {
+            ...item,
+            reply: item.reply ?? text,
+            receipts: mine
+              ? receipts.map((r) => (r === mine ? { ...r, ...added } : r))
+              : [...receipts, { guardian: actor.person, ...added }],
+          }
+        : item,
     ),
+  });
+}
+
+/** Staff delete a draft; a sent diary stays. */
+export function deleteDiaryDraft(
+  state: PreschoolState,
+  records: AcademicSchool,
+  actor: AssignmentActor,
+  id: string,
+): PreschoolState {
+  const school = schoolOf(state, actor.school);
+  const row = school.diaries.find((item) => item.id === id);
+  requireRule(row, "This diary isn't available.");
+  requireStaffFor(records, actor, row.student);
+  requireRule(row.status === "Draft", "A sent diary can't be deleted.");
+  return put(state, actor.school, {
+    diaries: school.diaries.filter((item) => item.id !== id),
   });
 }
 

@@ -18,6 +18,8 @@ import {
 import type { PermissionCode } from "../auth/permissions";
 import type { Assignment, Submission } from "../attendance/lms/academic";
 import { AccountsService, type OpenedProfile } from "./accounts.service";
+// 4B.2 daily diary
+import { eraseStudentDiaries } from "../diary/diary.erasure";
 import {
   academicTables,
   anonymizeStudent,
@@ -638,6 +640,8 @@ export class AcademicsService {
     await this.persist(scoped, schoolId, before, after, []);
     await this.eraseLeaveText(scoped, studentId);
     await this.eraseCommunicationText(scoped, studentId);
+    // 4B.2 daily diary: the child's diaries, receipts and replies are deleted.
+    await eraseStudentDiaries(scoped, studentId);
     // The work's text (as in the LMS) and the teacher's written feedback
     // are erased; status and marks stay as anonymised academic records.
     await scoped.submission.updateMany({
