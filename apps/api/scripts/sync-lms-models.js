@@ -166,6 +166,41 @@ const files = {
     lines('import type { SchoolId } from "../../attendance/lms/demo-types";'),
     "platform/lms",
   ],
+  // 4B.3 health and 4B.5 emergency
+  "health-model.ts": [
+    "services/care/health-model.ts",
+    lines(
+      "import {",
+      "  currentEnrollment,",
+      "  linkedStudents,",
+      "  requireRule,",
+      "  validDate,",
+      "  type AcademicSchool,",
+      "  type AssignmentActor,",
+      '} from "../../attendance/lms/academic";',
+      'import { normalizePhone } from "../../auth/phone";',
+    ),
+    "health/lms",
+  ],
+  "emergency-model.ts": [
+    "services/care/emergency-model.ts",
+    lines(
+      "import {",
+      "  linkedStudents,",
+      "  requireRule,",
+      "  type AcademicSchool,",
+      "  type AssignmentActor,",
+      '} from "../../attendance/lms/academic";',
+      'import { normalizePhone } from "../../auth/phone";',
+      "import {",
+      "  careSectionOf,",
+      "  careSections,",
+      "  carePersonName,",
+      "  requireFamilyOrOffice,",
+      '} from "../../health/lms/health-model";',
+    ),
+    "emergency/lms",
+  ],
 };
 
 /** Where the server copy of a file in `files` is written. */

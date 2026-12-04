@@ -37,6 +37,13 @@ export const permissionCatalog = {
   "insights.read": "View insights, leads and recruitment",
   "doubts.post": "Post doubts anonymously",
   "doubts.answer": "Answer doubts",
+  // 4B.3 health and 4B.5 emergency (agreed with the user, 4 Dec 2026)
+  "health.read": "View health records and incident reports",
+  "health.manage": "Edit children's health profiles",
+  "incidents.report": "Report incidents and add corrections",
+  "emergency.read": "View emergency contacts and alerts",
+  "emergency.broadcast": "Send and close urgent alerts",
+  "emergency.contacts": "Edit children's emergency contacts",
 } as const;
 
 export type PermissionCode = keyof typeof permissionCatalog;
@@ -89,6 +96,11 @@ export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
     // LMS rules limit it to their own classes.
     "leave.approve",
     "doubts.answer",
+    // 4B.3 health and 4B.5 emergency: own sections only (record rules)
+    "health.read",
+    "incidents.report",
+    "emergency.read",
+    "emergency.broadcast",
   ],
   student: [
     "classes.read",
@@ -111,6 +123,11 @@ export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
     "messages.send",
     "leave.request",
     "consent.respond",
+    // 4B.3 health and 4B.5 emergency: linked children only (record rules)
+    "health.read",
+    "health.manage",
+    "emergency.read",
+    "emergency.contacts",
   ],
 };
 

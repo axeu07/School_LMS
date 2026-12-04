@@ -61,6 +61,18 @@ export const schoolScopedModels = new Set([
   "FeeReminder",
   "PaymentOrder",
   "PaymentWebhookEvent",
+  // 4B.3 health
+  "HealthProfile",
+  "HealthAllergy",
+  "HealthMedicine",
+  "HealthVaccination",
+  "HealthIncident",
+  "HealthIncidentCorrection",
+  // 4B.5 emergency
+  "EmergencyContact",
+  "EmergencyBroadcast",
+  "EmergencyBroadcastRecipient",
+  "EmergencySettings",
 ]);
 
 const filtered = new Set([

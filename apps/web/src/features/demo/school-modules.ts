@@ -77,6 +77,9 @@ export const sectionPermissions: Record<string, string[]> = {
   quizzes: ["assessments.read", "assessments.attempt"],
   "daily-quiz": ["assessments.attempt"],
   "doubt-board": ["doubts.post", "doubts.answer"],
+  // 4B.3 health and 4B.5 emergency
+  health: ["health.read", "health.manage", "incidents.report"],
+  emergency: ["emergency.read", "emergency.broadcast", "emergency.contacts"],
 };
 
 /** Whether this workspace's custom role holds a permission that opens the page. */
@@ -162,6 +165,9 @@ export const serverReadySections = new Set([
   "audit",
   // Phase 4
   "fees",
+  // 4B.3 health and 4B.5 emergency
+  "health",
+  "emergency",
 ]);
 
 /** True in a signed-in client school, whose records live on the server. */

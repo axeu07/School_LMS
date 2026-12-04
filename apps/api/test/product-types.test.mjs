@@ -185,9 +185,19 @@ test("product rules: the School LMS is exactly the previous behaviour; others se
 
 test("care modules: on for the Preschool LMS, available to any product, flagged as not on the server", () => {
   const care = ["daily-diary", "pickup", "health", "transport", "emergency"];
+  // Care modules whose server backend is built (no longer pending).
+  const serverBacked = new Set([
+    // 4B.3 health and 4B.5 emergency
+    "health",
+    "emergency",
+  ]);
   for (const key of care) {
     assert.equal(moduleCatalog[key].custom, true, key);
-    assert.equal(moduleCatalog[key].pending, true, key + " has no backend yet");
+    assert.equal(
+      !!moduleCatalog[key].pending,
+      !serverBacked.has(key),
+      key + (serverBacked.has(key) ? " is server-backed" : " has no backend yet"),
+    );
     assert.ok(productModules("preschool").includes(key), key);
     assert.ok(!productModules("school").includes(key), key);
     assert.ok(!productModules("custom").includes(key), key);
@@ -210,7 +220,7 @@ test("care modules: on for the Preschool LMS, available to any product, flagged 
     Object.entries(moduleCatalog)
       .filter(([, info]) => info.pending)
       .map(([key]) => key),
-    care,
+    care.filter((key) => !serverBacked.has(key)),
   );
 });
 

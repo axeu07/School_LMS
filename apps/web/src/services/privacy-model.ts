@@ -462,6 +462,8 @@ export function buildExport(
   leave?: LeaveSchool,
   /** PTM meetings and teacher–parent conversations about the student. */
   communication?: CommunicationSchool,
+  /** 4B.3/4B.5: the child's health and emergency sections (care models). */
+  care?: { health?: unknown; emergency?: unknown },
 ) {
   const student = school.students.find((item) => item.id === studentId);
   requireRule(student, "This student is unavailable.");
@@ -586,11 +588,14 @@ export function buildExport(
     meetings: (communication?.ptmBookings ?? [])
       .filter((item) => item.studentId === studentId)
       .map((item) => {
-        const slot = communication!.ptmSlots.find((row) => row.id === item.slotId);
+        const slot = communication!.ptmSlots.find(
+          (row) => row.id === item.slotId,
+        );
         return {
           date: slot?.date,
           start: slot?.start,
-          teacher: school.teachers.find((row) => row.id === item.teacherId)?.name,
+          teacher: school.teachers.find((row) => row.id === item.teacherId)
+            ?.name,
           status: item.status,
         };
       }),
@@ -613,6 +618,9 @@ export function buildExport(
         version: item.version,
         history: item.history,
       })),
+    // 4B.3 health and 4B.5 emergency (healthExport, emergencyExport)
+    ...(care?.health ? { health: care.health } : {}),
+    ...(care?.emergency ? { emergency: care.emergency } : {}),
   };
 }
 

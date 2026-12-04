@@ -30,6 +30,8 @@ import {
   type AcademicTable,
   type Entry,
 } from "./academic-rules";
+// 4B.3 health and 4B.5 emergency
+import { eraseCareRecords } from "../health/health-erasure";
 
 /** Who may change each kind of record (School Admins hold all of these). */
 /** What remains of free text a deletion removed. */
@@ -638,6 +640,8 @@ export class AcademicsService {
     await this.persist(scoped, schoolId, before, after, []);
     await this.eraseLeaveText(scoped, studentId);
     await this.eraseCommunicationText(scoped, studentId);
+    // 4B.3 health and 4B.5 emergency: their own rules (modules/health).
+    await eraseCareRecords(scoped, studentId);
     // The work's text (as in the LMS) and the teacher's written feedback
     // are erased; status and marks stay as anonymised academic records.
     await scoped.submission.updateMany({

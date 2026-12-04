@@ -610,6 +610,9 @@ function schoolSeed(
               until: addDays(day, 4),
               notes:
                 "After lunch, for the dust allergy. Prescribed by Dr Mehra.",
+              // 4B.3: the parent authorised staff to give it.
+              authorisedAt: past[2] + "T10:00:00.000Z",
+              authorisedBy: guardianOf(child.id)?.name ?? "Parent",
             },
           ]
         : [],

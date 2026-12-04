@@ -35,3 +35,8 @@ export function updatePreschoolState(
 export function resetPreschoolState() {
   store.reset();
 }
+
+// 4B.3/4B.5: the demo's care records outside React (privacy export).
+export function preschoolSnapshot() {
+  return store.snapshot();
+}

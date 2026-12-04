@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
   Bandage,
   CircleCheck,
@@ -15,16 +15,35 @@ import {
 } from "lucide-react";
 import {
   acknowledgeIncident,
+  authoriseMedicine,
   bloodGroups,
+  correctIncident,
   healthOf,
   incidentKinds,
+  medicineAuthorised,
   newId,
+  phoneLabel,
   reportIncident,
   saveHealth,
+  seesVaccinations,
   type HealthProfile,
   type Incident,
+  type PreschoolState,
 } from "@/services/preschool-model";
+import * as care from "@/services/care/health-model";
+import type { HealthSchool } from "@/services/care/health-model";
+import { getClientSchool } from "@/services/local-store";
 import { updatePreschoolState } from "@/services/preschool-store";
+import {
+  acknowledgeServerIncident,
+  authoriseServerMedicine,
+  correctServerIncident,
+  loadServerCard,
+  reportServerIncident,
+  saveServerProfile,
+  useServerHealth,
+  type ServerHealth,
+} from "@/services/server-health";
 import {
   FormDialog,
   type FormConfig,
@@ -49,11 +68,79 @@ import {
 
 export function HealthPage() {
   const p = usePreschool();
+  const h = useHealthRecords(p);
   return (
     <Ready now={p.now}>
-      {p.role === "parent" ? <ParentHealth p={p} /> : <StaffHealth p={p} />}
+      {h.loading ? (
+        <Empty>Loading health records…</Empty>
+      ) : h.restricted ? (
+        <SupportSummary h={h} />
+      ) : p.role === "parent" ? (
+        <ParentHealth p={p} h={h} />
+      ) : (
+        <StaffHealth p={p} h={h} />
+      )}
       {p.toast.element}
     </Ready>
+  );
+}
+
+const emptyHealth: ServerHealth = {
+  health: [],
+  incidents: [],
+  restricted: false,
+};
+
+/**
+ * The health records on screen and how to change them. A demo school keeps
+ * them in this browser; a client school's come from the server (4B.3). Both
+ * run the same care rule first, so a refused change shows the same message;
+ * a client school's change is then saved on the server.
+ */
+function useHealthRecords(p: Preschool) {
+  const slug = getClientSchool();
+  const server = useServerHealth(slug);
+  const school: HealthSchool = slug
+    ? (server ?? emptyHealth)
+    : care.healthView(p.school, p.records, p.actor);
+  const apply = (
+    rule: (school: HealthSchool) => HealthSchool,
+    demo: (state: PreschoolState) => PreschoolState,
+    send: (
+      slug: string,
+      next: HealthSchool,
+      optimistic: (doc: ServerHealth) => ServerHealth,
+    ) => Promise<boolean>,
+  ) => {
+    if (!slug) {
+      updatePreschoolState(demo);
+      return;
+    }
+    const next = rule(server ?? emptyHealth);
+    void send(slug, next, (doc) => ({ ...doc, ...next }));
+  };
+  return {
+    school,
+    client: !!slug,
+    loading: !!slug && !server,
+    restricted: !!server?.restricted,
+    summary: server?.summary,
+    apply,
+  };
+}
+type HealthRecords = ReturnType<typeof useHealthRecords>;
+
+/** A Super Admin support session: how many records exist, nothing medical. */
+function SupportSummary({ h }: { h: HealthRecords }) {
+  return (
+    <Card icon={HeartPulse} title="Health records">
+      <Note>
+        Health details are hidden in support sessions. This school has{" "}
+        {h.summary?.profiles ?? 0} health profiles and{" "}
+        {h.summary?.incidents ?? 0} incident reports ({h.summary?.awaiting ?? 0}{" "}
+        awaiting a parent).
+      </Note>
+    </Card>
   );
 }
 
@@ -86,38 +173,79 @@ export function vaccineState(due: string, given: string, today: string) {
    Parent
    ======================================================================== */
 
-function ParentHealth({ p }: { p: Preschool }) {
+function ParentHealth({ p, h }: { p: Preschool; h: HealthRecords }) {
   const child = p.data.child;
   const [form, setForm] = useState<FormConfig>();
   const [acking, setAcking] = useState<Incident>();
   const [ackNote, setAckNote] = useState("");
   if (!child) return <Empty>No children are linked to your account.</Empty>;
   const first = child.name.split(" ")[0];
-  const profile = healthOf(p.school, child.id);
-  const incidents = p.school.incidents.filter(
+  const profile = healthOf(h.school, child.id);
+  const incidents = h.school.incidents.filter(
     (item) => item.student === child.id,
   );
   const waiting = incidents.filter(
     (item) => item.status === "Awaiting acknowledgement",
   );
   /** For dialogs: a rule error stays in the dialog so it can be fixed. */
+  const save = (edit: (profile: HealthProfile) => HealthProfile) =>
+    h.apply(
+      (school) =>
+        care.saveHealth(school, p.records, p.actor, child.id, edit, p.iso),
+      (state) => saveHealth(state, p.records, p.actor, child.id, edit, p.iso),
+      (slug, next, optimistic) =>
+        saveServerProfile(slug, healthOf(next, child.id), optimistic),
+    );
   const change = (
     edit: (profile: HealthProfile) => HealthProfile,
     message: string,
   ) => {
-    updatePreschoolState((state) =>
-      saveHealth(state, p.records, p.actor, child.id, edit, p.iso),
-    );
+    save(edit);
     p.toast.show(message);
   };
   /** For one-click actions: the outcome is shown as a toast. */
   const apply = (
     edit: (profile: HealthProfile) => HealthProfile,
     message: string,
-  ) =>
-    p.act(
-      (state) => saveHealth(state, p.records, p.actor, child.id, edit, p.iso),
-      message,
+  ) => p.toast.run(() => save(edit), message);
+  /** A parent's explicit, recorded authorisation for staff to give it. */
+  const authorise = (medicine: HealthProfile["medicines"][number]) =>
+    confirmAction(
+      "Authorise the school's staff to give " +
+        medicine.name +
+        " (" +
+        medicine.dose +
+        ") daily at " +
+        friendlyTime(medicine.time) +
+        " until " +
+        formatDate(medicine.until) +
+        "?",
+    ) &&
+    p.toast.run(
+      () =>
+        h.apply(
+          (school) =>
+            care.authoriseMedicine(
+              school,
+              p.records,
+              p.actor,
+              child.id,
+              medicine.id,
+              p.iso,
+            ),
+          (state) =>
+            authoriseMedicine(
+              state,
+              p.records,
+              p.actor,
+              child.id,
+              medicine.id,
+              p.iso,
+            ),
+          (slug, _next, optimistic) =>
+            authoriseServerMedicine(slug, child.id, medicine.id, optimistic),
+        ),
+      "Thank you. Staff may now give " + medicine.name + ".",
     );
 
   return (
@@ -165,7 +293,7 @@ function ParentHealth({ p }: { p: Preschool }) {
           hint={
             profile.doctor.phone ? (
               <a href={"tel:" + profile.doctor.phone.replace(/\s/g, "")}>
-                {profile.doctor.phone}
+                {phoneLabel(profile.doctor.phone)}
               </a>
             ) : (
               "Add your doctor"
@@ -315,7 +443,7 @@ function ParentHealth({ p }: { p: Preschool }) {
                           },
                         ],
                       }),
-                      "Medicine added. Please send it in a labelled bottle.",
+                      "Medicine added. Authorise it below so staff can give it, and send it in a labelled bottle.",
                     ),
                 })
               }
@@ -340,6 +468,26 @@ function ParentHealth({ p }: { p: Preschool }) {
                       {formatDate(item.until)}
                       {item.notes && " · " + item.notes}
                     </small>
+                    {medicineAuthorised(item) ? (
+                      <small>
+                        <Pill tone="good">Authorised</Pill>{" "}
+                        {item.authorisedAt &&
+                          formatDate(item.authorisedAt.slice(0, 10))}
+                        {item.authorisedBy && " by " + item.authorisedBy}
+                      </small>
+                    ) : (
+                      <small>
+                        <Pill tone="warn">Not authorised</Pill> Staff won&apos;t
+                        give it until you authorise it.{" "}
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => authorise(item)}
+                        >
+                          Authorise
+                        </button>
+                      </small>
+                    )}
                   </span>
                   <button
                     type="button"
@@ -552,15 +700,34 @@ function ParentHealth({ p }: { p: Preschool }) {
             onSubmit={(event) => {
               event.preventDefault();
               if (
-                p.act(
-                  (state) =>
-                    acknowledgeIncident(
-                      state,
-                      p.records,
-                      p.actor,
-                      acking.id,
-                      ackNote,
-                      p.iso,
+                p.toast.run(
+                  () =>
+                    h.apply(
+                      (school) =>
+                        care.acknowledgeIncident(
+                          school,
+                          p.records,
+                          p.actor,
+                          acking.id,
+                          ackNote,
+                          p.iso,
+                        ),
+                      (state) =>
+                        acknowledgeIncident(
+                          state,
+                          p.records,
+                          p.actor,
+                          acking.id,
+                          ackNote,
+                          p.iso,
+                        ),
+                      (slug, _next, optimistic) =>
+                        acknowledgeServerIncident(
+                          slug,
+                          acking.id,
+                          ackNote,
+                          optimistic,
+                        ),
                     ),
                   "Thank you. The school has been told you've read the report.",
                 )
@@ -601,10 +768,13 @@ function IncidentList({
   incidents,
   today,
   names,
+  onCorrect,
 }: {
   incidents: Incident[];
   today: string;
   names?: (id: string) => string;
+  /** Staff: add a dated correction note (the report itself never changes). */
+  onCorrect?: (incident: Incident) => void;
 }) {
   if (!incidents.length) return <Empty>No incidents reported.</Empty>;
   return (
@@ -627,6 +797,21 @@ function IncidentList({
               {item.description}
             </small>
             {item.parentNote && <small>Parent: “{item.parentNote}”</small>}
+            {(item.corrections ?? []).map((note) => (
+              <small key={note.at}>
+                Correction, {formatDate(note.at.slice(0, 10))} ({note.by}):{" "}
+                {note.note}
+              </small>
+            ))}
+            {onCorrect && (
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => onCorrect(item)}
+              >
+                Add correction
+              </button>
+            )}
           </span>
           <Pill tone={item.status === "Acknowledged" ? "good" : "warn"}>
             {item.status === "Acknowledged"
@@ -644,17 +829,34 @@ function IncidentList({
    Teacher & office
    ======================================================================== */
 
-function StaffHealth({ p }: { p: Preschool }) {
+function StaffHealth({ p, h }: { p: Preschool; h: HealthRecords }) {
   const [section, setSection] = useState("all");
   const [form, setForm] = useState<FormConfig>();
   const [viewing, setViewing] = useState<string>();
+  /** A client school's card, read from the server when opened (audited there). */
+  const [loaded, setLoaded] = useState<HealthProfile>();
+  useEffect(() => {
+    if (!viewing || !h.client) return;
+    let live = true;
+    loadServerCard(viewing)
+      .then((profile) => live && setLoaded(profile))
+      .catch(
+        () => live && p.toast.show("This health card couldn't load.", "error"),
+      );
+    return () => {
+      live = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [viewing, h.client]);
+  const card = loaded?.student === viewing ? loaded : undefined;
+  const vaccines = seesVaccinations(p.actor);
   const children = p.children.filter(
     (child) => section === "all" || child.section === section,
   );
   const ids = new Set(children.map((child) => child.id));
   const profiles = children.map((child) => ({
     child,
-    profile: healthOf(p.school, child.id),
+    profile: healthOf(h.school, child.id),
   }));
   const order = { Severe: 0, Moderate: 1, Mild: 2 };
   const allergies = profiles
@@ -669,12 +871,46 @@ function StaffHealth({ p }: { p: Preschool }) {
         .map((medicine) => ({ child, medicine })),
     )
     .sort((a, b) => a.medicine.time.localeCompare(b.medicine.time));
-  const vaccinesDue = profiles.flatMap(({ child, profile }) =>
+  const vaccinesDue = (vaccines ? profiles : []).flatMap(({ child, profile }) =>
     profile.vaccinations
       .filter((item) => !item.given && daysBetween(p.today, item.due) <= 30)
       .map((item) => ({ child, item })),
   );
-  const incidents = p.school.incidents.filter((item) => ids.has(item.student));
+  const incidents = h.school.incidents.filter((item) => ids.has(item.student));
+  const correct = (incident: Incident) =>
+    setForm({
+      title: "Add a correction",
+      description:
+        "The original report stays as it was. Your note is added with today's date, and the family is told.",
+      submitLabel: "Add correction",
+      fields: [{ name: "note", label: "Correction", type: "textarea" }],
+      onSubmit: (data) => {
+        const note = String(data.get("note"));
+        h.apply(
+          (school) =>
+            care.correctIncident(
+              school,
+              p.records,
+              p.actor,
+              incident.id,
+              note,
+              p.iso,
+            ),
+          (state) =>
+            correctIncident(
+              state,
+              p.records,
+              p.actor,
+              incident.id,
+              note,
+              p.iso,
+            ),
+          (slug, _next, optimistic) =>
+            correctServerIncident(slug, incident.id, note, optimistic),
+        );
+        p.toast.show("Correction added.");
+      },
+    });
   const nameOf = (id: string) =>
     p.children.find((child) => child.id === id)?.name ?? "Child";
   const viewed = profiles.find(({ child }) => child.id === viewing);
@@ -727,21 +963,27 @@ function StaffHealth({ p }: { p: Preschool }) {
               ],
               values: { time: p.time, kind: "Minor injury" },
               onSubmit: (data) => {
-                updatePreschoolState((state) =>
-                  reportIncident(
-                    state,
-                    p.records,
-                    p.actor,
-                    {
-                      student: String(data.get("student")),
-                      date: p.today,
-                      time: String(data.get("time")),
-                      kind: String(data.get("kind")) as Incident["kind"],
-                      description: String(data.get("description")),
-                      action: String(data.get("action")),
-                    },
-                    p.today,
-                  ),
+                const input = {
+                  student: String(data.get("student")),
+                  date: p.today,
+                  time: String(data.get("time")),
+                  kind: String(data.get("kind")) as Incident["kind"],
+                  description: String(data.get("description")),
+                  action: String(data.get("action")),
+                };
+                h.apply(
+                  (school) =>
+                    care.reportIncident(
+                      school,
+                      p.records,
+                      p.actor,
+                      input,
+                      p.today,
+                    ),
+                  (state) =>
+                    reportIncident(state, p.records, p.actor, input, p.today),
+                  (slug, _next, optimistic) =>
+                    reportServerIncident(slug, input, optimistic),
                 );
                 p.toast.show("Incident reported. Parents have been notified.");
               },
@@ -779,11 +1021,13 @@ function StaffHealth({ p }: { p: Preschool }) {
             incidents.filter((item) => item.status !== "Acknowledged").length
           }
         />
-        <Stat
-          icon={Syringe}
-          label="Vaccines due soon"
-          value={vaccinesDue.length}
-        />
+        {vaccines && (
+          <Stat
+            icon={Syringe}
+            label="Vaccines due soon"
+            value={vaccinesDue.length}
+          />
+        )}
       </div>
 
       <div className="pk-columns">
@@ -839,6 +1083,9 @@ function StaffHealth({ p }: { p: Preschool }) {
                       {medicine.notes && " · " + medicine.notes}
                     </small>
                   </span>
+                  {!medicineAuthorised(medicine) && (
+                    <Pill tone="warn">Not authorised: don&apos;t give</Pill>
+                  )}
                 </li>
               ))}
             </ul>
@@ -850,7 +1097,12 @@ function StaffHealth({ p }: { p: Preschool }) {
 
       <div className="pk-columns">
         <Card icon={Bandage} title="Incident reports">
-          <IncidentList incidents={incidents} today={p.today} names={nameOf} />
+          <IncidentList
+            incidents={incidents}
+            today={p.today}
+            names={nameOf}
+            onCorrect={correct}
+          />
         </Card>
         <Card
           icon={HeartPulse}
@@ -859,7 +1111,7 @@ function StaffHealth({ p }: { p: Preschool }) {
         >
           <ul className="pk-mini-roster">
             {children.map((child) => {
-              const profile = healthOf(p.school, child.id);
+              const profile = healthOf(h.school, child.id);
               return (
                 <li key={child.id}>
                   <button type="button" onClick={() => setViewing(child.id)}>
@@ -908,7 +1160,16 @@ function StaffHealth({ p }: { p: Preschool }) {
         title={viewed ? viewed.child.name + " · health card" : ""}
         onClose={() => setViewing(undefined)}
       >
-        {viewed && <HealthCard profile={viewed.profile} today={p.today} />}
+        {viewed &&
+          (h.client && !card ? (
+            <Empty>Loading the health card…</Empty>
+          ) : (
+            <HealthCard
+              profile={card ?? viewed.profile}
+              today={p.today}
+              vaccines={vaccines}
+            />
+          ))}
       </Modal>
     </div>
   );
@@ -917,9 +1178,12 @@ function StaffHealth({ p }: { p: Preschool }) {
 function HealthCard({
   profile,
   today,
+  vaccines,
 }: {
   profile: HealthProfile;
   today: string;
+  /** Teachers don't see vaccinations (family and office only). */
+  vaccines: boolean;
 }) {
   return (
     <div className="pk-form">
@@ -962,18 +1226,22 @@ function HealthCard({
           {profile.doctor.clinic && <small>{profile.doctor.clinic}</small>}
           {profile.doctor.phone && (
             <a href={"tel:" + profile.doctor.phone.replace(/\s/g, "")}>
-              {profile.doctor.phone}
+              {phoneLabel(profile.doctor.phone)}
             </a>
           )}
         </dd>
-        <dt>Vaccinations</dt>
-        <dd>
-          {profile.vaccinations.map((item) => (
-            <span key={item.id} className="pk-detail-line">
-              {item.name}: {vaccineState(item.due, item.given, today).label}
-            </span>
-          ))}
-        </dd>
+        {vaccines && (
+          <>
+            <dt>Vaccinations</dt>
+            <dd>
+              {profile.vaccinations.map((item) => (
+                <span key={item.id} className="pk-detail-line">
+                  {item.name}: {vaccineState(item.due, item.given, today).label}
+                </span>
+              ))}
+            </dd>
+          </>
+        )}
       </dl>
       <Note>
         In an emergency call 108 (ambulance), then the child&apos;s parents.

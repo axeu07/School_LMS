@@ -10,7 +10,15 @@ import type { AssignmentActor } from "./assignment-model";
  * sends email, SMS or WhatsApp.
  */
 export type NotificationKind =
-  "event" | "approval" | "ptm" | "message" | "reminder" | "fee";
+  | "event"
+  | "approval"
+  | "ptm"
+  | "message"
+  | "reminder"
+  | "fee"
+  // 4B.3 health and 4B.5 emergency (sent by the server for client schools)
+  | "health"
+  | "emergency";
 
 export type AppNotification = {
   id: string;
