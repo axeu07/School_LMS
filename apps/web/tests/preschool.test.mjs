@@ -353,8 +353,8 @@ test("pickup passes are verified once, by OTP or QR code, on their own day", () 
     "pass-1",
   );
   const pass = s(state).passes.find((item) => item.id === "pass-1");
-  assert.match(pass.otp, /^\d{4}$/);
-  assert.match(pass.code, /^OI-[A-Z2-9]{6}$/);
+  assert.match(pass.otp, /^\d{6}$/);
+  assert.match(pass.code, /^PK-[A-Z2-9]{6}$/);
   assert.throws(
     () =>
       model.verifyPass(
@@ -594,13 +594,24 @@ test("emergency contacts keep an order, and broadcasts reach the right families"
   assert.equal(s(state).broadcasts.find((b) => b.id === "b-1").active, false);
 });
 
-test("transport: parents track only their child's vehicle; staff find any by number", () => {
+test("transport: parents and teachers track only their children's vehicles; staff find any by number", () => {
   const school = s(seed);
   assert.deepEqual(
     model.trackableVehicles(school, records, parent).map((v) => v.number),
     ["UK 07 PA 4521"],
   );
-  assert.equal(model.trackableVehicles(school, records, teacher).length, 4);
+  // A teacher sees the vehicles carrying children in their own sections.
+  const taught = new Set(
+    model
+      .childrenFor(records, teacher)
+      .flatMap((child) => model.riderOf(school, child.id)?.vehicle.id ?? []),
+  );
+  assert.deepEqual(
+    model.trackableVehicles(school, records, teacher).map((v) => v.id).sort(),
+    [...taught].sort(),
+  );
+  assert.ok(taught.size < school.vehicles.length);
+  assert.equal(model.trackableVehicles(school, records, admin).length, 4);
   assert.equal(model.findVehicle(school, "uk07pb1180").id, "bus-2");
   assert.equal(model.findVehicle(school, "UK-07-TA-0392").id, "van-3");
   assert.equal(model.findVehicle(school, "0392").id, "van-3");
@@ -683,4 +694,36 @@ test("saved data from an earlier day is replaced by a fresh day", () => {
     ),
   );
   assert.ok(s(seed).broadcasts.some((item) => item.active));
+});
+
+test("4B.4/4B.6 rules: pass window, photos, gate corrections, tracking and the care export", async () => {
+  const pickup = await import("../src/services/care/pickup-rules.ts");
+  const bus = await import("../src/services/care/transport-rules.ts");
+  const { demoCareExport } = await import("../src/services/care/care-export.ts");
+  const pass = { date: day, time: "15:00" };
+  assert.equal(pickup.passTiming(pass, 120, day, "13:00"), "open");
+  assert.equal(pickup.passTiming(pass, 120, day, "12:59"), "early");
+  assert.equal(pickup.passTiming(pass, 120, day, "17:01"), "late");
+  assert.equal(pickup.passTiming(pass, 120, "2026-11-25", "15:00"), "another day");
+  assert.match(pickup.photoProblem("data:image/png;base64,PHNjcmlwdD4="), /PNG|image/);
+  const rows = [
+    { id: "a", kind: "out", time: "13:00" },
+    { id: "b", kind: "out", time: "13:10", corrects: "a" },
+    { id: "c", kind: "in", time: "08:00", voided: true },
+  ];
+  assert.deepEqual(pickup.effectiveGate(rows).map((r) => r.id), ["b"]);
+  const t = Date.parse("2026-11-26T09:00:00Z");
+  const at = (seconds) => new Date(t - seconds * 1000).toISOString();
+  assert.equal(bus.trackingStatus({ trackerProvider: "none", trackerId: "" }, t), "not configured");
+  assert.equal(bus.trackingLabels["not configured"], "Live tracking not configured");
+  assert.equal(bus.trackingStatus({ trackerProvider: "device", trackerId: "x" }, t), "waiting for tracker");
+  assert.equal(bus.trackingStatus({ trackerProvider: "device", trackerId: "x", lastRecordedAt: at(30) }, t), "live");
+  assert.equal(bus.trackingStatus({ trackerProvider: "device", trackerId: "x", lastRecordedAt: at(300) }, t), "stale");
+  assert.equal(bus.trackingStatus({ trackerProvider: "device", trackerId: "x", lastRecordedAt: at(3600) }, t), "offline");
+  assert.ok(bus.coordinatesProblem(30.1, undefined));
+  assert.equal(bus.coordinatesProblem(30.1, 78.2), "");
+  // The export never carries pass secrets or photos.
+  const data = demoCareExport(s(seed), avery);
+  assert.ok(data.gateLog.length > 0);
+  assert.doesNotMatch(JSON.stringify(data), /"(otp|code|photo)"/);
 });

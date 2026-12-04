@@ -323,7 +323,10 @@ export class CommunicationService {
           ? messages
           : item.kind === "fee"
             ? auth.modules.has("fees")
-            : calendar,
+            : // 4B.4 pickup, 4B.6 transport
+              item.kind === "pickup" || item.kind === "transport"
+              ? auth.modules.has(item.kind)
+              : calendar,
       ),
     };
   }

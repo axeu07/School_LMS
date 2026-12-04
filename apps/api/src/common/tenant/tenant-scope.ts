@@ -61,6 +61,19 @@ export const schoolScopedModels = new Set([
   "FeeReminder",
   "PaymentOrder",
   "PaymentWebhookEvent",
+  // Phase 4B.4 pickup, 4B.6 transport
+  "PickupSettings",
+  "PickupPerson",
+  "PickupPersonPhoto",
+  "PickupPass",
+  "PickupPassSecret",
+  "GateEvent",
+  "TransportRoute",
+  "TransportStop",
+  "TransportVehicle",
+  "TransportRider",
+  "TransportTripEvent",
+  "TransportAlertPreference",
 ]);
 
 const filtered = new Set([

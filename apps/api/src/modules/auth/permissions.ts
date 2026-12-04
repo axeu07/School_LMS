@@ -37,6 +37,16 @@ export const permissionCatalog = {
   "insights.read": "View insights, leads and recruitment",
   "doubts.post": "Post doubts anonymously",
   "doubts.answer": "Answer doubts",
+  // 4B.4 pickup and 4B.6 transport
+  "pickup.read": "View pickup lists, passes and the gate log",
+  "pickup.manage":
+    "Approve pickup people, issue and unlock passes, correct the gate log",
+  "pickup.verify": "Check children in and out at the gate",
+  "transport.read": "View transport routes, vehicles and trips",
+  "transport.manage":
+    "Manage vehicles, routes, stops and transport assignments",
+  "transport.events.record":
+    "Record boarding and drop-off on school transport",
 } as const;
 
 export type PermissionCode = keyof typeof permissionCatalog;
@@ -89,6 +99,12 @@ export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
     // LMS rules limit it to their own classes.
     "leave.approve",
     "doubts.answer",
+    // 4B.4 pickup and 4B.6 transport: the gate for their own classes, and
+    // boarding records for their own children (no fleet management).
+    "pickup.read",
+    "pickup.verify",
+    "transport.read",
+    "transport.events.record",
   ],
   student: [
     "classes.read",
@@ -111,6 +127,9 @@ export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
     "messages.send",
     "leave.request",
     "consent.respond",
+    // 4B.4 pickup and 4B.6 transport (their linked children only)
+    "pickup.read",
+    "transport.read",
   ],
 };
 

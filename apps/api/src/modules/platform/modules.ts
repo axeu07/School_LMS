@@ -52,17 +52,11 @@ export const moduleCatalog = {
   // browser-only: a client school sees them as "being connected" until their
   // server modules are built.
   "daily-diary": { label: "Daily diary", custom: true, pending: true },
-  pickup: {
-    label: "Check-in, pickup and gate log",
-    custom: true,
-    pending: true,
-  },
+  // 4B.4: server-backed (modules/pickup).
+  pickup: { label: "Check-in, pickup and gate log", custom: true },
   health: { label: "Health and medical records", custom: true, pending: true },
-  transport: {
-    label: "Transport and bus tracking",
-    custom: true,
-    pending: true,
-  },
+  // 4B.6: server-backed (modules/transport); live GPS not connected.
+  transport: { label: "Transport and bus tracking", custom: true },
   emergency: {
     label: "Emergency contacts and alerts",
     custom: true,

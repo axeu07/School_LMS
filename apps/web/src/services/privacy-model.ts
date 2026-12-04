@@ -462,6 +462,8 @@ export function buildExport(
   leave?: LeaveSchool,
   /** PTM meetings and teacher–parent conversations about the student. */
   communication?: CommunicationSchool,
+  /** 4B.4 pickup and 4B.6 transport records (care-export.ts). */
+  care?: Record<string, unknown>,
 ) {
   const student = school.students.find((item) => item.id === studentId);
   requireRule(student, "This student is unavailable.");
@@ -613,6 +615,7 @@ export function buildExport(
         version: item.version,
         history: item.history,
       })),
+    ...care,
   };
 }
 

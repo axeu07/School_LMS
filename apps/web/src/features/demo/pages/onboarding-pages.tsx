@@ -65,6 +65,10 @@ import { useDemo } from "../demo-context";
 import { EmptyState, StatCards } from "../dashboard-widgets";
 import { downloadFile, notify } from "../download";
 import { confirmAction, FormDialog, type FormConfig } from "../form-dialog";
+import { usePreschoolState } from "@/services/preschool-store";
+import { useIsClientSchool } from "../school-modules";
+import { demoCareExport } from "@/services/care/care-export";
+import { serverCareExport } from "@/services/care/server-care-export";
 import { formatDate, formatDateTime } from "../format";
 import { SectionCard } from "../page-header";
 
@@ -789,8 +793,10 @@ function RequestsAdmin() {
   const fees = useFeeState().schools[schoolId];
   const leave = useLeaveState().schools[schoolId];
   const communication = useCommunicationState().schools[schoolId];
+  const preschool = usePreschoolState().schools[schoolId];
+  const clientSchool = useIsClientSchool();
   const [form, setForm] = useState<FormConfig>();
-  const { run, messages } = useMessages();
+  const { run, messages, setError } = useMessages();
   const requests = [...privacy.requests].sort((a, b) =>
     b.requestedOn.localeCompare(a.requestedOn),
   );
@@ -813,7 +819,10 @@ function RequestsAdmin() {
       },
     ]);
 
-  function exportData(request: DataRequest) {
+  async function exportData(request: DataRequest) {
+    const care = clientSchool
+      ? await serverCareExport(request.student)
+      : demoCareExport(preschool, request.student);
     const data = buildExport(
       records,
       learning,
@@ -823,6 +832,7 @@ function RequestsAdmin() {
       new Date().toISOString(),
       leave,
       communication,
+      care,
     );
     downloadFile(
       "student-data-" +
@@ -963,7 +973,11 @@ function RequestsAdmin() {
                         <button
                           type="button"
                           className="text-button"
-                          onClick={() => exportData(request)}
+                          onClick={() =>
+                            void exportData(request).catch((failure) =>
+                              setError((failure as Error).message),
+                            )
+                          }
                         >
                           Download
                         </button>
@@ -1022,9 +1036,11 @@ export function ParentPrivacy() {
   const fees = useFeeState().schools[schoolId];
   const leave = useLeaveState().schools[schoolId];
   const communication = useCommunicationState().schools[schoolId];
+  const preschool = usePreschoolState().schools[schoolId];
+  const clientSchool = useIsClientSchool();
   const [choices, setChoices] =
     useState<Partial<Record<PurposeKey, boolean>>>();
-  const { run, messages } = useMessages();
+  const { run, messages, setError } = useMessages();
   const child = data.child;
   if (!child)
     return (
@@ -1303,24 +1319,35 @@ export function ParentPrivacy() {
                       type="button"
                       className="button button-primary"
                       onClick={() =>
-                        downloadFile(
-                          "my-child-data.json",
-                          JSON.stringify(
-                            buildExport(
-                              records,
-                              learning,
-                              fees,
-                              privacy,
-                              child.id,
-                              new Date().toISOString(),
-                              leave,
-                              communication,
-                            ),
-                            null,
-                            2,
-                          ),
-                          "application/json",
+                        void (
+                          clientSchool
+                            ? serverCareExport(child.id)
+                            : Promise.resolve(demoCareExport(preschool, child.id))
                         )
+                          .then((care) =>
+                            downloadFile(
+                              "my-child-data.json",
+                              JSON.stringify(
+                                buildExport(
+                                  records,
+                                  learning,
+                                  fees,
+                                  privacy,
+                                  child.id,
+                                  new Date().toISOString(),
+                                  leave,
+                                  communication,
+                                  care,
+                                ),
+                                null,
+                                2,
+                              ),
+                              "application/json",
+                            ),
+                          )
+                          .catch((failure) =>
+                            setError((failure as Error).message),
+                          )
                       }
                     >
                       <Download size={15} aria-hidden="true" />
