@@ -462,6 +462,8 @@ export function buildExport(
   leave?: LeaveSchool,
   /** PTM meetings and teacher–parent conversations about the student. */
   communication?: CommunicationSchool,
+  /** 4B.2 daily diary: its section, built for the reader (care/diary-model.ts). */
+  dailyDiary?: unknown[],
 ) {
   const student = school.students.find((item) => item.id === studentId);
   requireRule(student, "This student is unavailable.");
@@ -613,6 +615,8 @@ export function buildExport(
         version: item.version,
         history: item.history,
       })),
+    // 4B.2 daily diary
+    ...(dailyDiary?.length ? { dailyDiary } : {}),
   };
 }
 

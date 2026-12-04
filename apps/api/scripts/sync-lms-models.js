@@ -166,6 +166,12 @@ const files = {
     lines('import type { SchoolId } from "../../attendance/lms/demo-types";'),
     "platform/lms",
   ],
+  // 4B.2 daily diary: its rules live with the diary module.
+  "diary-model.ts": [
+    "services/care/diary-model.ts",
+    'import { requireRule, validDate } from "../../attendance/lms/academic";\n',
+    "diary/lms",
+  ],
 };
 
 /** Where the server copy of a file in `files` is written. */

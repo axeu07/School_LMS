@@ -41,6 +41,9 @@ import {
 import { useLearningState, useNow } from "@/services/learning-store";
 import { useLeaveState } from "@/services/leave-store";
 import { useCommunicationState } from "@/services/communication-store";
+// 4B.2 daily diary
+import { usePreschoolSchool } from "@/services/preschool-store";
+import { diaryExportSection } from "@/services/server-diary";
 import { localDateTime } from "@/services/learning-model";
 import {
   anonymizeStudent,
@@ -789,6 +792,7 @@ function RequestsAdmin() {
   const fees = useFeeState().schools[schoolId];
   const leave = useLeaveState().schools[schoolId];
   const communication = useCommunicationState().schools[schoolId];
+  const diaries = usePreschoolSchool(schoolId).diaries;
   const [form, setForm] = useState<FormConfig>();
   const { run, messages } = useMessages();
   const requests = [...privacy.requests].sort((a, b) =>
@@ -813,7 +817,7 @@ function RequestsAdmin() {
       },
     ]);
 
-  function exportData(request: DataRequest) {
+  async function exportData(request: DataRequest) {
     const data = buildExport(
       records,
       learning,
@@ -823,6 +827,7 @@ function RequestsAdmin() {
       new Date().toISOString(),
       leave,
       communication,
+      await diaryExportSection(diaries, request.student, { school: true }),
     );
     downloadFile(
       "student-data-" +
@@ -1022,6 +1027,7 @@ export function ParentPrivacy() {
   const fees = useFeeState().schools[schoolId];
   const leave = useLeaveState().schools[schoolId];
   const communication = useCommunicationState().schools[schoolId];
+  const diaries = usePreschoolSchool(schoolId).diaries;
   const [choices, setChoices] =
     useState<Partial<Record<PurposeKey, boolean>>>();
   const { run, messages } = useMessages();
@@ -1302,7 +1308,7 @@ export function ParentPrivacy() {
                     <button
                       type="button"
                       className="button button-primary"
-                      onClick={() =>
+                      onClick={async () =>
                         downloadFile(
                           "my-child-data.json",
                           JSON.stringify(
@@ -1315,6 +1321,9 @@ export function ParentPrivacy() {
                               new Date().toISOString(),
                               leave,
                               communication,
+                              await diaryExportSection(diaries, child.id, {
+                                guardian: actor.person,
+                              }),
                             ),
                             null,
                             2,

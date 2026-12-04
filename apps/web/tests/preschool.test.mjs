@@ -241,6 +241,176 @@ test("diaries: teachers write and send, parents read only sent ones and reply", 
   );
 });
 
+// 4B.2 daily diary: the rules agreed for the server (care/diary-model.ts).
+test("diary rules: backdating windows, retries and resends, receipts per guardian, exports", () => {
+  const care = model;
+  // Dates: teachers 7 days back, the office to the year's start, nobody ahead.
+  assert.throws(
+    () => care.checkDiaryDate("2026-11-18", day, "teacher", "2026-06-01"),
+    /last 7 days/,
+  );
+  care.checkDiaryDate("2026-11-19", day, "teacher", "2026-06-01");
+  care.checkDiaryDate("2026-06-01", day, "school-admin", "2026-06-01");
+  assert.throws(
+    () => care.checkDiaryDate("2026-05-31", day, "school-admin", "2026-06-01"),
+    /academic year/,
+  );
+  assert.throws(
+    () => care.checkDiaryDate("2026-11-27", day, "school-admin", "2026-06-01"),
+    /future/,
+  );
+  assert.equal(
+    care.earliestDiaryDay("teacher", day, "2026-06-01"),
+    "2026-11-19",
+  );
+  assert.equal(care.deadlineLabel("14:30"), "2:30 pm");
+  assert.throws(() => care.checkDiaryDeadline("25:00"), /time/);
+  // Outcomes: a retry changes nothing; any change to a sent diary resends it.
+  assert.equal(care.diarySendOutcome(undefined, true, false), "draft");
+  assert.equal(
+    care.diarySendOutcome({ status: "Draft" }, true, true),
+    "published",
+  );
+  assert.equal(
+    care.diarySendOutcome({ status: "Sent" }, false, true),
+    "unchanged",
+  );
+  assert.equal(
+    care.diarySendOutcome({ status: "Sent" }, true, false),
+    "resent",
+  );
+
+  // Two guardians for one child (Jordan Chen is also linked here).
+  const twoFamilies = {
+    ...records,
+    links: [
+      ...records.links,
+      {
+        id: "l-extra",
+        guardian: parent.person,
+        student: ishaan,
+        relationship: "Aunt",
+        primary: "No",
+      },
+    ],
+  };
+  const input = {
+    student: ishaan,
+    date: day,
+    meals: { breakfast: "All", lunch: "All", snack: "Some" },
+    napStart: "",
+    napEnd: "",
+    mood: "calm",
+    potty: 1,
+    diaper: 0,
+    activities: ["Story time"],
+    note: "A calm, happy day.",
+  };
+  const clean = {
+    ...seed,
+    schools: {
+      ...seed.schools,
+      westfield: {
+        ...s(seed),
+        diaries: s(seed).diaries.filter((d) => d.student !== ishaan),
+      },
+    },
+  };
+  let state = model.saveDiary(
+    clean,
+    twoFamilies,
+    teacher,
+    input,
+    true,
+    now,
+    day,
+    "dx",
+  );
+  const id = model.diaryFor(s(state), ishaan, day).id;
+  assert.equal(
+    model.diaryFor(s(state), ishaan, day).sentVersion !== undefined,
+    true,
+  );
+  const same = model.saveDiary(
+    state,
+    twoFamilies,
+    teacher,
+    input,
+    true,
+    now,
+    day,
+  );
+  assert.equal(same, state, "a retry with the same content changes nothing");
+  state = model.markDiaryRead(state, twoFamilies, otherParent, id, now);
+  state = model.replyToDiary(
+    state,
+    twoFamilies,
+    otherParent,
+    id,
+    "Thanks!",
+    now,
+  );
+  assert.throws(
+    () => model.replyToDiary(state, twoFamilies, otherParent, id, "Again", now),
+    /already replied/,
+  );
+  let row = model.diaryFor(s(state), ishaan, day);
+  assert.equal(
+    model.receiptOf(row, parent.person).readAt,
+    undefined,
+    "the other guardian hasn't read it",
+  );
+  state = model.replyToDiary(state, twoFamilies, parent, id, "Lovely", now);
+  row = model.diaryFor(s(state), ishaan, day);
+  assert.deepEqual(row.receipts.map((r) => r.reply).sort(), [
+    "Lovely",
+    "Thanks!",
+  ]);
+  // A changed diary is a new version: unread again, replies kept.
+  state = model.saveDiary(
+    state,
+    twoFamilies,
+    teacher,
+    { ...input, note: "A calm day, and a nap." },
+    false,
+    now,
+    day,
+  );
+  row = model.diaryFor(s(state), ishaan, day);
+  assert.equal(row.status, "Sent");
+  assert.equal(row.readAt, undefined);
+  assert.equal(model.receiptOf(row, otherParent.person).readAt, undefined);
+  assert.equal(model.receiptOf(row, otherParent.person).reply, "Thanks!");
+  assert.throws(
+    () => model.deleteDiaryDraft(state, twoFamilies, teacher, id),
+    /sent diary/,
+  );
+
+  // Exports: the school's copy has drafts and every reply; a parent's only sent and theirs.
+  state = model.saveDiary(
+    state,
+    twoFamilies,
+    teacher,
+    { ...input, date: "2026-11-25", note: "" },
+    false,
+    now,
+    day,
+  );
+  const diaries = s(state).diaries;
+  const school = model.diaryExport(diaries, ishaan, { school: true });
+  assert.ok(school.some((d) => d.status === "Draft"));
+  const family = model.diaryExport(diaries, ishaan, {
+    guardian: otherParent.person,
+  });
+  assert.ok(family.every((d) => d.status === "Sent"));
+  assert.deepEqual(family.find((d) => d.date === day).replies, [
+    { from: "You", reply: "Thanks!" },
+  ]);
+  const draft = model.diaryFor(s(state), ishaan, "2026-11-25");
+  state = model.deleteDiaryDraft(state, twoFamilies, teacher, draft.id);
+  assert.equal(model.diaryFor(s(state), ishaan, "2026-11-25"), undefined);
+});
+
 test("pickup: parents add people for approval, and only approved people collect", () => {
   let state = model.addPickupPerson(
     seed,
