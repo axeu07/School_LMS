@@ -48,22 +48,13 @@ export const moduleCatalog = {
   },
   "ai-tools": { label: "AI teaching and homework tools" },
   // Care and safety modules (first built for the Preschool LMS, which
-  // switches them on; any school can have them). Their records are still
-  // browser-only: a client school sees them as "being connected" until their
-  // server modules are built.
-  // 4B.2 daily diary: on the server (modules/diary).
+  // switches them on; any school can have them). All five are server-backed
+  // (Phase 4B.2-4B.6); demo schools keep their records in the browser.
+  // Transport has no live GPS provider connected yet.
   "daily-diary": { label: "Daily diary", custom: true },
-  pickup: {
-    label: "Check-in, pickup and gate log",
-    custom: true,
-    pending: true,
-  },
+  pickup: { label: "Check-in, pickup and gate log", custom: true },
   health: { label: "Health and medical records", custom: true },
-  transport: {
-    label: "Transport and bus tracking",
-    custom: true,
-    pending: true,
-  },
+  transport: { label: "Transport and bus tracking", custom: true },
   emergency: {
     label: "Emergency contacts and alerts",
     custom: true,

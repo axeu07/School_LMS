@@ -70,7 +70,7 @@ import { downloadFile, notify } from "../download";
 import { confirmAction, FormDialog, type FormConfig } from "../form-dialog";
 import { formatDate, formatDateTime } from "../format";
 import { SectionCard } from "../page-header";
-// 4B.3 health and 4B.5 emergency: their export sections
+// 4B.3-4B.6 care export sections (health, emergency, pickup, transport)
 import { careExport } from "@/services/care/care-export";
 
 const today = () => localCalendarDate(new Date());
@@ -796,7 +796,7 @@ function RequestsAdmin() {
   const communication = useCommunicationState().schools[schoolId];
   const diaries = usePreschoolSchool(schoolId).diaries;
   const [form, setForm] = useState<FormConfig>();
-  const { run, messages } = useMessages();
+  const { run, messages, setError } = useMessages();
   const requests = [...privacy.requests].sort((a, b) =>
     b.requestedOn.localeCompare(a.requestedOn),
   );
@@ -972,7 +972,11 @@ function RequestsAdmin() {
                         <button
                           type="button"
                           className="text-button"
-                          onClick={() => exportData(request)}
+                          onClick={() =>
+                            void exportData(request).catch((failure) =>
+                              setError((failure as Error).message),
+                            )
+                          }
                         >
                           Download
                         </button>
@@ -1034,7 +1038,7 @@ export function ParentPrivacy() {
   const diaries = usePreschoolSchool(schoolId).diaries;
   const [choices, setChoices] =
     useState<Partial<Record<PurposeKey, boolean>>>();
-  const { run, messages } = useMessages();
+  const { run, messages, setError } = useMessages();
   const child = data.child;
   if (!child)
     return (
@@ -1312,30 +1316,34 @@ export function ParentPrivacy() {
                     <button
                       type="button"
                       className="button button-primary"
-                      onClick={async () =>
-                        downloadFile(
-                          "my-child-data.json",
-                          JSON.stringify(
-                            buildExport(
-                              records,
-                              learning,
-                              fees,
-                              privacy,
-                              child.id,
-                              new Date().toISOString(),
-                              leave,
-                              communication,
-                              await diaryExportSection(diaries, child.id, {
-                                guardian: actor.person,
-                              }),
-                              await careExport(schoolId, records, child.id),
+                      onClick={async () => {
+                        try {
+                          downloadFile(
+                            "my-child-data.json",
+                            JSON.stringify(
+                              buildExport(
+                                records,
+                                learning,
+                                fees,
+                                privacy,
+                                child.id,
+                                new Date().toISOString(),
+                                leave,
+                                communication,
+                                await diaryExportSection(diaries, child.id, {
+                                  guardian: actor.person,
+                                }),
+                                await careExport(schoolId, records, child.id),
+                              ),
+                              null,
+                              2,
                             ),
-                            null,
-                            2,
-                          ),
-                          "application/json",
-                        )
-                      }
+                            "application/json",
+                          );
+                        } catch (failure) {
+                          setError((failure as Error).message);
+                        }
+                      }}
                     >
                       <Download size={15} aria-hidden="true" />
                       Download copy

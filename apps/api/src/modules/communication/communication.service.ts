@@ -112,6 +112,21 @@ function unshift<T>(value: T, fake: string, real: string): T {
  * outside the app: InAppNotification is where the Phase 5 delivery worker
  * picks notifications up.
  */
+/**
+ * The module a notification kind belongs to: it shows only while that
+ * module is on. Kinds not listed (event, approval, ptm, reminder) follow the
+ * calendar.
+ */
+const notificationModules: Partial<Record<string, string>> = {
+  message: "messages",
+  fee: "fees",
+  diary: "daily-diary",
+  health: "health",
+  emergency: "emergency",
+  pickup: "pickup",
+  transport: "transport",
+};
+
 @Injectable()
 export class CommunicationService {
   private readonly logger = new Logger(CommunicationService.name);
@@ -318,16 +333,10 @@ export class CommunicationService {
       conversations: messages ? filtered.conversations : [],
       messages: messages ? filtered.messages : [],
       // Each notification shows while the module it comes from is on.
-      notifications: filtered.notifications.filter((item) =>
-        item.kind === "message"
-          ? messages
-          : item.kind === "fee"
-            ? auth.modules.has("fees")
-            : // 4B.2 daily diary
-              item.kind === "diary"
-              ? auth.modules.has("daily-diary")
-              : calendar,
-      ),
+      notifications: filtered.notifications.filter((item) => {
+        const owner = notificationModules[item.kind];
+        return owner ? auth.modules.has(owner) : calendar;
+      }),
     };
   }
 

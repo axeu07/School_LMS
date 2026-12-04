@@ -464,8 +464,8 @@ export function buildExport(
   communication?: CommunicationSchool,
   /** 4B.2 daily diary: its section, built for the reader (care/diary-model.ts). */
   dailyDiary?: unknown[],
-  /** 4B.3/4B.5: the child's health and emergency sections (care models). */
-  care?: { health?: unknown; emergency?: unknown },
+  /** 4B.3-4B.6: health, emergency, pickup and transport (care/care-export.ts). */
+  care?: Record<string, unknown>,
 ) {
   const student = school.students.find((item) => item.id === studentId);
   requireRule(student, "This student is unavailable.");
@@ -622,9 +622,8 @@ export function buildExport(
       })),
     // 4B.2 daily diary
     ...(dailyDiary?.length ? { dailyDiary } : {}),
-    // 4B.3 health and 4B.5 emergency (healthExport, emergencyExport)
-    ...(care?.health ? { health: care.health } : {}),
-    ...(care?.emergency ? { emergency: care.emergency } : {}),
+    // 4B.3-4B.6 care sections (careExport)
+    ...care,
   };
 }
 

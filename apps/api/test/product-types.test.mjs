@@ -192,13 +192,17 @@ test("care modules: on for the Preschool LMS, available to any product, flagged 
     // 4B.3 health and 4B.5 emergency
     "health",
     "emergency",
+    // 4B.4 pickup and 4B.6 transport
+    "pickup",
+    "transport",
   ]);
   for (const key of care) {
     assert.equal(moduleCatalog[key].custom, true, key);
     assert.equal(
       !!moduleCatalog[key].pending,
       !serverBacked.has(key),
-      key + (serverBacked.has(key) ? " is server-backed" : " has no backend yet"),
+      key +
+        (serverBacked.has(key) ? " is server-backed" : " has no backend yet"),
     );
     assert.ok(productModules("preschool").includes(key), key);
     assert.ok(!productModules("school").includes(key), key);

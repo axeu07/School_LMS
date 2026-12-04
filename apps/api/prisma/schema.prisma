@@ -40,83 +40,83 @@ enum SchoolPlan {
 }
 
 model School {
-  id               String                @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  slug             String                @unique @db.VarChar(80)
+  id                  String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  slug                String                        @unique @db.VarChar(80)
   /// Short code people type on the sign-in page, stored upper case (e.g. WFA26).
-  code             String                @unique @db.VarChar(16)
-  name             String                @db.VarChar(160)
+  code                String                        @unique @db.VarChar(16)
+  name                String                        @db.VarChar(160)
   /// Sign-in address <subdomain>.acadmaxis…; also accepted on "find your school".
-  subdomain        String?               @unique @db.VarChar(32)
-  location         String?               @db.VarChar(120)
+  subdomain           String?                       @unique @db.VarChar(32)
+  location            String?                       @db.VarChar(120)
   /// A logo as a data URL until file storage arrives (Phase 5).
-  logoUrl          String?
+  logoUrl             String?
   /// Branding: primary colour, tagline and welcome message.
-  theme            Json?
-  settings         Json?
+  theme               Json?
+  settings            Json?
   /// IANA time zone for the school's calendar dates (attendance, consent).
   /// Timestamps are always stored in UTC.
-  timeZone         String                @default("Asia/Kolkata") @db.VarChar(64)
-  plan             SchoolPlan            @default(PROFESSIONAL)
-  status           SchoolStatus          @default(ACTIVE)
+  timeZone            String                        @default("Asia/Kolkata") @db.VarChar(64)
+  plan                SchoolPlan                    @default(PROFESSIONAL)
+  status              SchoolStatus                  @default(ACTIVE)
   /// School-level module switches set by the Super Admin, always enforced,
   /// e.g. {"fees": false}. Unset modules follow the product's default.
-  moduleSwitches   Json?
+  moduleSwitches      Json?
   /// Future commercial use: switches over the plan (enforced only with ENTITLEMENTS_ENFORCED).
-  featureOverrides Json?
+  featureOverrides    Json?
   /// The product sold to this school: "school", "preschool" or "custom"
   /// (modules/platform/products.ts). It sets defaults only.
-  productType      String                @default("school") @db.VarChar(16)
+  productType         String                        @default("school") @db.VarChar(16)
   /// The school's own experience choices over its product's defaults:
   /// {"signInRoles": [...], "dashboard": "standard" | "preschool"}.
-  experience       Json?
+  experience          Json?
   /// Demo schools keep their records in the browser demo and never hold
   /// client data. Set only by the demo seed.
-  isDemo           Boolean               @default(false)
+  isDemo              Boolean                       @default(false)
   /// False suspends the school: nobody can sign in and open sessions stop.
-  isActive         Boolean               @default(true)
-  memberships      SchoolMembership[]
-  roles            Role[]
-  announcements    Announcement[]
-  academicYears    AcademicYear[]
-  classes          Class[]
-  subjects         Subject[]
-  authSessions     AuthSession[]         @relation("SessionSchool")
-  supportSessions  AuthSession[]         @relation("SupportSchool")
-  oneTimeCodes     OneTimeCode[]
-  auditEvents      AuditEvent[]
-  consents         ConsentRecord[]
-  dataRequests     DataRequest[]
-  attendanceMarks  AttendanceMark[]
-  leaveRequests    LeaveRequest[]
-  leaveNotices     LeaveNotification[]
-  assignments      Assignment[]
-  chapters         Chapter[]
-  topics           Topic[]
-  materials        Material[]
-  questions        Question[]
-  onlineTests      OnlineTest[]
-  testAttempts     TestAttempt[]
-  exams            Exam[]
-  examMarks        ExamMark[]
-  calendarEvents   CalendarEvent[]
-  ptmSlots         PtmSlot[]
-  ptmBookings      PtmBooking[]
-  conversations    Conversation[]
-  messages         Message[]
-  notifications    InAppNotification[]
-  doubts           Doubt[]
-  submissions      Submission[]
+  isActive            Boolean                       @default(true)
+  memberships         SchoolMembership[]
+  roles               Role[]
+  announcements       Announcement[]
+  academicYears       AcademicYear[]
+  classes             Class[]
+  subjects            Subject[]
+  authSessions        AuthSession[]                 @relation("SessionSchool")
+  supportSessions     AuthSession[]                 @relation("SupportSchool")
+  oneTimeCodes        OneTimeCode[]
+  auditEvents         AuditEvent[]
+  consents            ConsentRecord[]
+  dataRequests        DataRequest[]
+  attendanceMarks     AttendanceMark[]
+  leaveRequests       LeaveRequest[]
+  leaveNotices        LeaveNotification[]
+  assignments         Assignment[]
+  chapters            Chapter[]
+  topics              Topic[]
+  materials           Material[]
+  questions           Question[]
+  onlineTests         OnlineTest[]
+  testAttempts        TestAttempt[]
+  exams               Exam[]
+  examMarks           ExamMark[]
+  calendarEvents      CalendarEvent[]
+  ptmSlots            PtmSlot[]
+  ptmBookings         PtmBooking[]
+  conversations       Conversation[]
+  messages            Message[]
+  notifications       InAppNotification[]
+  doubts              Doubt[]
+  submissions         Submission[]
   // Phase 4: fees and payments
-  feeSettings      FeeSettings?
-  feeItems         FeeItem[]
-  feeInvoices      FeeInvoice[]
-  feePayments      FeePayment[]
-  feeReminders     FeeReminder[]
-  paymentOrders    PaymentOrder[]
-  paymentEvents    PaymentWebhookEvent[]
+  feeSettings         FeeSettings?
+  feeItems            FeeItem[]
+  feeInvoices         FeeInvoice[]
+  feePayments         FeePayment[]
+  feeReminders        FeeReminder[]
+  paymentOrders       PaymentOrder[]
+  paymentEvents       PaymentWebhookEvent[]
   // 4B.2 daily diary
-  diaryEntries     DiaryEntry[]
-  diaryReceipts    DiaryReceipt[]
+  diaryEntries        DiaryEntry[]
+  diaryReceipts       DiaryReceipt[]
   // 4B.3 health
   healthProfiles      HealthProfile[]
   healthAllergies     HealthAllergy[]
@@ -129,8 +129,19 @@ model School {
   emergencyBroadcasts EmergencyBroadcast[]
   emergencyRecipients EmergencyBroadcastRecipient[]
   emergencySettings   EmergencySettings?
-  createdAt        DateTime              @default(now()) @db.Timestamptz(3)
-  updatedAt        DateTime              @updatedAt @db.Timestamptz(3)
+  createdAt           DateTime                      @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime                      @updatedAt @db.Timestamptz(3)
+  // Phase 4B.4 pickup, 4B.6 transport
+  pickupSettings      PickupSettings?
+  pickupPeople        PickupPerson[]
+  pickupPasses        PickupPass[]
+  gateEvents          GateEvent[]
+  transportRoutes     TransportRoute[]
+  transportStops      TransportStop[]
+  transportFleet      TransportVehicle[]
+  transportRiders     TransportRider[]
+  transportTrips      TransportTripEvent[]
+  transportAlerts     TransportAlertPreference[]
 }
 
 model User {
@@ -162,55 +173,55 @@ model User {
 }
 
 model SchoolMembership {
-  id                     String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  schoolId               String                      @db.Uuid
-  userId                 String                      @db.Uuid
-  isActive               Boolean                     @default(true)
+  id                      String                        @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId                String                        @db.Uuid
+  userId                  String                        @db.Uuid
+  isActive                Boolean                       @default(true)
   /// Student number within the school (e.g. ST-1); a sign-in identifier.
-  studentNumber          String?                     @db.VarChar(40)
+  studentNumber           String?                       @db.VarChar(40)
   /// Teachers: when they are available, e.g. "Monday–Friday, 08:00–15:00".
-  availability           String?                     @db.VarChar(160)
+  availability            String?                       @db.VarChar(160)
   /// Set when a completed deletion request erased this student here: the
   /// records are kept, anonymised.
-  erasedAt               DateTime?                   @db.Timestamptz(3)
-  school                 School                      @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  user                   User                        @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  roles                  MembershipRole[]
-  enrollments            Enrollment[]
-  teacherAssignments     TeacherAssignment[]
-  coordinates            Section[]                   @relation("SectionCoordinator")
-  children               ParentStudentRelationship[] @relation("ParentMembership")
-  guardians              ParentStudentRelationship[] @relation("StudentMembership")
-  consents               ConsentRecord[]             @relation("ConsentStudent")
-  consentsGiven          ConsentRecord[]             @relation("ConsentGuardian")
-  dataRequests           DataRequest[]               @relation("DataRequestStudent")
-  dataRequestsMade       DataRequest[]               @relation("DataRequestGuardian")
-  attendanceMarks        AttendanceMark[]            @relation("AttendanceStudent")
-  marksGiven             AttendanceMark[]            @relation("AttendanceMarker")
-  leaveRequests          LeaveRequest[]              @relation("LeaveSubject")
-  leaveSubmitted         LeaveRequest[]              @relation("LeaveSubmitter")
-  leaveToReview          LeaveRequest[]              @relation("LeaveReviewer")
-  assignmentsSet         Assignment[]                @relation("AssignmentAuthor")
-  submissions            Submission[]                @relation("SubmissionStudent")
-  submissionsReviewed    Submission[]                @relation("SubmissionReviewer")
-  testAttempts           TestAttempt[]               @relation("AttemptStudent")
-  examMarks              ExamMark[]                  @relation("MarkStudent")
-  marksEntered           ExamMark[]                  @relation("MarkEnterer")
-  conversationsAbout     Conversation[]              @relation("ConversationStudent")
-  conversationsAsParent  Conversation[]              @relation("ConversationParent")
-  conversationsAsTeacher Conversation[]              @relation("ConversationTeacher")
-  bookingsAbout          PtmBooking[]                @relation("BookingStudent")
-  bookingsAsParent       PtmBooking[]                @relation("BookingParent")
-  bookingsAsTeacher      PtmBooking[]                @relation("BookingTeacher")
-  doubts                 Doubt[]                     @relation("DoubtAuthor")
-  leaveNotices           LeaveNotification[]         @relation("LeaveRecipient")
-  feeInvoices            FeeInvoice[]                @relation("FeeInvoiceStudent")
-  feePaymentsTaken       FeePayment[]                @relation("FeePaymentRecorder")
-  paymentOrders          PaymentOrder[]              @relation("PaymentOrderPayer")
+  erasedAt                DateTime?                     @db.Timestamptz(3)
+  school                  School                        @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  user                    User                          @relation(fields: [userId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  roles                   MembershipRole[]
+  enrollments             Enrollment[]
+  teacherAssignments      TeacherAssignment[]
+  coordinates             Section[]                     @relation("SectionCoordinator")
+  children                ParentStudentRelationship[]   @relation("ParentMembership")
+  guardians               ParentStudentRelationship[]   @relation("StudentMembership")
+  consents                ConsentRecord[]               @relation("ConsentStudent")
+  consentsGiven           ConsentRecord[]               @relation("ConsentGuardian")
+  dataRequests            DataRequest[]                 @relation("DataRequestStudent")
+  dataRequestsMade        DataRequest[]                 @relation("DataRequestGuardian")
+  attendanceMarks         AttendanceMark[]              @relation("AttendanceStudent")
+  marksGiven              AttendanceMark[]              @relation("AttendanceMarker")
+  leaveRequests           LeaveRequest[]                @relation("LeaveSubject")
+  leaveSubmitted          LeaveRequest[]                @relation("LeaveSubmitter")
+  leaveToReview           LeaveRequest[]                @relation("LeaveReviewer")
+  assignmentsSet          Assignment[]                  @relation("AssignmentAuthor")
+  submissions             Submission[]                  @relation("SubmissionStudent")
+  submissionsReviewed     Submission[]                  @relation("SubmissionReviewer")
+  testAttempts            TestAttempt[]                 @relation("AttemptStudent")
+  examMarks               ExamMark[]                    @relation("MarkStudent")
+  marksEntered            ExamMark[]                    @relation("MarkEnterer")
+  conversationsAbout      Conversation[]                @relation("ConversationStudent")
+  conversationsAsParent   Conversation[]                @relation("ConversationParent")
+  conversationsAsTeacher  Conversation[]                @relation("ConversationTeacher")
+  bookingsAbout           PtmBooking[]                  @relation("BookingStudent")
+  bookingsAsParent        PtmBooking[]                  @relation("BookingParent")
+  bookingsAsTeacher       PtmBooking[]                  @relation("BookingTeacher")
+  doubts                  Doubt[]                       @relation("DoubtAuthor")
+  leaveNotices            LeaveNotification[]           @relation("LeaveRecipient")
+  feeInvoices             FeeInvoice[]                  @relation("FeeInvoiceStudent")
+  feePaymentsTaken        FeePayment[]                  @relation("FeePaymentRecorder")
+  paymentOrders           PaymentOrder[]                @relation("PaymentOrderPayer")
   // 4B.2 daily diary
-  diariesAbout           DiaryEntry[]                @relation("DiaryStudent")
-  diariesWritten         DiaryEntry[]                @relation("DiaryAuthor")
-  diaryReceipts          DiaryReceipt[]              @relation("DiaryGuardian")
+  diariesAbout            DiaryEntry[]                  @relation("DiaryStudent")
+  diariesWritten          DiaryEntry[]                  @relation("DiaryAuthor")
+  diaryReceipts           DiaryReceipt[]                @relation("DiaryGuardian")
   // 4B.3 health
   healthProfile           HealthProfile[]               @relation("HealthProfileStudent")
   healthIncidents         HealthIncident[]              @relation("HealthIncidentStudent")
@@ -219,8 +230,17 @@ model SchoolMembership {
   emergencyContacts       EmergencyContact[]            @relation("EmergencyContactStudent")
   emergencyBroadcasts     EmergencyBroadcast[]          @relation("EmergencyBroadcastSender")
   emergencyAlerts         EmergencyBroadcastRecipient[] @relation("EmergencyRecipient")
-  createdAt              DateTime                    @default(now()) @db.Timestamptz(3)
-  updatedAt              DateTime                    @updatedAt @db.Timestamptz(3)
+  createdAt               DateTime                      @default(now()) @db.Timestamptz(3)
+  updatedAt               DateTime                      @updatedAt @db.Timestamptz(3)
+  // Phase 4B.4 pickup, 4B.6 transport
+  pickupPeople            PickupPerson[]                @relation("PickupPersonStudent")
+  pickupPasses            PickupPass[]                  @relation("PickupPassStudent")
+  gateEvents              GateEvent[]                   @relation("GateEventStudent")
+  gateEventsRecorded      GateEvent[]                   @relation("GateEventRecorder")
+  transportRides          TransportRider[]              @relation("TransportRiderStudent")
+  transportTrips          TransportTripEvent[]          @relation("TransportTripStudent")
+  transportTripsRecorded  TransportTripEvent[]          @relation("TransportTripRecorder")
+  transportAlerts         TransportAlertPreference[]    @relation("TransportAlertParent")
 
   @@unique([schoolId, id])
   @@unique([schoolId, userId])
@@ -1311,6 +1331,7 @@ model DiaryReceipt {
   @@id([schoolId, diaryId, guardianMembershipId])
   @@index([schoolId, guardianMembershipId])
 }
+
 // ---- Phase 4B.3: health ----
 
 /// A child's health profile (services/care/health-model.ts). Medical values
@@ -1521,4 +1542,291 @@ model EmergencySettings {
   school               School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   createdAt            DateTime @default(now()) @db.Timestamptz(3)
   updatedAt            DateTime @updatedAt @db.Timestamptz(3)
+}
+
+// ---- Phase 4B.4: pickup ----
+
+/// A school's pickup rules: how long either side of its pickup time a pass works.
+model PickupSettings {
+  schoolId          String   @id @db.Uuid
+  passWindowMinutes Int      @default(120)
+  school            School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt         DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime @updatedAt @db.Timestamptz(3)
+}
+
+/// Someone other than a guardian who may collect a child. Guardians come
+/// from the people module (ParentStudentRelationship) and are not stored here.
+model PickupPerson {
+  schoolId               String             @db.Uuid
+  id                     String             @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentMembershipId    String             @db.Uuid
+  name                   String             @db.VarChar(160)
+  relation               String             @db.VarChar(80)
+  /// "+91 98765 43210".
+  phone                  String             @db.VarChar(20)
+  /// Approved or Pending approval.
+  status                 String             @db.VarChar(20)
+  /// parent or school.
+  addedBy                String             @db.VarChar(10)
+  addedByMembershipId    String?            @db.Uuid
+  approvedByMembershipId String?            @db.Uuid
+  approvedAt             DateTime?          @db.Timestamptz(3)
+  school                 School             @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student                SchoolMembership   @relation("PickupPersonStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  photo                  PickupPersonPhoto?
+  createdAt              DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime           @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+  @@index([schoolId, studentMembershipId])
+}
+
+/// A pickup person's face photo, private to the school (served only inside
+/// authenticated API responses, never as a URL). Kept apart from
+/// PickupPerson so the row audit trail never copies it; deleted with the person.
+model PickupPersonPhoto {
+  schoolId  String       @db.Uuid
+  personId  String       @db.Uuid
+  /// data:image/<png|jpeg|webp>;base64,… (validated; at most 200 KB).
+  data      String
+  bytes     Int
+  person    PickupPerson @relation(fields: [schoolId, personId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
+  createdAt DateTime     @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime     @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, personId])
+}
+
+/// A one-day pass for someone collecting a child. Its secrets are in
+/// PickupPassSecret (hashes only) until the pass is used, cancelled or expires.
+model PickupPass {
+  schoolId               String            @db.Uuid
+  id                     String            @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentMembershipId    String            @db.Uuid
+  date                   DateTime          @db.Date
+  /// Expected pickup time, "HH:MM" in the school's time zone.
+  time                   String            @db.VarChar(5)
+  name                   String            @db.VarChar(160)
+  relation               String            @db.VarChar(80)
+  phone                  String            @db.VarChar(20)
+  note                   String            @default("") @db.VarChar(200)
+  /// Active, Used, Cancelled, Locked or Expired.
+  status                 String            @db.VarChar(10)
+  /// parent or school (an office-issued pass).
+  issuedBy               String            @db.VarChar(10)
+  issuedByMembershipId   String?           @db.Uuid
+  /// Wrong codes tried against this pass; it locks at 5.
+  failedAttempts         Int               @default(0)
+  lockedAt               DateTime?         @db.Timestamptz(3)
+  usedAt                 DateTime?         @db.Timestamptz(3)
+  verifiedByMembershipId String?           @db.Uuid
+  verifiedByName         String?           @db.VarChar(160)
+  cancelledAt            DateTime?         @db.Timestamptz(3)
+  school                 School            @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student                SchoolMembership  @relation("PickupPassStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  secret                 PickupPassSecret?
+  createdAt              DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+  @@index([schoolId, studentMembershipId, date])
+}
+
+/// Keyed hashes (HMAC-SHA256) of a pass's OTP and fallback code, and the
+/// version its signed QR must carry. Never the secrets themselves; no row
+/// audit (the API audits issue, use and cancellation).
+model PickupPassSecret {
+  schoolId  String     @db.Uuid
+  passId    String     @db.Uuid
+  otpHash   String     @db.Char(64)
+  codeHash  String     @db.Char(64)
+  version   Int
+  pass      PickupPass @relation(fields: [schoolId, passId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+
+  @@id([schoolId, passId])
+}
+
+/// A check-in or check-out at the gate. Records are never changed: a
+/// correction is a new record that replaces (or voids) the one it corrects.
+model GateEvent {
+  schoolId               String            @db.Uuid
+  id                     String            @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  studentMembershipId    String            @db.Uuid
+  date                   DateTime          @db.Date
+  /// in or out.
+  kind                   String            @db.VarChar(3)
+  /// "HH:MM" in the school's time zone.
+  time                   String            @db.VarChar(5)
+  /// Server time it was recorded.
+  at                     DateTime          @default(now()) @db.Timestamptz(3)
+  /// Who dropped off or collected the child, as shown in the log.
+  person                 String            @db.VarChar(200)
+  /// Parent, Authorised person, OTP, QR pass or School bus.
+  method                 String            @db.VarChar(20)
+  /// The guardian, pickup person or pass used (no foreign key: the person or
+  /// pass may be removed while the gate record is retained).
+  collectorId            String?           @db.Uuid
+  /// Staff confirmed the collector's identity before the handover.
+  idChecked              Boolean           @default(false)
+  recordedByMembershipId String?           @db.Uuid
+  recordedByName         String            @db.VarChar(160)
+  correctsId             String?           @db.Uuid
+  voided                 Boolean           @default(false)
+  reason                 String?           @db.VarChar(300)
+  school                 School            @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student                SchoolMembership  @relation("GateEventStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  recordedBy             SchoolMembership? @relation("GateEventRecorder", fields: [schoolId, recordedByMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  corrects               GateEvent?        @relation("GateCorrection", fields: [schoolId, correctsId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
+  correctedBy            GateEvent?        @relation("GateCorrection")
+  createdAt              DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+  @@unique([schoolId, correctsId])
+  @@index([schoolId, date])
+  @@index([schoolId, studentMembershipId, date])
+}
+
+// ---- Phase 4B.6: transport ----
+
+model TransportRoute {
+  schoolId  String             @db.Uuid
+  id        String             @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name      String             @db.VarChar(120)
+  /// One-way trip length in minutes.
+  minutes   Int
+  school    School             @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  stops     TransportStop[]
+  vehicles  TransportVehicle[]
+  createdAt DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime           @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+}
+
+/// A stop on a route. Real coordinates are optional (for future GPS); the
+/// demo's simulated map positions are never stored here.
+model TransportStop {
+  schoolId  String           @db.Uuid
+  id        String           @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  routeId   String           @db.Uuid
+  name      String           @db.VarChar(120)
+  /// Order from the first stop towards school.
+  position  Int
+  /// Morning pickup and afternoon drop, "HH:MM".
+  am        String           @db.VarChar(5)
+  pm        String           @db.VarChar(5)
+  latitude  Decimal?         @db.Decimal(9, 6)
+  longitude Decimal?         @db.Decimal(9, 6)
+  school    School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  route     TransportRoute   @relation(fields: [schoolId, routeId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  riders    TransportRider[]
+  createdAt DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+  @@index([schoolId, routeId])
+}
+
+/// A school bus or van. Tracker fields map it to a future GPS feed; the
+/// last-known position is written only by real tracker reports.
+model TransportVehicle {
+  schoolId        String               @db.Uuid
+  id              String               @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  number          String               @db.VarChar(20)
+  /// The number without spaces or punctuation, lower case (unique per school).
+  numberKey       String               @db.VarChar(20)
+  label           String               @db.VarChar(60)
+  /// Bus or Van.
+  kind            String               @db.VarChar(5)
+  capacity        Int
+  driverName      String               @db.VarChar(160)
+  driverPhone     String               @db.VarChar(20)
+  attendantName   String               @default("") @db.VarChar(160)
+  attendantPhone  String               @default("") @db.VarChar(20)
+  routeId         String?              @db.Uuid
+  /// Active or Maintenance.
+  status          String               @default("Active") @db.VarChar(12)
+  /// none, device, vendor-api or traccar.
+  trackerProvider String               @default("none") @db.VarChar(12)
+  /// The tracker's ID at its provider (e.g. a device IMEI); staff only.
+  trackerId       String?              @db.VarChar(80)
+  lastLatitude    Decimal?             @db.Decimal(9, 6)
+  lastLongitude   Decimal?             @db.Decimal(9, 6)
+  lastSpeedKmh    Float?
+  lastHeading     Float?
+  lastAccuracyM   Float?
+  /// When the tracker took the last fix.
+  lastRecordedAt  DateTime?            @db.Timestamptz(3)
+  /// When the server received it.
+  lastReceivedAt  DateTime?            @db.Timestamptz(3)
+  school          School               @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  route           TransportRoute?      @relation(fields: [schoolId, routeId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  riders          TransportRider[]
+  trips           TransportTripEvent[]
+  createdAt       DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt       DateTime             @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+  @@unique([schoolId, numberKey])
+  // One tracker feeds one vehicle in one school, platform-wide.
+  @@unique([trackerProvider, trackerId])
+}
+
+/// The vehicle and stop a child uses.
+model TransportRider {
+  schoolId            String           @db.Uuid
+  studentMembershipId String           @db.Uuid
+  vehicleId           String           @db.Uuid
+  stopId              String           @db.Uuid
+  school              School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  student             SchoolMembership @relation("TransportRiderStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  vehicle             TransportVehicle @relation(fields: [schoolId, vehicleId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  stop                TransportStop    @relation(fields: [schoolId, stopId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt           DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt           DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, studentMembershipId])
+  @@index([schoolId, vehicleId])
+}
+
+/// Boarding and drop-off, recorded by staff. Separate from the gate log:
+/// reaching school never checks a child in.
+model TransportTripEvent {
+  schoolId               String            @db.Uuid
+  id                     String            @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  vehicleId              String            @db.Uuid
+  studentMembershipId    String            @db.Uuid
+  date                   DateTime          @db.Date
+  time                   String            @db.VarChar(5)
+  at                     DateTime          @default(now()) @db.Timestamptz(3)
+  /// Boarded, Reached school, Left school or Dropped at stop.
+  kind                   String            @db.VarChar(16)
+  stopName               String            @db.VarChar(120)
+  recordedByMembershipId String?           @db.Uuid
+  recordedByName         String            @db.VarChar(160)
+  school                 School            @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  vehicle                TransportVehicle  @relation(fields: [schoolId, vehicleId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  student                SchoolMembership  @relation("TransportTripStudent", fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  recordedBy             SchoolMembership? @relation("TransportTripRecorder", fields: [schoolId, recordedByMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt              DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@id([schoolId, id])
+  // Each kind once per child per day (deduplicates double taps).
+  @@unique([schoolId, studentMembershipId, date, kind])
+  @@index([schoolId, date])
+}
+
+/// A parent's transport alerts. Proximity alerts stay off until real GPS exists.
+model TransportAlertPreference {
+  schoolId           String           @db.Uuid
+  parentMembershipId String           @db.Uuid
+  boardDrop          Boolean          @default(true)
+  school             School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  parent             SchoolMembership @relation("TransportAlertParent", fields: [schoolId, parentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt          DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt          DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, parentMembershipId])
 }

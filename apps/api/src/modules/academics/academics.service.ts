@@ -34,6 +34,9 @@ import {
 } from "./academic-rules";
 // 4B.3 health and 4B.5 emergency
 import { eraseCareRecords } from "../health/health-erasure";
+// 4B.4 pickup, 4B.6 transport
+import { erasePickupRecords } from "../pickup/pickup.service";
+import { eraseTransportRecords } from "../transport/transport.service";
 
 /** Who may change each kind of record (School Admins hold all of these). */
 /** What remains of free text a deletion removed. */
@@ -646,6 +649,9 @@ export class AcademicsService {
     await eraseStudentDiaries(scoped, studentId);
     // 4B.3 health and 4B.5 emergency: their own rules (modules/health).
     await eraseCareRecords(scoped, studentId);
+    // 4B.4 pickup, 4B.6 transport (rules in their own modules)
+    await erasePickupRecords(scoped, studentId);
+    await eraseTransportRecords(scoped, studentId);
     // The work's text (as in the LMS) and the teacher's written feedback
     // are erased; status and marks stay as anonymised academic records.
     await scoped.submission.updateMany({

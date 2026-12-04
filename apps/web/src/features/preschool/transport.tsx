@@ -36,6 +36,7 @@ import {
 import { oakIvyLogo } from "@/services/oak-ivy-logo";
 import { usePreference } from "@/features/demo/preferences";
 import { FormDialog, type FormConfig } from "@/features/demo/form-dialog";
+import { ClientTransport } from "./transport-client";
 import {
   Avatar,
   Card,
@@ -53,7 +54,9 @@ export function TransportPage() {
   const p = usePreschool(1_000);
   return (
     <Ready now={p.now}>
-      {p.role === "parent" ? (
+      {!p.browserRecords ? (
+        <ClientTransport p={p} />
+      ) : p.role === "parent" ? (
         <ParentTransport p={p} />
       ) : (
         <FleetTracking p={p} />
@@ -456,7 +459,7 @@ function ParentTransport({ p }: { p: Preschool }) {
 }
 
 /* ========================================================================
-   Teacher & office: track any vehicle
+   Teacher & office: teachers track their children's vehicles, the office every one
    ======================================================================== */
 
 function FleetTracking({ p }: { p: Preschool }) {
@@ -874,8 +877,8 @@ function FleetTracking({ p }: { p: Preschool }) {
       )}
       {p.role === "teacher" && (
         <Note>
-          Teachers can track every vehicle. Transport assignments are managed by
-          the school office.
+          Teachers see the vehicles of the children they teach. Transport
+          assignments are managed by the school office.
         </Note>
       )}
       <FormDialog config={form} onClose={() => setForm(undefined)} />

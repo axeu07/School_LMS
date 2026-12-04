@@ -47,6 +47,16 @@ export const permissionCatalog = {
   "emergency.read": "View emergency contacts and alerts",
   "emergency.broadcast": "Send and close urgent alerts",
   "emergency.contacts": "Edit children's emergency contacts",
+  // 4B.4 pickup and 4B.6 transport
+  "pickup.read": "View pickup lists, passes and the gate log",
+  "pickup.manage":
+    "Approve pickup people, issue and unlock passes, correct the gate log",
+  "pickup.verify": "Check children in and out at the gate",
+  "transport.read": "View transport routes, vehicles and trips",
+  "transport.manage":
+    "Manage vehicles, routes, stops and transport assignments",
+  "transport.events.record":
+    "Record boarding and drop-off on school transport",
 } as const;
 
 export type PermissionCode = keyof typeof permissionCatalog;
@@ -107,6 +117,12 @@ export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
     "incidents.report",
     "emergency.read",
     "emergency.broadcast",
+    // 4B.4 pickup and 4B.6 transport: the gate for their own classes, and
+    // boarding records for their own children (no fleet management).
+    "pickup.read",
+    "pickup.verify",
+    "transport.read",
+    "transport.events.record",
   ],
   student: [
     "classes.read",
@@ -136,6 +152,9 @@ export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
     "health.manage",
     "emergency.read",
     "emergency.contacts",
+    // 4B.4 pickup and 4B.6 transport (their linked children only)
+    "pickup.read",
+    "transport.read",
   ],
 };
 

@@ -207,6 +207,13 @@ const files = {
     ),
     "emergency/lms",
   ],
+  // 4B.4 pickup and 4B.6 transport: the rules both ends apply (no imports).
+  "pickup-rules.ts": ["services/care/pickup-rules.ts", "", "pickup/lms"],
+  "transport-rules.ts": [
+    "services/care/transport-rules.ts",
+    "",
+    "transport/lms",
+  ],
 };
 
 /** Where the server copy of a file in `files` is written. */

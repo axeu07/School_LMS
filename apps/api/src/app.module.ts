@@ -27,6 +27,9 @@ import { DiaryModule } from "./modules/diary/diary.module";
 // 4B.3 health and 4B.5 emergency
 import { HealthModule } from "./modules/health/health.module";
 import { EmergencyModule } from "./modules/emergency/emergency.module";
+// 4B.4 pickup, 4B.6 transport
+import { PickupModule } from "./modules/pickup/pickup.module";
+import { TransportModule } from "./modules/transport/transport.module";
 
 @Module({
   imports: [
@@ -72,6 +75,9 @@ import { EmergencyModule } from "./modules/emergency/emergency.module";
     // 4B.3 health and 4B.5 emergency
     HealthModule,
     EmergencyModule,
+    // 4B.4 pickup, 4B.6 transport
+    PickupModule,
+    TransportModule,
   ],
   controllers: [HealthController, AuditController],
   providers: [

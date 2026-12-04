@@ -68,6 +68,9 @@ export const sectionPermissions: Record<string, string[]> = {
   roles: ["roles.manage"],
   "school-admin/privacy": ["consent.manage"],
   "parent/privacy": ["consent.respond"],
+  // 4B.4 pickup, 4B.6 transport
+  pickup: ["pickup.read", "pickup.verify", "pickup.manage"],
+  transport: ["transport.read", "transport.manage", "transport.events.record"],
   audit: ["audit.read"],
   assessments: [
     "assessments.read",
@@ -172,6 +175,9 @@ export const serverReadySections = new Set([
   // 4B.3 health and 4B.5 emergency
   "health",
   "emergency",
+  // 4B.4 pickup, 4B.6 transport
+  "pickup",
+  "transport",
 ]);
 
 /** True in a signed-in client school, whose records live on the server. */
