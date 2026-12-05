@@ -59,7 +59,8 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
   } = useDemo();
   // Urgent alerts come from the Emergency module (4B.5): the browser demo's
   // records for demo schools, the server's for client schools.
-  const emergency = useModuleOn(role, "emergency");
+  // An Alumni profile has no current-member alerts (Phase 4C).
+  const emergency = useModuleOn(role, "emergency") && role !== "alumni";
   // The preschool theme replaces the brand colour, so it is used only by the
   // browser demo's preschool; a client school keeps its own branding.
   const theme =

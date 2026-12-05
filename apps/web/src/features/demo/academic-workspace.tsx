@@ -92,7 +92,7 @@ const config: Record<
     fields: [
       ["student", "Student", "students"],
       ["section", "Section", "sections"],
-      ["status", "Status", statuses("Enrolled", "Withdrawn")],
+      ["status", "Status", statuses("Enrolled", "Withdrawn", "Graduated")],
     ],
   },
   guardians: {

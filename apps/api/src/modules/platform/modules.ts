@@ -59,6 +59,9 @@ export const moduleCatalog = {
     label: "Emergency contacts and alerts",
     custom: true,
   },
+  // Phase 4C: the alumni portal and the Alumni & Community pages. Exits and
+  // graduations are People actions and work with this module off.
+  alumni: { label: "Alumni and community" },
 } as const satisfies Record<
   string,
   {

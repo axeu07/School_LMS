@@ -30,6 +30,7 @@ import { EmergencyModule } from "./modules/emergency/emergency.module";
 // 4B.4 pickup, 4B.6 transport
 import { PickupModule } from "./modules/pickup/pickup.module";
 import { TransportModule } from "./modules/transport/transport.module";
+import { AlumniModule } from "./modules/alumni/alumni.module";
 
 @Module({
   imports: [
@@ -78,6 +79,7 @@ import { TransportModule } from "./modules/transport/transport.module";
     // 4B.4 pickup, 4B.6 transport
     PickupModule,
     TransportModule,
+    AlumniModule,
   ],
   controllers: [HealthController, AuditController],
   providers: [

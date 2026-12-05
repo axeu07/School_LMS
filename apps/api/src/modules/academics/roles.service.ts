@@ -26,7 +26,9 @@ import {
 
 const builtIn = new Set<string>(schoolRoles);
 /** Built-in roles given through people records (teachers, students, guardians). */
-const recordRoles = new Set(["teacher", "student", "parent"]);
+const recordRoles = new Set(["teacher", "student", "parent", "alumni"]);
+/** Alumni profiles open and close only with confirmed exits (Phase 4C). */
+const lifecycleOnly = "alumni";
 
 /**
  * School roles and permissions. Built-in roles keep their defaults. School
@@ -122,7 +124,9 @@ export class RolesService {
           .sort(),
       })),
       catalog: permissionCatalog,
-      workspaces: schoolRoles.map((code) => ({ code, name: roleNames[code] })),
+      workspaces: schoolRoles
+        .filter((code) => code !== lifecycleOnly)
+        .map((code) => ({ code, name: roleNames[code] })),
       grantable: {
         staff: [...this.grantable(auth, "school-admin")].sort(),
         family: [...this.grantable(auth, "parent")].sort(),
@@ -140,7 +144,7 @@ export class RolesService {
       throw new BadRequestException(
         "Give the role a name of 2 to 60 characters.",
       );
-    if (!builtIn.has(input.baseRole))
+    if (!builtIn.has(input.baseRole) || input.baseRole === lifecycleOnly)
       throw new BadRequestException("Choose which workspace the role opens.");
     const permissions = [...new Set(input.permissions)];
     this.checkGrant(auth, input.baseRole, permissions);

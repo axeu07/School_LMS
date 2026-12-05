@@ -598,6 +598,48 @@ The five care modules were built in parallel worktrees (`preschool-diary`, `pres
   - Phase 4B: preschool 8/8 (client Preschool LMS gets the server-backed preschool dashboard, all five care pages open with no demo records, a Custom LMS's transport opens from the server, nothing flagged pending), diary 4/4, health 3/3, pickup 2/2, transport 2/2.
   - The integration checks first failed 3/5 on the two-tab session refresh while the freshly restarted dev server was still compiling; run on their own they passed 5/5.
 
+## Phase 4C: Alumni and community ✅ (5 Dec 2026, on `preschool-integration` after 76f1328; not merged into `main`, not pushed)
+
+Former students and staff keep a server-backed alumni profile on the same account. Module `alumni`: on by default for the School LMS, off for the Preschool and Custom LMS, and switchable per institution. Demo schools show a fixed read-only sample.
+
+**Business decisions (approved 5 Dec 2026)**
+
+| # | Decision |
+| --- | --- |
+| 1 | Alumni come only from explicit **Graduate class** and **Record exit** actions (Withdrawn, Resigned, Retired, Exited), never from ordinary Withdrawn or Inactive status changes. |
+| 2 | 18 is the adulthood threshold. An unknown age means guardian-managed until the school verifies adulthood; a minor can never be activated. |
+| 3 | Product defaults: School on, Preschool off, Custom off. Preschool alumni stay guardian-managed while minors. |
+| 4 | Adults may opt in to a fellow-alumni list; the default visibility is school-only. Private contact details are never shown to other alumni. |
+| 5 | The school creates events, announcements and requests for help; alumni respond and set their contribution preferences. |
+| 6 | Rejoining reopens the same profile; dual roles never duplicate profiles or combine permissions. |
+| 7 | Parent–child links, history and outstanding-fee access are kept; an adult alumnus's own profile is not visible to the guardian. |
+| 8 | Photos reuse the existing validated private photo storage. |
+
+**What was built**
+
+- ✅ **Lifecycle** (`/school/lifecycle`, People > Exits & Graduation, gated by `people.manage` and not by the alumni module):
+  - Graduation is limited to classes marked final-year and an open academic year. It is confirmed per student, runs in one transaction under a school lock, and is idempotent.
+  - Exits close only the exited capacity's profiles and end their sessions at once; other roles stay. Your own exit, future dates and closing the last active School Admin are refused.
+  - Rejoin reverses an exit without duplicating anything. The enrolment status `Graduated` is set only by graduation; its consumers (rosters, attendance, fees, dashboards) treat it as not enrolled, and former students stay listed for fees and parent links.
+- ✅ **Data:** `MemberExit` (with a partial unique index on open exits), `AlumniProfile`, `AlumniPhoto`, `AlumniPost` (+ responses), `AlumniOpportunity` (+ responses). The built-in `Alumni` role holds `alumni.self`; the School Admin holds `alumni.read`, `alumni.manage` and `alumni.export`. Two additive migrations; the bell gains the `alumni` kind.
+- ✅ **Access:** an Alumni profile opens only with an open exit, a verified adult and no suspension, deactivation or erasure. Student-number sign-in also offers the Alumni profile. The permissions guard keeps Alumni sessions to the alumni, communication, branding and profile routes, and sessions end when the module is switched off.
+- ✅ **School office:** a directory with search, filters and pagination; statistics (industry, employer, country, employment, batch, contributions); profile detail with self-reported labels and last-updated dates. Also: verify adulthood, invitations (email link, or an activation code for the student number), suspend and restore, in-app update reminders, an audited CSV export (contact details only where allowed and verified; injection-safe cells), events, announcements and reunions, and requests for help with responses.
+- ✅ **CSV import of historical alumni:** a preview, row checks, duplicate detection in the file and the school, all-or-nothing explicit confirmation, tenant isolation, and no automatic access (an account from elsewhere needs its owner's acceptance).
+- ✅ **Alumni portal:** dashboard, profile (education, career, achievements, links, contribution offers, photo, completeness), events with RSVP, opportunities, the opt-in fellow-alumni list (no contact details), privacy and long-term sign-in. Personal email and phone are confirmed by one-time code, and a confirmed personal email can become the sign-in (existing account recovery then applies). Alumni can also give or withdraw consent, download their data, switch off their access and erase their profile; the exit record stays.
+- ✅ **Guardians** manage limited fields of a minor's profile (consent, photo, erase); once adulthood is verified the profile is the alumnus's alone.
+
+### Still not production-ready
+
+- No email, SMS or WhatsApp delivery for alumni (Phase 5); everything is in-app. Contact-verification codes print to the dev API log.
+- Alumni events have their own list and do not appear in the school calendar.
+- No alumni payments or donations, no external storage, and no public directory, by design at this stage.
+
+### Verified (`lms_care_integration_db`; backup before migrating; no drift after)
+
+- API 129/129, including 9 alumni tests: rules, graduation, staff exit, guardian-managed minors, the portal, events and opportunities in the bell, CSV import with tenant isolation, withdrawal, rejoin and module switches, and erasure. Web 116/116; typecheck, lint, the model sync and the production build are clean.
+- Edge browser regression, each suite checked individually against its expected count: Phase 1–2 12/12, 3a 16/16, profiles 12/12, 3b 13/13, 3c 7/7, 3d 8/8, 3d+ 9/9, 3e 8/8, fees 19/19, integration 5/5, products 6/6, preschool 8/8, diary 4/4, health 3/3, pickup 2/2, transport 2/2, and the new alumni suite 4/4. A first run was invalid: its helper scripts fell back to `.env.local` (`school_lms_integration_db`) and the API logged elsewhere. A read-only check found nothing created or updated in that database. The browser runner now has a preflight (database target, API database and log) and per-suite verdicts; the UAT API is started by `LMS_Worktrees/.tools/start-uat-api.sh`.
+- Manual UAT data: `LMS_Worktrees/.tools/uat-alumni-seed.mjs` (additive; refuses to run twice) adds an adult former student, a retired teacher, a dual-role parent and former teacher, and a guardian-managed minor at Maplewood. Checklist section 10 covers the rest.
+
 ## Phase 5: Infrastructure ⏳
 
 - ⏳ Notification pipeline:

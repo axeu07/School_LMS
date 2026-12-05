@@ -266,10 +266,10 @@ export function saveRecord<K extends AcademicTable>(
       break;
     case "enrollments": {
       get("students", fields.student);
-      allowed("status", ["Enrolled", "Withdrawn"]);
+      allowed("status", ["Enrolled", "Withdrawn", "Graduated"]);
       const section = get("sections", fields.section);
       rule(
-        fields.status === "Withdrawn" ||
+        fields.status !== "Enrolled" ||
           (section.status === "Active" &&
             get("years", section.year).status !== "Archived"),
         "Choose an open section and year.",
@@ -285,7 +285,7 @@ export function saveRecord<K extends AcademicTable>(
         "This student already has an enrollment in that academic year.",
       );
       rule(
-        fields.status === "Withdrawn" ||
+        fields.status !== "Enrolled" ||
           school.enrollments.filter(
             (item) =>
               item.id !== value.id &&

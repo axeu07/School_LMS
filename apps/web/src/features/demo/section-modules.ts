@@ -49,6 +49,17 @@ export const sectionModules: Record<string, string> = {
   health: "health",
   transport: "transport",
   emergency: "emergency",
+  // Phase 4C. Exits & Graduation is a People page: graduating and recording
+  // exits work whether or not the alumni module is on.
+  exits: "people",
+  alumni: "alumni",
+  "alumni-community": "alumni",
+  "alumni-import": "alumni",
+  "alumni-profile": "alumni",
+  "alumni-events": "alumni",
+  "alumni-opportunities": "alumni",
+  "alumni-network": "alumni",
+  "alumni-privacy": "alumni",
 };
 
 /** Every module a page belongs to. */

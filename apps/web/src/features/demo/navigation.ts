@@ -199,6 +199,35 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
           FileUp,
           "Upload students, teachers and parents from an Excel or CSV template.",
         ),
+        item(
+          "exits",
+          "Exits & Graduation",
+          DoorOpen,
+          "Graduate final-year classes, record exits and rejoining.",
+        ),
+      ],
+    },
+    {
+      label: "Alumni",
+      items: [
+        item(
+          "alumni",
+          "Alumni Directory",
+          UsersRound,
+          "Former students and staff, their self-reported profiles and statistics.",
+        ),
+        item(
+          "alumni-community",
+          "Alumni Events & Mentoring",
+          HeartHandshake,
+          "Announcements, events, reunions and requests for help.",
+        ),
+        item(
+          "alumni-import",
+          "Import Alumni",
+          FileUp,
+          "Add historical alumni from a checked CSV file.",
+        ),
       ],
     },
     {
@@ -512,6 +541,19 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
       ],
     },
   ],
+  alumni: [
+    dashboard("News, events and ways to stay in touch with your school."),
+    {
+      label: "Alumni",
+      items: [
+        item("alumni-profile", "My Profile", UsersRound, "What you do now, and how you can help."),
+        item("alumni-events", "Events & News", CalendarDays, "Reunions, events and school announcements."),
+        item("alumni-opportunities", "Mentoring & Opportunities", BriefcaseBusiness, "Requests from the school you can help with."),
+        item("alumni-network", "Fellow Alumni", Network, "Alumni who chose to be listed."),
+        item("alumni-privacy", "Privacy & Sign-in", ShieldCheck, "Visibility, consent, your data and long-term sign-in."),
+      ],
+    },
+  ],
   parent: [
     dashboard("Your child's attendance, homework and results."),
     {
@@ -570,6 +612,12 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
           "Consent & Privacy",
           ShieldCheck,
           "Your consent choices, and copies or deletion of your child's data.",
+        ),
+        item(
+          "alumni-profile",
+          "Alumni Profile",
+          GraduationCap,
+          "Manage a former student's alumni profile until they turn 18.",
         ),
       ],
     },

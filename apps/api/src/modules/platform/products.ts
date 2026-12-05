@@ -88,6 +88,9 @@ export type Experience = ReturnType<typeof effectiveExperience>;
 export function roleSignsIn(experience: Experience, role: string) {
   return (
     role === "school-admin" ||
+    // Alumni sign in wherever the alumni module is on (checked with the
+    // modules); the product experience does not list them.
+    role === "alumni" ||
     (experience.signInRoles as readonly string[]).includes(role)
   );
 }

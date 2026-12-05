@@ -2,6 +2,20 @@
 
 import type { ReactNode } from "react";
 import type { DemoRole } from "@/types/demo";
+import {
+  AlumniCommunityPage,
+  AlumniDirectoryPage,
+  AlumniImportPage,
+} from "@/features/alumni/alumni-office";
+import {
+  AlumniEventsPage,
+  AlumniNetworkPage,
+  AlumniOpportunitiesPage,
+  AlumniPrivacyPage,
+  AlumniProfilePage,
+  GuardianAlumniPage,
+} from "@/features/alumni/alumni-portal";
+import { ExitsPage } from "@/features/alumni/exits";
 import { DailyDiaryPage } from "@/features/preschool/daily-diary";
 import { EmergencyPage } from "@/features/preschool/emergency";
 import { HealthPage } from "@/features/preschool/health";
@@ -268,6 +282,28 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
       return <TransportPage />;
     case "school-admin/messages":
       return <AdminCommunication />;
+
+    // Phase 4C alumni and community
+    case "school-admin/exits":
+      return <ExitsPage />;
+    case "school-admin/alumni":
+      return <AlumniDirectoryPage />;
+    case "school-admin/alumni-community":
+      return <AlumniCommunityPage />;
+    case "school-admin/alumni-import":
+      return <AlumniImportPage />;
+    case "parent/alumni-profile":
+      return <GuardianAlumniPage />;
+    case "alumni/alumni-profile":
+      return <AlumniProfilePage />;
+    case "alumni/alumni-events":
+      return <AlumniEventsPage />;
+    case "alumni/alumni-opportunities":
+      return <AlumniOpportunitiesPage />;
+    case "alumni/alumni-network":
+      return <AlumniNetworkPage />;
+    case "alumni/alumni-privacy":
+      return <AlumniPrivacyPage />;
   }
   return <EmptyState>This page is unavailable.</EmptyState>;
 }

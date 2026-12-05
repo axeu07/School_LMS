@@ -55,6 +55,12 @@ export const permissionCatalog = {
   "transport.read": "View transport routes, vehicles and trips",
   "transport.manage":
     "Manage vehicles, routes, stops and transport assignments",
+  // Phase 4C alumni and community (approved 2026-12-05)
+  "alumni.read": "View the alumni directory, profiles and statistics",
+  "alumni.manage":
+    "Record exits and graduations, manage alumni, events and opportunities",
+  "alumni.export": "Export the alumni directory",
+  "alumni.self": "Keep your own alumni profile",
   "transport.events.record":
     "Record boarding and drop-off on school transport",
 } as const;
@@ -69,6 +75,8 @@ export const schoolRoles = [
   "teacher",
   "student",
   "parent",
+  // Phase 4C: former students and staff. Opened only by a confirmed exit.
+  "alumni",
 ] as const;
 export type SchoolRole = (typeof schoolRoles)[number];
 export type AppRole = "super-admin" | SchoolRole;
@@ -78,6 +86,7 @@ export const roleNames: Record<SchoolRole, string> = {
   teacher: "Teacher",
   student: "Student",
   parent: "Parent",
+  alumni: "Alumni",
 };
 
 /** Permissions for acting as a learner or family member on their own records. */
@@ -87,6 +96,7 @@ export const learnerSide: PermissionCode[] = [
   "fees.pay",
   "doubts.post",
   "consent.respond",
+  "alumni.self",
 ];
 
 export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
@@ -156,6 +166,7 @@ export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
     "pickup.read",
     "transport.read",
   ],
+  alumni: ["alumni.self"],
 };
 
 /** Both platform roles open the platform console. */

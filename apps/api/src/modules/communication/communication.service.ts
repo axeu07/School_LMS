@@ -125,6 +125,7 @@ const notificationModules: Partial<Record<string, string>> = {
   emergency: "emergency",
   pickup: "pickup",
   transport: "transport",
+  alumni: "alumni",
 };
 
 @Injectable()

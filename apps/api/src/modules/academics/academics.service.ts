@@ -39,6 +39,7 @@ import { erasePickupRecords } from "../pickup/pickup.service";
 import { eraseTransportRecords } from "../transport/transport.service";
 // 4B.7 guardian erasure (care modules)
 import { eraseGuardianCareRecords } from "./guardian-care-erasure";
+import { eraseAlumniProfile } from "../alumni/alumni-access";
 
 /** Who may change each kind of record (School Admins hold all of these). */
 /** What remains of free text a deletion removed. */
@@ -141,6 +142,9 @@ export class AcademicsService {
           availability: true,
           erasedAt: true,
           user: { select: { displayName: true, email: true, phone: true } },
+          // Phase 4C: a former student (open exit) stays listed, so their
+          // enrollments, records and family links keep working.
+          exits: { where: { reversedAt: null }, select: { capacity: true } },
           roles: {
             where: { role: { isActive: true } },
             select: {
@@ -225,7 +229,12 @@ export class AcademicsService {
       })),
       // An erased student stays listed, anonymised (privacy deletion).
       students: holding("student")
-        .filter((member) => activeAs(member, "student") || member.erasedAt)
+        .filter(
+          (member) =>
+            activeAs(member, "student") ||
+            member.erasedAt ||
+            member.exits.some((exit) => exit.capacity === "student"),
+        )
         .map((member) => ({
           id: member.id,
           name: member.erasedAt ? "Erased student" : member.user.displayName,
@@ -654,6 +663,9 @@ export class AcademicsService {
     // 4B.4 pickup, 4B.6 transport (rules in their own modules)
     await erasePickupRecords(scoped, studentId);
     await eraseTransportRecords(scoped, studentId);
+    // Phase 4C: their self-reported alumni profile, photo and replies (the
+    // exit history stays, anonymised with the student).
+    await eraseAlumniProfile(scoped, schoolId, studentId);
     // 4B.7: guardians this left with no linked child lose their care records.
     const orphaned = before.links
       .filter((link) => link.student === studentId)
@@ -862,6 +874,28 @@ export class AcademicsService {
       await save("sections", scoped.section, section.id, data);
     }
     for (const enrollment of changed("enrollments")) {
+      // Phase 4C: graduation is its own confirmed action, and a former
+      // student rejoins before being enrolled again.
+      const old = before.enrollments.find((row) => row.id === enrollment.id);
+      rule(
+        old?.status !== "Graduated",
+        "A graduated enrollment is part of the school record and can't be changed.",
+      );
+      rule(
+        enrollment.status !== "Graduated",
+        "Graduate a whole class from Exits & graduation instead.",
+      );
+      if (enrollment.status === "Enrolled")
+        rule(
+          !(await scoped.memberExit.count({
+            where: {
+              membershipId: real(enrollment.student),
+              capacity: "student",
+              reversedAt: null,
+            },
+          })),
+          "This student has left the school. Use Rejoin in Exits & graduation first.",
+        );
       const section = after.sections.find(
         (item) => item.id === enrollment.section,
       )!;
@@ -1153,9 +1187,25 @@ export class AcademicsService {
       where: { schoolId_membershipId_roleId: key },
       select: { isActive: true },
     });
+    // Phase 4C: someone who has left in this capacity comes back only
+    // through Rejoin; a form save never reopens their profile.
+    const left = await scoped.memberExit.count({
+      where: {
+        membershipId,
+        capacity: role === "student" ? "student" : "staff",
+        reversedAt: null,
+      },
+    });
+    if (role === "teacher" && left && data.isActive && !current?.isActive)
+      rule(
+        false,
+        "This teacher has left the school. Use Rejoin in Exits & graduation to bring them back.",
+      );
     // A Parent profile opens and closes with the links (persist).
     const isActive =
-      role === "parent" ? (current?.isActive ?? false) : data.isActive;
+      role === "parent" || (role === "student" && left)
+        ? (current?.isActive ?? false)
+        : data.isActive;
     if (!current)
       await scoped.membershipRole.create({
         data: {

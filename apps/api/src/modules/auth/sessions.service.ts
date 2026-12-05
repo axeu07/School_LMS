@@ -426,6 +426,12 @@ export class SessionsService {
     );
     if (!roleSignsIn(experience, role))
       throw new UnauthorizedException(messages.sessionEnded);
+    // Alumni sessions end when the school switches the alumni module off.
+    if (
+      role === "alumni" &&
+      !accessibleModules(school, this.entitlementsEnforced).includes("alumni")
+    )
+      throw new UnauthorizedException(messages.sessionEnded);
     return {
       userId,
       sessionId,

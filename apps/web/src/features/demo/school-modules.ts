@@ -85,6 +85,11 @@ export const sectionPermissions: Record<string, string[]> = {
   // 4B.3 health and 4B.5 emergency
   health: ["health.read", "health.manage", "incidents.report"],
   emergency: ["emergency.read", "emergency.broadcast", "emergency.contacts"],
+  // Phase 4C
+  exits: ["people.manage"],
+  alumni: ["alumni.read", "alumni.manage"],
+  "alumni-community": ["alumni.read", "alumni.manage"],
+  "alumni-import": ["alumni.manage"],
 };
 
 /** Whether this workspace's custom role holds a permission that opens the page. */
@@ -178,6 +183,16 @@ export const serverReadySections = new Set([
   // 4B.4 pickup, 4B.6 transport
   "pickup",
   "transport",
+  // Phase 4C alumni (modules/alumni on the server)
+  "exits",
+  "alumni",
+  "alumni-community",
+  "alumni-import",
+  "alumni-profile",
+  "alumni-events",
+  "alumni-opportunities",
+  "alumni-network",
+  "alumni-privacy",
 ]);
 
 /** True in a signed-in client school, whose records live on the server. */

@@ -2,6 +2,7 @@
 
 import type { AcademicSchool } from "./academic-model";
 import { academicTables } from "./academic-model";
+import { getAuthSnapshot } from "./auth-store";
 import {
   api,
   ApiError,
@@ -63,6 +64,13 @@ export async function loadServerAcademics(slug: string) {
   const epoch = profileEpoch();
   const key = slug + "#" + epoch;
   if (loading === key) return;
+  // Phase 4C: an Alumni profile reads no current school records, only its
+  // portal (the API refuses /school/academics to it).
+  if (getAuthSnapshot().session?.role === "alumni") {
+    current = { slug, epoch, doc: empty() };
+    emit();
+    return;
+  }
   loading = key;
   try {
     const doc = await api<AcademicSchool>("/school/academics");

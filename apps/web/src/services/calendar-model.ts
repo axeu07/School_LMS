@@ -264,7 +264,8 @@ export function eventVisible(
   }
   const student = viewerStudent(records, actor);
   if (!student || !announced(event)) return false;
-  if (!event.audience.includes(actor.role)) return false;
+  // An event's audience never includes alumni (Phase 4C), so they never match.
+  if (!(event.audience as readonly string[]).includes(actor.role)) return false;
   const section = currentEnrollment(records, student)?.section;
   return (
     !event.sections.length || (!!section && event.sections.includes(section))

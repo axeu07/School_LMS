@@ -145,7 +145,11 @@ test("product rules: the School LMS is exactly the previous behaviour; others se
     enabledModules({ fees: false }, "school"),
     enabledModules({ fees: false }),
   );
-  assert.deepEqual(productModules("custom"), standard);
+  // Phase 4C: the Custom LMS starts with alumni off (approved default).
+  assert.deepEqual(
+    productModules("custom"),
+    standard.filter((key) => key !== "alumni"),
+  );
   const preschool = productModules("preschool");
   for (const key of preschoolOff) assert.ok(!preschool.includes(key), key);
   for (const key of [

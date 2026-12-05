@@ -13,7 +13,7 @@ export const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(
 export const apiEnabled = apiBase !== "";
 
 export type ApiRole =
-  "super-admin" | "school-admin" | "teacher" | "student" | "parent";
+  "super-admin" | "school-admin" | "teacher" | "student" | "parent" | "alumni";
 export type Plan = "STARTER" | "PROFESSIONAL" | "ENTERPRISE";
 export type SchoolStatus = "ACTIVE" | "TRIAL";
 

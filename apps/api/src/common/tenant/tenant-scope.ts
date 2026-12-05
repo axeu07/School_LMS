@@ -89,6 +89,13 @@ export const schoolScopedModels = new Set([
   "TransportRider",
   "TransportTripEvent",
   "TransportAlertPreference",
+  "MemberExit",
+  "AlumniProfile",
+  "AlumniPhoto",
+  "AlumniPost",
+  "AlumniPostResponse",
+  "AlumniOpportunity",
+  "AlumniOpportunityResponse",
 ]);
 
 const filtered = new Set([

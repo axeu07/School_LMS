@@ -1,4 +1,5 @@
 import {
+  Award,
   Building2,
   ChevronDown,
   CircleUserRound,
@@ -15,6 +16,7 @@ export const roleIcons = {
   teacher: Presentation,
   student: GraduationCap,
   parent: HeartHandshake,
+  alumni: Award,
 };
 
 export function DemoBanner() {

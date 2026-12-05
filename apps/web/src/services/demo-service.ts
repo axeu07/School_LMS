@@ -382,5 +382,14 @@ export function getDemoDashboard(
           ),
         ],
       };
+    case "alumni":
+      // Phase 4C: the alumni home reads its own sample (features/alumni).
+      return {
+        ...base,
+        person: { ...records.parent, id: schoolId + "-alumnus", name: "Riya Kapoor" },
+        stats: [],
+        chart: chart("Alumni", "Not shown", student.scores),
+        panels: [],
+      };
   }
 }

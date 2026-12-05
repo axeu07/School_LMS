@@ -23,7 +23,9 @@ export type NotificationKind =
   | "emergency"
   // 4B.4 pickup, 4B.6 transport
   | "pickup"
-  | "transport";
+  | "transport"
+  // Phase 4C alumni and community
+  | "alumni";
 
 export type AppNotification = {
   id: string;

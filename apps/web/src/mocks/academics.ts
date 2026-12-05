@@ -224,4 +224,11 @@ export const roleProfiles: Record<
       "Follow attendance, homework and academic progress for your children.",
     focus: "Keep up with each child's progress and school updates.",
   },
+  alumni: {
+    label: "Alumni",
+    short: "Alumni",
+    description:
+      "Stay in touch with your school: events, reunions and ways to help.",
+    focus: "School news, events and requests for help from former members.",
+  },
 };

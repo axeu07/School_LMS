@@ -23,6 +23,7 @@ import {
   type ProductType,
 } from "../platform/products";
 import { plans } from "../platform/features";
+import { accessibleModules } from "../platform/modules";
 import {
   isPlatformAdmin,
   primaryRole,
@@ -117,6 +118,8 @@ interface RoleRequest {
   role?: AppRole;
   /** Only that role (a student number signs in as the student). */
   only?: boolean;
+  /** Other roles the same sign-in may open (a former student: Alumni). */
+  also?: AppRole[];
 }
 
 const workspaceOrder = (role: AppRole) =>
@@ -281,7 +284,8 @@ export class AuthService {
       now,
       { schoolId: school?.id ?? null },
       studentNumber
-        ? { role: "student", only: true }
+        ? // Phase 4C: a former student keeps their number for the Alumni profile.
+          { role: "student", only: true, also: ["alumni"] }
         : { role: dto.role as AppRole | undefined },
     );
   }
@@ -335,6 +339,9 @@ export class AuthService {
                 ...brandingSelect,
                 productType: true,
                 experience: true,
+                moduleSwitches: true,
+                plan: true,
+                featureOverrides: true,
               },
             },
             roles: {
@@ -380,6 +387,15 @@ export class AuthService {
       );
       for (const { id, role } of membership.roles) {
         const base = primaryRole([role.baseRole ?? role.code]);
+        // An Alumni profile opens only while the alumni module is on.
+        if (
+          base === "alumni" &&
+          !accessibleModules(
+            membership.school,
+            this.entitlementsEnforced,
+          ).includes("alumni")
+        )
+          continue;
         if (base && roleSignsIn(experience, base))
           profiles.push({
             school,
@@ -784,6 +800,67 @@ export class AuthService {
       true,
     );
     return code!;
+  }
+
+  /**
+   * Phase 4C: a code proving the signed-in alumnus owns a new personal email
+   * or mobile number, sent there. False while the resend wait runs. Changing
+   * the address invalidates earlier codes (forgetContactCodes).
+   */
+  async sendContactCode(
+    userId: string,
+    school: { id: string; name: string },
+    channel: "email" | "phone",
+    to: string,
+  ): Promise<boolean> {
+    const purpose = channel === "email" ? "CONTACT_EMAIL" : "CONTACT_PHONE";
+    const code = await this.issueCode(userId, school.id, purpose);
+    if (!code) return false;
+    const text =
+      "Your ACADMAXIS code " +
+      code +
+      " confirms this " +
+      (channel === "email" ? "email address" : "mobile number") +
+      " for your " +
+      school.name +
+      " alumni profile. It expires in " +
+      authPolicy.codeMinutes +
+      " minutes.";
+    if (channel === "email")
+      this.delivery.queueEmail({
+        to,
+        subject: "Confirm your email for " + school.name + " alumni",
+        text,
+      });
+    else this.delivery.queueSms({ to, text });
+    return true;
+  }
+
+  /** Checks a contact code (attempt limits and audit as every code). */
+  async confirmContactCode(
+    userId: string,
+    channel: "email" | "phone",
+    code: string,
+    meta: RequestMeta,
+  ) {
+    await this.consumeCode(
+      userId,
+      channel === "email" ? "CONTACT_EMAIL" : "CONTACT_PHONE",
+      code,
+      meta,
+    );
+  }
+
+  /** A changed address: codes sent to the old one stop working. */
+  async forgetContactCodes(userId: string, channel: "email" | "phone") {
+    await this.prisma.db.oneTimeCode.updateMany({
+      where: {
+        userId,
+        purpose: channel === "email" ? "CONTACT_EMAIL" : "CONTACT_PHONE",
+        consumedAt: null,
+      },
+      data: { consumedAt: new Date() },
+    });
   }
 
   /** Emails a new Super Admin: a 72-hour setup code, or a note if they have a password. */
@@ -1216,7 +1293,11 @@ export class AuthService {
   ): Promise<SignedIn | ChooseSchool> {
     const all = await this.profileOptions(userId, { ...filter, method });
     const asked = request.role
-      ? all.filter((option) => option.role === request.role)
+      ? all.filter(
+          (option) =>
+            option.role === request.role ||
+            !!request.also?.includes(option.role),
+        )
       : [];
     const options = asked.length || request.only ? asked : all;
     if (!options.length) {

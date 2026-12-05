@@ -408,7 +408,8 @@ test("custom roles follow delegation and anti-escalation rules", async (t) => {
       .filter((r) => r.builtIn)
       .map((r) => r.baseRole)
       .sort(),
-    ["parent", "school-admin", "student", "teacher"],
+    // Phase 4C: every school also has the built-in Alumni role.
+    ["alumni", "parent", "school-admin", "student", "teacher"],
   );
   const adminRole = listed.json.roles.find(
     (r) => r.baseRole === "school-admin" && r.builtIn,

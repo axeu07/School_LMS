@@ -67,6 +67,8 @@ const denied = "You don't have access to this.";
  * school permissions: a Super Admin reaches school routes only through an
  * audited support session or a route marked @AllowPlatform().
  */
+const alumniRoute = /\/school\/(alumni|communication|branding|profile)(\/|$)/;
+
 @Injectable()
 export class PermissionsGuard implements CanActivate {
   constructor(private readonly reflector: Reflector) {}
@@ -89,8 +91,13 @@ export class PermissionsGuard implements CanActivate {
     )
       return true;
 
-    const auth = context.switchToHttp().getRequest<AuthedRequest>().auth;
+    const request = context.switchToHttp().getRequest<AuthedRequest>();
+    const auth = request.auth;
     if (!auth) throw new UnauthorizedException();
+    // Phase 4C: an Alumni profile reaches only its portal, the shared bell
+    // and the school's branding, never a module built for current members.
+    if (auth.role === "alumni" && !alumniRoute.test(request.path))
+      throw new ForbiddenException(denied);
 
     if (ownerOnly) {
       if (auth.isSuperAdmin && auth.isPlatformOwner) return true;

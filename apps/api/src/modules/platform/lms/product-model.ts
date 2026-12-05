@@ -58,6 +58,7 @@ export const productCatalog = {
       "doubt-board",
       "insights",
       "ai-tools",
+      "alumni",
     ],
     modulesOn: careModules,
     signInRoles: ["teacher", "parent"],
@@ -67,7 +68,8 @@ export const productCatalog = {
     label: "Custom LMS",
     description:
       "Hybrid schools and one-off agreements: starts like the School LMS, then tailored.",
-    modulesOff: [],
+    // Phase 4C: alumni is opt-in for custom schools (approved 2026-12-05).
+    modulesOff: ["alumni"],
     modulesOn: [],
     signInRoles: ["teacher", "student", "parent"],
     dashboard: "standard",

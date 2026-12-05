@@ -24,6 +24,9 @@ enum CodePurpose {
   PASSWORD_RESET
   /// Sent when a Super Admin onboards a school: the first admin sets a password.
   ACCOUNT_SETUP
+  /// Phase 4C: an alumnus verifies a new personal email or mobile number.
+  CONTACT_EMAIL
+  CONTACT_PHONE
 }
 
 /// Shown as Active or Trial in the Super Admin school directory.
@@ -142,6 +145,11 @@ model School {
   transportRiders     TransportRider[]
   transportTrips      TransportTripEvent[]
   transportAlerts     TransportAlertPreference[]
+  // Phase 4C alumni and community
+  memberExits         MemberExit[]
+  alumniProfiles      AlumniProfile[]
+  alumniPosts         AlumniPost[]
+  alumniOpportunities AlumniOpportunity[]
 }
 
 model User {
@@ -241,6 +249,9 @@ model SchoolMembership {
   transportTrips          TransportTripEvent[]          @relation("TransportTripStudent")
   transportTripsRecorded  TransportTripEvent[]          @relation("TransportTripRecorder")
   transportAlerts         TransportAlertPreference[]    @relation("TransportAlertParent")
+  // Phase 4C alumni and community
+  exits                   MemberExit[]                  @relation("ExitMember")
+  alumniProfile           AlumniProfile?                @relation("AlumniMember")
 
   @@unique([schoolId, id])
   @@unique([schoolId, userId])
@@ -336,14 +347,16 @@ model AcademicYear {
 }
 
 model Class {
-  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  schoolId  String    @db.Uuid
-  code      String    @db.VarChar(64)
-  name      String    @db.VarChar(120)
-  school    School    @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  sections  Section[]
-  createdAt DateTime  @default(now()) @db.Timestamptz(3)
-  updatedAt DateTime  @updatedAt @db.Timestamptz(3)
+  id         String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId   String    @db.Uuid
+  code       String    @db.VarChar(64)
+  name       String    @db.VarChar(120)
+  /// Phase 4C: the final year. Only its sections can be graduated.
+  graduating Boolean   @default(false)
+  school     School    @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  sections   Section[]
+  createdAt  DateTime  @default(now()) @db.Timestamptz(3)
+  updatedAt  DateTime  @updatedAt @db.Timestamptz(3)
 
   @@unique([schoolId, id])
   @@unique([schoolId, code])
@@ -909,7 +922,7 @@ model Enrollment {
   academicYearId      String           @db.Uuid
   sectionId           String           @db.Uuid
   studentMembershipId String           @db.Uuid
-  /// Enrolled or Withdrawn.
+  /// Enrolled, Withdrawn or Graduated (set only by Graduate class).
   status              String           @default("Enrolled") @db.VarChar(16)
   section             Section          @relation(fields: [schoolId, academicYearId, sectionId], references: [schoolId, academicYearId, id], onDelete: Restrict, onUpdate: Restrict)
   student             SchoolMembership @relation(fields: [schoolId, studentMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -1829,4 +1842,201 @@ model TransportAlertPreference {
   updatedAt          DateTime         @updatedAt @db.Timestamptz(3)
 
   @@id([schoolId, parentMembershipId])
+}
+
+// ---------- Phase 4C: alumni and community ----------
+
+/// A confirmed exit from one capacity (student or staff): the permanent
+/// lifecycle history. Undoing it (rejoining) sets reversedAt; the row stays.
+/// At most one open exit per member and capacity (partial unique index).
+model MemberExit {
+  id                     String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId               String           @db.Uuid
+  membershipId           String           @db.Uuid
+  /// student or staff.
+  capacity               String           @db.VarChar(8)
+  /// Graduated, Withdrawn, Resigned, Retired or Exited.
+  reason                 String           @db.VarChar(16)
+  effectiveOn            DateTime         @db.Date
+  /// Students: the section they left from.
+  sectionId              String?          @db.Uuid
+  /// Snapshot at exit: "Grade 12 A" or the staff role names.
+  lastPosition           String           @default("") @db.VarChar(200)
+  /// The MembershipRole profiles this exit closed.
+  closedProfiles         Json             @default("[]")
+  /// Office note; never copied to the audit trail.
+  note                   String           @default("") @db.VarChar(500)
+  /// exit, or import for historical alumni added from a spreadsheet.
+  source                 String           @default("exit") @db.VarChar(8)
+  recordedByMembershipId String?          @db.Uuid
+  reversedAt             DateTime?        @db.Timestamptz(3)
+  reversedByMembershipId String?          @db.Uuid
+  member                 SchoolMembership @relation("ExitMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  school                 School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt              DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt              DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@index([schoolId, membershipId])
+}
+
+/// One alumni profile per member (student and/or staff alumnus; the types
+/// come from the open exits). Fields marked self-reported are the
+/// alumnus's own; the school sees them with their last update date.
+model AlumniProfile {
+  id                   String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId             String                      @db.Uuid
+  membershipId         String                      @db.Uuid
+  /// Graduation or exit year shown as the batch, e.g. "2026".
+  batch                String                      @default("") @db.VarChar(9)
+  dateOfBirth          DateTime?                   @db.Date
+  /// Set when the school verifies the alumnus is 18 or over. Until then a
+  /// student alumnus is guardian-managed and cannot sign in.
+  adultVerifiedAt      DateTime?                   @db.Timestamptz(3)
+  adultVerifiedBy      String?                     @db.Uuid
+  // Self-reported
+  bio                  String                      @default("") @db.VarChar(2000)
+  contactEmail         String                      @default("") @db.VarChar(254)
+  contactEmailVerified DateTime?                   @db.Timestamptz(3)
+  contactPhone         String                      @default("") @db.VarChar(20)
+  contactPhoneVerified DateTime?                   @db.Timestamptz(3)
+  city                 String                      @default("") @db.VarChar(80)
+  state                String                      @default("") @db.VarChar(80)
+  country              String                      @default("") @db.VarChar(80)
+  employmentStatus     String                      @default("") @db.VarChar(24)
+  company              String                      @default("") @db.VarChar(120)
+  designation          String                      @default("") @db.VarChar(120)
+  industry             String                      @default("") @db.VarChar(60)
+  /// [{institution, qualification, field, year}]
+  education            Json                        @default("[]")
+  /// [{company, designation, from, to}]
+  career               Json                        @default("[]")
+  /// [{title, year, detail}]
+  achievements         Json                        @default("[]")
+  linkedin             String                      @default("") @db.VarChar(300)
+  portfolio            String                      @default("") @db.VarChar(300)
+  website              String                      @default("") @db.VarChar(300)
+  offersMentoring      Boolean                     @default(false)
+  offersGuestLectures  Boolean                     @default(false)
+  offersInternships    Boolean                     @default(false)
+  offersJobs           Boolean                     @default(false)
+  offersSchoolSupport  Boolean                     @default(false)
+  /// school (default) or alumni (adults only: fellow alumni see a summary).
+  visibility           String                      @default("school") @db.VarChar(8)
+  /// May the school contact them, and include contact details in exports.
+  schoolMayContact     Boolean                     @default(false)
+  notifyAnnouncements  Boolean                     @default(true)
+  notifyEvents         Boolean                     @default(true)
+  notifyOpportunities  Boolean                     @default(true)
+  /// Consent to the school keeping this self-reported profile.
+  consentAt            DateTime?                   @db.Timestamptz(3)
+  consentWithdrawnAt   DateTime?                   @db.Timestamptz(3)
+  /// The alumnus switched their alumni access off themselves.
+  accessDeactivatedAt  DateTime?                   @db.Timestamptz(3)
+  /// The school suspended their alumni access (account management).
+  suspendedAt          DateTime?                   @db.Timestamptz(3)
+  erasedAt             DateTime?                   @db.Timestamptz(3)
+  profileUpdatedAt     DateTime?                   @db.Timestamptz(3)
+  reminderSentAt       DateTime?                   @db.Timestamptz(3)
+  member               SchoolMembership            @relation("AlumniMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  school               School                      @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  photo                AlumniPhoto?
+  postResponses        AlumniPostResponse[]
+  opportunityResponses AlumniOpportunityResponse[]
+  createdAt            DateTime                    @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime                    @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, membershipId])
+}
+
+/// The profile photo (validated PNG/JPEG/WebP data URL, at most 200 KB), as
+/// PickupPersonPhoto. Never copied to the audit trail.
+model AlumniPhoto {
+  schoolId  String        @db.Uuid
+  profileId String        @db.Uuid
+  data      String
+  bytes     Int
+  profile   AlumniProfile @relation(fields: [schoolId, profileId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, profileId])
+}
+
+/// An alumni announcement, event or reunion from the school.
+model AlumniPost {
+  id                    String               @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId              String               @db.Uuid
+  /// announcement, event or reunion.
+  kind                  String               @db.VarChar(12)
+  title                 String               @db.VarChar(200)
+  body                  String               @db.VarChar(4000)
+  /// Events: date, time and place.
+  eventDate             DateTime?            @db.Date
+  eventTime             String               @default("") @db.VarChar(5)
+  location              String               @default("") @db.VarChar(200)
+  /// Batches invited (empty = every alumnus), e.g. ["2016"].
+  batches               Json                 @default("[]")
+  /// Draft, Published or Cancelled.
+  status                String               @db.VarChar(12)
+  publishedAt           DateTime?            @db.Timestamptz(3)
+  createdByMembershipId String?              @db.Uuid
+  school                School               @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  responses             AlumniPostResponse[]
+  createdAt             DateTime             @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime             @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, status])
+}
+
+/// An alumnus's reply to an event or reunion: Going, Maybe or Not going.
+model AlumniPostResponse {
+  schoolId  String        @db.Uuid
+  postId    String        @db.Uuid
+  profileId String        @db.Uuid
+  response  String        @db.VarChar(12)
+  post      AlumniPost    @relation(fields: [schoolId, postId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
+  profile   AlumniProfile @relation(fields: [schoolId, profileId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
+  createdAt DateTime      @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime      @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, postId, profileId])
+}
+
+/// A school request for alumni help: mentoring, guest lecture, internship,
+/// job or school support.
+model AlumniOpportunity {
+  id                    String                      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId              String                      @db.Uuid
+  kind                  String                      @db.VarChar(16)
+  title                 String                      @db.VarChar(200)
+  details               String                      @db.VarChar(4000)
+  closesOn              DateTime?                   @db.Date
+  /// Open or Closed.
+  status                String                      @db.VarChar(8)
+  createdByMembershipId String?                     @db.Uuid
+  school                School                      @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  responses             AlumniOpportunityResponse[]
+  createdAt             DateTime                    @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime                    @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, status])
+}
+
+/// An alumnus offering to help with an opportunity. The office coordinates.
+model AlumniOpportunityResponse {
+  schoolId      String            @db.Uuid
+  opportunityId String            @db.Uuid
+  profileId     String            @db.Uuid
+  message       String            @default("") @db.VarChar(1000)
+  /// Offered, Withdrawn, Accepted or Declined.
+  status        String            @db.VarChar(10)
+  opportunity   AlumniOpportunity @relation(fields: [schoolId, opportunityId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
+  profile       AlumniProfile     @relation(fields: [schoolId, profileId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
+  createdAt     DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, opportunityId, profileId])
 }
