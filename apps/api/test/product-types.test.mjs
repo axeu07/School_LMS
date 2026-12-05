@@ -325,7 +325,7 @@ test("onboarding: the product fills in the defaults; choices are stored as diffe
     catalog.json.products.preschool.modules,
     productModules("preschool"),
   );
-  assert.equal(catalog.json.dashboards.preschool.available, false);
+  assert.equal(catalog.json.dashboards.preschool.available, true);
   const unknown = await post("/platform/schools", owner, {
     name: "Product x " + suffix,
     code: ("VPX" + suffix).toUpperCase().slice(0, 8),

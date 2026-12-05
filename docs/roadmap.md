@@ -513,6 +513,8 @@ The Oak and Ivy preschool frontend (origin/main 34d4b0b and 3b429e4) is merged o
 
 ### Preschool features that still need a backend (browser-only, not production-ready)
 
+_Superseded by Phase 4B.2–4B.7 below: all five care modules and the preschool dashboard are now on the server for client schools. The table records the state at 4B.1._
+
 These run only for the browser demo schools, from `services/preschool-model.ts` and `preschool-store.ts` (localStorage). A client school never sees their demo records:
 
 | Feature                                                                       | Module                | Client school today                                          |
@@ -548,6 +550,53 @@ Everything else a preschool uses is already on the server and reused unchanged: 
   - client Custom LMS: K-12 defaults; transport switched on appears as "being connected"
   - Super Admin: the pending flags
 - Edge regression, every Phase 1–4 suite: Phase 1–2 12/12, 3a 16/16, one person and several roles 12/12, 3b 13/13, 3c 7/7, 3d 8/8, 3d+ 9/9, 3e/3f 8/8, fees 19/19, integration checks 5/5, product types 6/6. The older suites' demo-school checks now use Greenwood (K-12 pages) and the renamed Preschool Demo (branding, support session).
+
+## Phase 4B.2–4B.7: Preschool care modules on the server ✅ (4 Dec 2026, merged on `preschool-integration`; not merged into `main`, not pushed)
+
+The five care modules were built in parallel worktrees (`preschool-diary`, `preschool-health`, `preschool-operations`) under one contract, then merged in contract order (Diary, Health, Operations) and integrated as 4B.7. Client schools read and write them on the server; demo schools keep their records in the browser as before. Module detail, the user's business decisions and their limitations are in `docs/phase-4b/`:
+
+| Phase | Module                               | Server module       | Details                                             |
+| ----- | ------------------------------------ | ------------------- | --------------------------------------------------- |
+| 4B.2  | Daily diary                          | `modules/diary`     | [daily-diary.md](phase-4b/daily-diary.md)           |
+| 4B.3  | Health and medical records           | `modules/health`    | [health-emergency.md](phase-4b/health-emergency.md) |
+| 4B.4  | Check-in, pickup passes and gate log | `modules/pickup`    | [pickup.md](phase-4b/pickup.md)                     |
+| 4B.5  | Emergency contacts and alerts        | `modules/emergency` | [health-emergency.md](phase-4b/health-emergency.md) |
+| 4B.6  | Transport (GPS-ready, no live GPS)   | `modules/transport` | [transport.md](phase-4b/transport.md)               |
+
+**Migrations** (26 in all: the 19 of Phase 4B.1 plus 7, all additive):
+
+- `20261212090000_preschool_daily_diary` (also redefines `acadmaxis_audit_row()` to mask diary content and replies; any later redefinition must keep those lines)
+- `20261212100000_preschool_diary_permissions` (grants the diary codes to existing schools' built-in roles)
+- `20261212110000_preschool_care_notification_kinds` (the only change to `InAppNotification_check`: all eleven kinds and both protections)
+- `20261213090000_preschool_health` (incident and correction guards; `acadmaxis_audit_care_row()` masks medical text)
+- `20261213100000_preschool_emergency`
+- `20261214090000_preschool_pickup` (pass secrets and photos stay out of the audit trail; the gate log can't be edited or deleted)
+- `20261214100000_preschool_transport`
+
+**4B.7 integration work**
+
+- ✅ **Merges:** shared files kept every side. The notification bell now maps each kind to its module in one table (`notificationModules`), so health and emergency notifications follow their own module switch instead of the calendar's. One privacy export, `services/care/privacy-care-export.ts`, adds health, emergency, pickup and transport after the diary section. The test-only `dev-care-notification-kinds.js` was deleted.
+- ✅ **Section coordinators:** `AccessPolicyService` gives a teacher the sections they teach _or coordinate_ (class teacher), as the browser rules always did. This applies to every module that uses the access policy.
+- ✅ **Guardian erasure:** when a completed deletion request leaves a guardian with no linked child in the school, their own care records are erased: diary receipts and replies, urgent-alert acknowledgements and alert notifications, their transport alert choice, and their name and note on incident acknowledgements (`academics/guardian-care-erasure.ts`). Records and notifications about the child follow each module's child erasure. The guardian's account itself stays; the platform has no guardian-account deletion flow.
+- ✅ **Diary and Health:** a client school's diary roster shows each child's allergies from the Health module, while Health is on and the profile may read it.
+- ✅ **Server-backed preschool dashboard:** `dashboards.preschool.available` is now true. The parent, teacher and School Admin preschool dashboards read the server's care records for a client school (`features/preschool/care-school.ts`); a switched-off module contributes nothing. Client vehicles show their tracking status ("Live tracking not configured") instead of the demo's simulated map. A client school keeps its own branding; the Oak and Ivy theme stays with the demo preschool.
+
+### Still not production-ready
+
+- Email, SMS and WhatsApp delivery of care notifications, and diary photos (Phase 5). Care notifications are in-app only.
+- Live GPS: tracker mapping and a provider adapter interface exist, but no vendor is connected, so there are no live positions, approach alerts or arrival times.
+- No camera QR scanner at the gate (the code is typed in); no medicine administration log; scheduled retention runs are not automated (dry-run services exist).
+- The transport attendant role's permission is reserved but unused.
+
+### Verified (`lms_care_integration_db`, a disposable verification database; no other database touched)
+
+- Migrations, fresh: 26 applied to an empty database; `migrate status` up to date; `migrate diff` against the schema shows no drift.
+- Migrations, upgrade: the 19 Phase 4B.1 migrations applied and seeded, the care permissions removed to match a pre-4B.2 database, then the 7 new migrations applied. No drift, and existing schools' built-in roles received the same care permissions as a fresh install. The notification check allows all eleven kinds, and the diary masking is in the shared audit function.
+- API: 120/120 (including the new coordinator-scope and guardian-erasure checks). Web: 116/116. Lint, typecheck and the model sync check are clean.
+- Edge browser regression, every suite run one at a time against the integration servers:
+  - Phase 1–2 12/12, 3a 16/16, profiles 12/12, 3b 13/13, 3c 7/7, 3d 8/8, 3d+ 9/9, 3e/3f 8/8, fees 19/19, integration checks 5/5, product types 6/6 (the fee-bell check now runs after the fees suite, as `run-all.sh` orders it).
+  - Phase 4B: preschool 8/8 (client Preschool LMS gets the server-backed preschool dashboard, all five care pages open with no demo records, a Custom LMS's transport opens from the server, nothing flagged pending), diary 4/4, health 3/3, pickup 2/2, transport 2/2.
+  - The integration checks first failed 3/5 on the two-tab session refresh while the freshly restarted dev server was still compiling; run on their own they passed 5/5.
 
 ## Phase 5: Infrastructure ⏳
 

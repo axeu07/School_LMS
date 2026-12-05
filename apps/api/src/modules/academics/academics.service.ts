@@ -37,6 +37,8 @@ import { eraseCareRecords } from "../health/health-erasure";
 // 4B.4 pickup, 4B.6 transport
 import { erasePickupRecords } from "../pickup/pickup.service";
 import { eraseTransportRecords } from "../transport/transport.service";
+// 4B.7 guardian erasure (care modules)
+import { eraseGuardianCareRecords } from "./guardian-care-erasure";
 
 /** Who may change each kind of record (School Admins hold all of these). */
 /** What remains of free text a deletion removed. */
@@ -652,6 +654,15 @@ export class AcademicsService {
     // 4B.4 pickup, 4B.6 transport (rules in their own modules)
     await erasePickupRecords(scoped, studentId);
     await eraseTransportRecords(scoped, studentId);
+    // 4B.7: guardians this left with no linked child lose their care records.
+    const orphaned = before.links
+      .filter((link) => link.student === studentId)
+      .map((link) => link.guardian)
+      .filter(
+        (guardian) => !after.links.some((link) => link.guardian === guardian),
+      );
+    for (const guardian of new Set(orphaned))
+      await eraseGuardianCareRecords(scoped, guardian);
     // The work's text (as in the LMS) and the teacher's written feedback
     // are erased; status and marks stay as anonymised academic records.
     await scoped.submission.updateMany({

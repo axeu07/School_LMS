@@ -36,7 +36,13 @@ import {
   type PreschoolState,
 } from "@/services/preschool-model";
 import { updatePreschoolState } from "@/services/preschool-store";
-import { useIsClientSchool } from "@/features/demo/school-modules";
+import {
+  useIsClientSchool,
+  useSectionAllowed,
+} from "@/features/demo/school-modules";
+// 4B.7: allergies on the roster come from Health (4B.3) on the server.
+import { getClientSchool } from "@/services/local-store";
+import { useServerHealth } from "@/services/server-health";
 import {
   deleteServerDraft,
   markServerDiaryRead,
@@ -497,6 +503,18 @@ function StaffDiary({ p }: { p: Preschool }) {
   // The school's day on the server; the browser's day in the demo.
   const source = useDiarySource(p, picked);
   const date = picked ?? source.today;
+  // Allergies show only while Health is on and this profile may read it.
+  const healthOpen = useSectionAllowed(p.role)("health");
+  const serverHealth = useServerHealth(
+    source.server && healthOpen ? getClientSchool() : null,
+  );
+  const allergiesOf = (child: string) =>
+    !healthOpen
+      ? []
+      : source.server
+        ? (serverHealth?.health.find((item) => item.student === child)
+            ?.allergies ?? [])
+        : healthOf(p.school, child).allergies;
   const roster = p.children.filter(
     (child) => section === "all" || child.section === section,
   );
@@ -506,8 +524,7 @@ function StaffDiary({ p }: { p: Preschool }) {
       (item) => item.student === child.id && item.date === date,
     ),
     absent: source.absent.has(child.id),
-    // Health is its own module (4B.3): the demo shows its allergies only.
-    allergies: source.server ? [] : healthOf(p.school, child.id).allergies,
+    allergies: allergiesOf(child.id),
   }));
   const today = source.today;
   const sent = rows.filter((row) => row.diary?.status === "Sent").length;

@@ -26,10 +26,9 @@ export {
 /** Dashboards a school can use. */
 export const dashboards = {
   standard: { label: "Standard (K-12)", available: true },
-  // The preschool dashboards read the care modules, whose records are still
-  // browser-only (demo schools). A client school keeps the standard
-  // dashboard until those modules have a server backend.
-  preschool: { label: "Preschool", available: false },
+  // The preschool dashboards read the care modules, all server-backed since
+  // Phase 4B.7 (demo schools read their browser records).
+  preschool: { label: "Preschool", available: true },
 } as const;
 export type Dashboard = keyof typeof dashboards;
 

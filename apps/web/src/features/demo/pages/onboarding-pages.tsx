@@ -71,7 +71,7 @@ import { confirmAction, FormDialog, type FormConfig } from "../form-dialog";
 import { formatDate, formatDateTime } from "../format";
 import { SectionCard } from "../page-header";
 // 4B.3-4B.6 care export sections (health, emergency, pickup, transport)
-import { careExport } from "@/services/care/care-export";
+import { careExport } from "@/services/care/privacy-care-export";
 
 const today = () => localCalendarDate(new Date());
 

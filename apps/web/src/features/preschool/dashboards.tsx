@@ -31,7 +31,7 @@ import {
   riderOf,
   visibleDiaries,
 } from "@/services/preschool-model";
-import { usePreschoolSchool } from "@/services/preschool-store";
+import type { ServerVehicle } from "@/services/server-transport";
 import { livePosition, stopStatus } from "@/services/transport-sim";
 import { ColumnChart } from "@/features/demo/dashboard/charts";
 import {
@@ -51,6 +51,8 @@ import { formatDate } from "@/features/demo/format";
 import { moodOf } from "./daily-diary";
 import { TransportMap } from "./transport";
 import { friendlyTime } from "./ui";
+// 4B.7: client schools read the care modules from the server.
+import { useCareSchool } from "./care-school";
 
 function upcomingEvents(sources: DashboardSources): Row[] {
   const { comm, learningState, records, actor, leave, today, href } = sources;
@@ -83,7 +85,7 @@ export function PreschoolParentDashboard({
   sources: DashboardSources;
 }) {
   const { records, actor, data, today, now, href, fees } = sources;
-  const school = usePreschoolSchool(sources.schoolId);
+  const { school, server } = useCareSchool(sources.schoolId, sources.role);
   const child = data.child;
   const actions = (
     <QuickActions
@@ -110,9 +112,11 @@ export function PreschoolParentDashboard({
     (item) => item.student === child.id && item.date === today,
   );
   const ride = riderOf(school, child.id);
-  const live = ride
-    ? livePosition(ride.vehicle, ride.route, now.getTime())
-    : undefined;
+  // A client school has no simulated bus: its tracking page shows the real status.
+  const live =
+    ride && !server
+      ? livePosition(ride.vehicle, ride.route, now.getTime())
+      : undefined;
   const bus =
     ride && live ? stopStatus(ride.route, ride.stop, live, first) : undefined;
   const invoices = invoicesFor(fees, records, actor);
@@ -428,7 +432,7 @@ export function PreschoolTeacherDashboard({
   sources: DashboardSources;
 }) {
   const { records, actor, today, now, href } = sources;
-  const school = usePreschoolSchool(sources.schoolId);
+  const { school } = useCareSchool(sources.schoolId, sources.role);
   const children = childrenFor(records, actor);
   const statuses = children.map((child) => ({
     child,
@@ -633,7 +637,7 @@ export function PreschoolAdminDashboard({
   sources: DashboardSources;
 }) {
   const { records, actor, today, now, href } = sources;
-  const school = usePreschoolSchool(sources.schoolId);
+  const { school, server } = useCareSchool(sources.schoolId, sources.role);
   const children = childrenFor(records, actor);
   const sections = records.sections.filter((item) => item.status === "Active");
   const staff = records.teachers.filter((item) => item.status === "Active");
@@ -685,11 +689,17 @@ export function PreschoolAdminDashboard({
     (item) => item.status === "Pending approval",
   );
   const fleet = school.vehicles.map((vehicle) => {
-    const route = school.routes.find((item) => item.id === vehicle.route)!;
+    const route = school.routes.find((item) => item.id === vehicle.route);
     return {
       vehicle,
       route,
-      live: livePosition(vehicle, route, now.getTime()),
+      live:
+        server || !route
+          ? undefined
+          : livePosition(vehicle, route, now.getTime()),
+      tracking:
+        (vehicle as Partial<ServerVehicle>).tracking?.label ??
+        "Live tracking not configured",
     };
   });
   const fees = sources.fees;
@@ -706,9 +716,12 @@ export function PreschoolAdminDashboard({
           children.length +
           " children are in today · " +
           sent +
-          " diaries sent · " +
-          fleet.filter((item) => item.live.moving).length +
-          " vehicles on the road."
+          " diaries sent" +
+          (server
+            ? "."
+            : " · " +
+              fleet.filter((item) => item.live?.moving).length +
+              " vehicles on the road.")
         }
         aside={
           <QuickActions
@@ -778,20 +791,22 @@ export function PreschoolAdminDashboard({
       <DashRow layout="thirds" label="Care and safety">
         <Panel title="Fleet" href={href("transport")} hrefLabel="Track">
           <RowList
-            rows={fleet.map(({ vehicle, route, live }) => ({
+            rows={fleet.map(({ vehicle, route, live, tracking }) => ({
               key: vehicle.id,
               title: vehicle.number,
-              detail: vehicle.label + " · " + route.name,
+              detail: vehicle.label + " · " + (route?.name ?? "No route"),
               meta:
                 vehicle.status === "Maintenance"
                   ? "Workshop"
-                  : live.moving
-                    ? live.speedKmh + " km/h"
-                    : live.phase,
+                  : !live
+                    ? tracking
+                    : live.moving
+                      ? live.speedKmh + " km/h"
+                      : live.phase,
               tone:
                 vehicle.status === "Maintenance"
                   ? ("warn" as const)
-                  : live.moving
+                  : live?.moving
                     ? ("good" as const)
                     : undefined,
               href: href("transport"),

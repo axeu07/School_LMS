@@ -35,9 +35,8 @@ const dashboards: Record<
 
 /**
  * The preschool experience gets day-care dashboards. They read the care
- * modules' records, which exist only in the browser demo, so a client
- * school keeps the standard (server-backed) dashboards until those modules
- * reach the server.
+ * modules' records: this browser's for a demo school, the server's for a
+ * client school (4B.7, features/preschool/care-school.ts).
  */
 const preschoolDashboards: Partial<typeof dashboards> = {
   "school-admin": PreschoolAdminDashboard,
@@ -50,9 +49,7 @@ export function RoleOverview() {
   // Time-based figures need the client clock; show the layout until then.
   if (!sources.now || !sources.today) return <DashboardSkeleton />;
   const View =
-    (sources.preschool &&
-      sources.browserRecords &&
-      preschoolDashboards[sources.role]) ||
+    (sources.preschool && preschoolDashboards[sources.role]) ||
     dashboards[sources.role];
   return (
     <Dashboard>

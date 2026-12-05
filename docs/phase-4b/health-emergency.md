@@ -83,14 +83,10 @@ children of assigned sections) and a demo-school refusal (409).
 
 ## Integration requirements
 
-1. **Notification kinds.** `InAppNotification_check` still rejects the kinds
-   `health` and `emergency`.
-   - The Diary session owns the shared constraint migration for all five care
-     modules. Until it is merged, health and emergency notifications are
-     refused and logged; the records themselves save normally.
-   - For local testing only, `apps/api/scripts/dev-care-notification-kinds.js`
-     widens the constraint on `lms_health_db`, and `--revert` restores it.
-   - **Delete this script at 4B.7**, once Diary's migration is in.
+1. **Notification kinds.** Resolved at 4B.7: Diary's
+   `20261212110000_preschool_care_notification_kinds` allows `health` and
+   `emergency`, and the test-only `dev-care-notification-kinds.js` was
+   deleted. (`lms_health_db` still carries the widened check it made.)
 2. **Shared files.** These were changed by appending under `4B.3/4B.5` comments:
    - `app.module.ts`, `tenant-scope.ts` (10 models), `permissions.ts`,
      `modules.ts` (`pending` removed for health and emergency),

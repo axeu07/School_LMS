@@ -6,7 +6,8 @@ import type { AuthContext } from "../../modules/auth/auth.types";
  * Record-level access, applied by every school module from Phase 3 on.
  * It mirrors the LMS rules the web demo applies in the browser:
  * - School Admin (and a Super Admin in a support session): the whole school.
- * - Teacher: students and sections they are assigned to teach.
+ * - Teacher: students and sections they teach (subject allocations) or
+ *   coordinate (class teacher), as the LMS rules do.
  * - Parent: their linked children (and those children's sections).
  * - Student: themselves (and their own sections).
  * A session acts as one profile, so someone with several roles (e.g.
@@ -127,14 +128,26 @@ export class AccessPolicyService {
     }));
   }
 
+  /** Sections the teacher is allocated to or coordinates (4B.7). */
   private async taughtSections(auth: AuthContext): Promise<string[]> {
     if (!auth.membershipId || !auth.roles.includes("teacher")) return [];
-    const rows = await this.db(auth).teacherAssignment.findMany({
-      where: { teacherMembershipId: auth.membershipId },
-      select: { sectionId: true },
-      distinct: ["sectionId"],
-    });
-    return rows.map((row) => row.sectionId);
+    const [allocated, coordinated] = await Promise.all([
+      this.db(auth).teacherAssignment.findMany({
+        where: { teacherMembershipId: auth.membershipId },
+        select: { sectionId: true },
+        distinct: ["sectionId"],
+      }),
+      this.db(auth).section.findMany({
+        where: { coordinatorMembershipId: auth.membershipId },
+        select: { id: true },
+      }),
+    ]);
+    return [
+      ...new Set([
+        ...allocated.map((row) => row.sectionId),
+        ...coordinated.map((row) => row.id),
+      ]),
+    ];
   }
 
   /** The actor's own student record and children (not taught students). */

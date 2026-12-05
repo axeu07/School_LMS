@@ -6,9 +6,9 @@ import { codeIn, startApi } from "./helpers.mjs";
 
 // Phase 4B.3 health and 4B.5 emergency on the server: care models, record
 // rules, privacy (no medical text in audit or notifications), notifications,
-// isolation, the module switch and erasure. Needs the notification kinds
-// "health" and "emergency" in InAppNotification_check (the diary session's
-// migration; locally apps/api/scripts/dev-care-notification-kinds.js).
+// isolation, the module switch and erasure. The notification kinds come
+// from 20261212110000_preschool_care_notification_kinds. 4B.7 adds the
+// coordinator scope and guardian erasure checks.
 const require = createRequire(import.meta.url);
 const { hashPassword } = require("../dist/modules/auth/password.js");
 
@@ -103,6 +103,17 @@ before(async () => {
           status: "Active",
         },
       },
+      // 4B.7: a class teacher who coordinates B without teaching it.
+      {
+        table: "teachers",
+        record: {
+          id: "t2",
+          name: "Cora Coordinator",
+          email: email("coordinator"),
+          availability: "",
+          status: "Active",
+        },
+      },
       {
         table: "sections",
         record: {
@@ -111,7 +122,7 @@ before(async () => {
           name: "B",
           year: "y",
           capacity: "20",
-          coordinator: "",
+          coordinator: "t2",
           status: "Active",
         },
       },
@@ -168,7 +179,7 @@ before(async () => {
     s2: doc.students.find((row) => row.code === "VH-2").id,
     x: doc.sections.find((row) => row.name === "A").id,
     z: doc.sections.find((row) => row.name === "B").id,
-    teacher: doc.teachers[0].id,
+    teacher: doc.teachers.find((row) => row.name === "Tara Teacher").id,
     guardian: doc.guardians[0].id,
   });
   await api.db.user.update({
@@ -705,6 +716,12 @@ test("export and erasure: masked third parties; profile and contacts deleted, in
     404,
   );
 
+  assert.ok(
+    (await api.db.emergencyBroadcastRecipient.count({
+      where: { schoolId: schools.a.id, guardianMembershipId: ids.guardian },
+    })) > 0,
+    "the guardian was an alert recipient before erasure",
+  );
   const asked = await post("/school/privacy/changes", tokens.parent, {
     changes: [
       {
@@ -727,6 +744,24 @@ test("export and erasure: masked third parties; profile and contacts deleted, in
   });
   assert.equal(done.status, 200, JSON.stringify(done.json));
   const where = { schoolId: schools.a.id };
+  // 4B.7 guardian erasure: s1 was Gita's only child, so her own care
+  // records (alert acknowledgements and alert notifications) go too.
+  assert.equal(
+    await api.db.emergencyBroadcastRecipient.count({
+      where: { ...where, guardianMembershipId: ids.guardian },
+    }),
+    0,
+  );
+  assert.equal(
+    await api.db.inAppNotification.count({
+      where: {
+        ...where,
+        recipientMembershipId: ids.guardian,
+        kind: "emergency",
+      },
+    }),
+    0,
+  );
   assert.equal(
     await api.db.healthProfile.count({
       where: { ...where, studentMembershipId: ids.s1 },
@@ -748,4 +783,36 @@ test("export and erasure: masked third parties; profile and contacts deleted, in
   assert.ok(kept[0].anonymisedAt);
   assert.equal(kept[0].kind, "Minor injury");
   assert.equal(await api.db.healthIncidentCorrection.count({ where }), 0);
+});
+
+test("4B.7: a class teacher who only coordinates a section sees its children", async (t) => {
+  if (!seeded) return t.skip("needs the seeded database");
+  await api.db.user.update({
+    where: { email: email("coordinator") },
+    data: { passwordHash: await hashPassword(password) },
+  });
+  const coordinator = (
+    await post("/auth/login", undefined, {
+      schoolCode: schools.a.code,
+      identifier: email("coordinator"),
+      password,
+    })
+  ).json.accessToken;
+  const added = await put("/school/emergency/contacts", schools.a.admin, {
+    student: ids.s2,
+    name: "Bina Two",
+    relation: "Mother",
+    phone: "98200 22002",
+  });
+  assert.equal(added.status, 200, JSON.stringify(added.json));
+  const seen = (await get("/school/emergency", coordinator)).json;
+  assert.ok(
+    seen.contacts.some((row) => row.student === ids.s2),
+    "the coordinated section's child is in scope",
+  );
+  const other = (await get("/school/emergency", tokens.teacher)).json;
+  assert.ok(
+    other.contacts.every((row) => row.student !== ids.s2),
+    "a teacher of another section still can't see them",
+  );
 });
