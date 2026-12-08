@@ -93,7 +93,7 @@ export function ServerAuditTrail() {
   return (
     <SectionCard
       title="Server audit trail"
-      description="Recorded by the ACADMAXIS server and can't be edited. The latest 200 events."
+      description="Recorded by the LessonBox server and can't be edited. The latest 200 events."
       className="page-section"
     >
       {error && (

@@ -48,7 +48,7 @@ model School {
   /// Short code people type on the sign-in page, stored upper case (e.g. WFA26).
   code                String                        @unique @db.VarChar(16)
   name                String                        @db.VarChar(160)
-  /// Sign-in address <subdomain>.acadmaxis…; also accepted on "find your school".
+  /// Sign-in address <subdomain>.lessonbox…; also accepted on "find your school".
   subdomain           String?                       @unique @db.VarChar(32)
   location            String?                       @db.VarChar(120)
   /// A logo as a data URL until file storage arrives (Phase 5).

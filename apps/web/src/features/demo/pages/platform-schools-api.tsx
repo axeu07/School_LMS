@@ -14,7 +14,7 @@ import type {
   SignInRole,
 } from "@/services/api-client";
 import { hasDemoWorkspace, syncBranding } from "@/services/api-session";
-import { initials } from "@/services/branding-model";
+import { initials, lessonBoxPrimary } from "@/services/branding-model";
 import { schools as demoSchools } from "@/mocks/schools";
 import { enterWorkspace, errorText } from "../../auth/api-entry";
 import { EmptyState } from "../dashboard-widgets";
@@ -99,6 +99,7 @@ const experienceFields = (catalog: Catalog | null) => [
     name: "signInRoles",
     label: "Who signs in",
     type: "checklist" as const,
+    section: "Sign-in and dashboard",
     hint: "School Admins always sign in. People in a role that doesn't sign in stay in the school's records.",
     options: signInOptions(catalog),
   },
@@ -106,6 +107,7 @@ const experienceFields = (catalog: Catalog | null) => [
     name: "dashboard",
     label: "Dashboard",
     type: "select" as const,
+    section: "Sign-in and dashboard",
     options: dashboardOptions(catalog),
   },
 ];
@@ -204,7 +206,12 @@ export function ApiSchoolsDirectory() {
         "Creates the school with its four roles and emails the School Admin a 72-hour code to set their password.",
       submitLabel: "Create school",
       fields: [
-        { name: "name", label: "School name", required: true },
+        {
+          name: "name",
+          label: "School name",
+          required: true,
+          section: "School details",
+        },
         {
           name: "code",
           label: "School code",
@@ -228,6 +235,7 @@ export function ApiSchoolsDirectory() {
           name: "modules",
           label: "Modules",
           type: "checklist",
+          section: "Modules",
           hint:
             "Switch on the modules agreed with this school. " +
             foundationNote(catalog),
@@ -237,11 +245,17 @@ export function ApiSchoolsDirectory() {
         {
           name: "primary",
           label: "Brand colour",
-          required: false,
-          hint: "#rrggbb, dark enough for white text. Can be changed later in branding.",
+          type: "colour",
+          section: "Branding",
+          hint: "Every colour here is readable with white text. It can be changed later in branding.",
         },
         { name: "tagline", label: "Tagline", required: false },
-        { name: "adminName", label: "School Admin's name", required: true },
+        {
+          name: "adminName",
+          label: "School Admin's name",
+          required: true,
+          section: "School Admin",
+        },
         {
           name: "adminEmail",
           label: "School Admin's email",
@@ -251,7 +265,7 @@ export function ApiSchoolsDirectory() {
       ],
       values: {
         status: "TRIAL",
-        primary: "#4937b8",
+        primary: lessonBoxPrimary,
         modules: switchable(catalog, defaults?.modules ?? []),
         signInRoles: defaults?.signInRoles ?? [],
         dashboard: defaults?.dashboard ?? "standard",
@@ -302,6 +316,7 @@ export function ApiSchoolsDirectory() {
           label: "Product",
           type: "select",
           options: productOptions(catalog),
+          section: "Product and status",
           hint: "A product sets defaults only. Changing it keeps this school's modules, sign-in and dashboard unless you also tick the box below.",
         },
         {
@@ -326,6 +341,7 @@ export function ApiSchoolsDirectory() {
           name: "modules",
           label: "Modules",
           type: "checklist",
+          section: "Modules",
           hint: foundationNote(catalog),
           options: moduleOptions(catalog),
         },

@@ -1,0 +1,180 @@
+/* ==========================================================================
+   LessonBox global theme: the default look of the whole app
+   --------------------------------------------------------------------------
+   Two brand colours only: Slate Blue #2F4A6D (primary) and Sky #6FA3D6
+   (accent). Everything else is white or a tint/shade of those two. Red,
+   amber and green appear only for error, warning and success.
+   See docs/brand/THEME_PROMPT.md.
+
+   Every screen reads these tokens. A school that picks its own brand colour
+   (School Branding) overrides them for its workspace through brandPalette()
+   in services/branding-model.ts; with no colour chosen it gets this theme.
+   ========================================================================== */
+
+:root {
+  /* ---------- Brand ---------- */
+  --lb-slate: #2f4a6d; /* primary */
+  --lb-sky: #6fa3d6; /* accent */
+  --lb-slate-hover: #26405f;
+  --lb-text: #1f3047;
+  --lb-text-muted: #596e8a;
+  --lb-on-primary: #ffffff;
+  --lb-muted-on-primary: #cbd2db;
+  --lb-border: #e6e9ee;
+  --lb-surface: #ffffff;
+  --lb-surface-muted: #f3f4f6;
+  --lb-background: #f7f8f9;
+  --lb-sky-soft: #eef4fa;
+  --lb-focus: #6fa3d6;
+  /* Charts: Slate Blue, Sky and their tints only. */
+  --lb-chart-1: #2f4a6d;
+  --lb-chart-2: #6fa3d6;
+  --lb-chart-3: #8292a7;
+  --lb-chart-4: #b7d1ea;
+  --lb-chart-5: #cbd2db;
+  /* Status (messages, validation and alerts only, never decoration). */
+  --lb-error: #b42318;
+  --lb-error-soft: #fef3f2;
+  --lb-warning: #b54708;
+  --lb-warning-soft: #fffaeb;
+  --lb-success: #067647;
+  --lb-success-soft: #ecfdf3;
+
+  /* ---------- Type and shape ---------- */
+  --heading-font:
+    var(--font-jakarta), var(--font-inter), "Segoe UI", system-ui, sans-serif;
+  --ui-font:
+    var(--font-inter), "Segoe UI", system-ui, -apple-system, sans-serif;
+  --radius: 14px;
+
+  /* ---------- App tokens (Tailwind and components) ---------- */
+  --background: var(--lb-background);
+  --foreground: var(--lb-text);
+  --card: var(--lb-surface);
+  --card-foreground: var(--lb-text);
+  --primary: var(--lb-slate);
+  --primary-strong: var(--lb-slate-hover);
+  --primary-foreground: var(--lb-on-primary);
+  --border: var(--lb-border);
+  --muted: var(--lb-text-muted);
+  --accent: var(--lb-sky-soft);
+  --school-accent: var(--lb-slate);
+  --school-soft: var(--lb-sky-soft);
+
+  /* ---------- Workspace tokens (--t-*, read by components) ---------- */
+  --t-1: var(--lb-slate);
+  --t-1-strong: var(--lb-slate-hover);
+  --t-1-light: var(--lb-sky);
+  --t-ink: var(--lb-text);
+  --t-soft: var(--lb-sky-soft);
+  --t-soft-2: var(--lb-surface-muted);
+  --t-line: var(--lb-border);
+  --t-glow: 47 74 109;
+  /* Flat colours: these used to be gradients. */
+  --t-grad: linear-gradient(var(--lb-slate), var(--lb-slate));
+  --t-grad-hover: linear-gradient(var(--lb-slate-hover), var(--lb-slate-hover));
+  --t-nav-active: var(--lb-sky-soft);
+  --t-meter: linear-gradient(var(--lb-sky), var(--lb-sky));
+  --t-bar-1: var(--lb-chart-4);
+  --t-bar-2: var(--lb-chart-2);
+  --t-bg: var(--lb-background);
+  --t-a1: transparent;
+  --t-a2: transparent;
+  --t-a3: transparent;
+  --t-a4: transparent;
+  --t-hero: var(--lb-surface);
+  --t-drift: 60s;
+  --tilt-max: 2;
+  --tint0-fg: var(--lb-slate);
+  --tint0-bg: var(--lb-sky-soft);
+  --tint1-fg: var(--lb-slate-hover);
+  --tint1-bg: var(--lb-border);
+  --tint2-fg: var(--lb-text);
+  --tint2-bg: var(--lb-surface-muted);
+  --tint3-fg: var(--lb-text-muted);
+  --tint3-bg: var(--lb-sky-soft);
+
+  /* Sidebar (brand-theme.css): Slate Blue with a Sky active indicator. */
+  --brand-deep: var(--lb-slate);
+  --brand-deep-soft: var(--lb-sky);
+}
+
+/* ---------- Base ---------- */
+h1,
+h2,
+h3,
+h4,
+.lb-wordmark {
+  font-family: var(--heading-font);
+}
+h1,
+h2,
+h3 {
+  color: var(--lb-text);
+}
+:focus-visible {
+  outline: 2px solid var(--lb-focus);
+  outline-offset: 2px;
+}
+a {
+  text-decoration-color: color-mix(in srgb, currentColor 45%, transparent);
+}
+
+/* ---------- Buttons ---------- */
+.button-primary {
+  background: var(--primary);
+  color: var(--lb-on-primary);
+  box-shadow: none;
+}
+.button-primary:hover {
+  background: var(--primary-strong);
+}
+.button-primary::after {
+  display: none;
+}
+.button-outline {
+  background: var(--lb-surface);
+  color: var(--primary);
+  border-color: var(--lb-border);
+}
+.button-outline:hover {
+  background: var(--lb-sky-soft);
+}
+
+/* ---------- Logo ---------- */
+.lb-logo {
+  display: inline-flex;
+  align-items: center;
+  line-height: 1;
+}
+.lb-logo-text {
+  display: grid;
+  gap: 0.45em;
+}
+.lb-wordmark {
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--lb-slate);
+  white-space: nowrap;
+}
+.lb-tagline {
+  font-family: var(--ui-font);
+  font-weight: 600;
+  letter-spacing: 0.28em;
+  color: var(--lb-text-muted);
+  white-space: nowrap;
+}
+.lb-logo[data-tone="dark"] .lb-wordmark {
+  color: #fff;
+}
+.lb-logo[data-tone="dark"] .lb-tagline {
+  color: var(--lb-muted-on-primary);
+}
+.lb-mark {
+  flex: none;
+  display: block;
+}
+/* Collapsed sidebar: mark only. */
+.app-shell[data-collapsed="true"] .lb-logo-text {
+  display: none;
+}

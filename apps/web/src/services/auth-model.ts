@@ -10,7 +10,6 @@ import { sha256 } from "./hash";
  */
 
 export const demoPassword = "Demo@1234";
-export const sessionTimeoutMinutes = 15;
 export const lockAfterFailures = 5;
 export const lockMinutes = 5;
 export const codeMinutes = 10;
@@ -366,12 +365,12 @@ export function requestCode(
     text:
       purpose === "otp"
         ? code +
-          " is your ACADMAXIS sign-in code. It expires in " +
+          " is your LessonBox sign-in code. It expires in " +
           codeMinutes +
           " minutes. Don't share it with anyone."
         : "Use code " +
           code +
-          " to reset your ACADMAXIS password. It expires in " +
+          " to reset your LessonBox password. It expires in " +
           codeMinutes +
           " minutes.",
     at: iso(now),
@@ -479,20 +478,13 @@ export function resetPassword(
           school: account!.school,
           channel: "Email" as const,
           to: account!.email,
-          text: "Your ACADMAXIS password was changed. If this wasn't you, contact your school office.",
+          text: "Your LessonBox password was changed. If this wasn't you, contact your school office.",
           at: iso(now),
         },
         ...result.auth.outbox,
       ].slice(0, 30),
     },
   };
-}
-
-export function sessionExpired(session: Session, now: Date) {
-  return (
-    now.getTime() - new Date(session.lastActive).getTime() >=
-    sessionTimeoutMinutes * 60_000
-  );
 }
 
 export function touchSession(auth: AuthState, now: Date): AuthState {

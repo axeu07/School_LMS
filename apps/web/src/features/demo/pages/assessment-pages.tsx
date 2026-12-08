@@ -192,7 +192,7 @@ function TeacherTests() {
           ? " · Students have started this test, so its questions are locked."
           : ""),
       fields: [
-        { name: "title", label: "Title" },
+        { name: "title", label: "Title", section: "Test details" },
         {
           name: "duration",
           label: "Time limit (minutes)",
@@ -206,6 +206,7 @@ function TeacherTests() {
           name: "questions",
           label: "Questions",
           type: "checklist",
+          section: "Questions",
           options,
           hint: "Choose from this subject's question bank.",
         },
@@ -523,15 +524,22 @@ function QuestionBank() {
     description:
       "Multiple choice with one correct answer. Tag it with a topic so it counts towards weak-topic analysis.",
     fields: [
-      { name: "topic", label: "Topic", type: "select", options: topics },
+      {
+        name: "topic",
+        label: "Topic",
+        type: "select",
+        options: topics,
+        section: "Question",
+      },
       { name: "text", label: "Question", type: "textarea" },
-      { name: "option0", label: "Option 1" },
+      { name: "option0", label: "Option 1", section: "Answer options" },
       { name: "option1", label: "Option 2" },
       { name: "option2", label: "Option 3", required: false },
       { name: "option3", label: "Option 4", required: false },
       {
         name: "answer",
         label: "Correct option",
+        section: "Correct answer",
         type: "select",
         options: [0, 1, 2, 3].map((index) => ({
           value: String(index),
@@ -1308,9 +1316,7 @@ function TestRunner({
 
 export function DailyQuiz() {
   const { records, actor } = useDemo();
-  const learning = withKnownAnswers(
-    useLearningState().schools[actor.school],
-  );
+  const learning = withKnownAnswers(useLearningState().schools[actor.school]);
   const now = useNow(60_000);
   const [round, setRound] = useState(0);
   const [answers, setAnswers] = useState<Record<string, number>>({});

@@ -59,11 +59,11 @@ export async function startApi() {
 
 /**
  * The one-time code in a message, read from the phrases the API uses ("the
- * code 123456", "Use code 123456", "123456 is your ACADMAXIS sign-in code").
+ * code 123456", "Use code 123456", "123456 is your LessonBox sign-in code").
  * Not just the first six digits: test school names and addresses carry a
  * random hex suffix, which is all digits about 6% of the time.
  */
 export const codeIn = (text) => {
-  const match = /\bcode (\d{6})\b|\b(\d{6}) is your ACADMAXIS\b/.exec(text ?? "");
+  const match = /\bcode (\d{6})\b|\b(\d{6}) is your LessonBox\b/.exec(text ?? "");
   return match?.[1] ?? match?.[2];
 };

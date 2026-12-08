@@ -1,7 +1,7 @@
 import type { SchoolId } from "@/types/demo";
 
 /**
- * Products ACADMAXIS sells from one platform. A product is a set of DEFAULTS
+ * Products LessonBox sells from one platform. A product is a set of DEFAULTS
  * for a school (modules, who signs in, which dashboard), not a plan, a price
  * or a restriction: the Super Admin can change any of it for any school.
  *

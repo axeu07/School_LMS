@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
+import { ColourChoice } from "@/features/brand/colour-choice";
 
 export type FieldOption = { value: string; label: string; group?: string };
 export type FormField = {
@@ -19,12 +20,19 @@ export type FormField = {
     | "password"
     | "select"
     | "checkbox"
-    | "checklist";
+    | "checklist"
+    /** A brand colour chosen by name; submits #rrggbb. */
+    | "colour";
   options?: FieldOption[];
   required?: boolean;
   hint?: string;
   min?: number;
   max?: number;
+  /**
+   * The step this field appears on. Longer forms are shown one step at a
+   * time; without sections the steps are made automatically (`stepsOf`).
+   */
+  section?: string;
 };
 export type FormConfig = {
   title: string;
@@ -48,6 +56,78 @@ function grouped(options: FieldOption[]) {
   return [...groups];
 }
 
+type Step = { title: string; fields: FormField[] };
+
+/** Forms this short (and without a checklist) stay on one page. */
+const SINGLE_PAGE_FIELDS = 5;
+/** Most fields per automatic step (tick boxes don't count). */
+const MAX_FIELDS_PER_STEP = 4;
+
+/**
+ * Splits a form into steps. Named sections are used when the form has them;
+ * otherwise each checklist gets its own step and the other fields are grouped
+ * a few at a time, so a long form is never one long scroll.
+ */
+export function stepsOf(fields: FormField[]): Step[] {
+  if (fields.some((field) => field.section)) {
+    const steps: Step[] = [];
+    for (const field of fields) {
+      const title = field.section ?? steps.at(-1)?.title ?? "Details";
+      const step = steps.find((item) => item.title === title);
+      if (step) step.fields.push(field);
+      else steps.push({ title, fields: [field] });
+    }
+    return steps;
+  }
+  const hasList = fields.some((field) => field.type === "checklist");
+  if (!hasList && fields.length <= SINGLE_PAGE_FIELDS)
+    return [{ title: "Details", fields }];
+  // Even steps: 6 fields make 3 + 3, not 4 + 2.
+  const simpleCount = fields.filter(
+    (field) => field.type !== "checkbox" && field.type !== "checklist",
+  ).length;
+  const perStep = Math.ceil(
+    simpleCount / Math.max(1, Math.ceil(simpleCount / MAX_FIELDS_PER_STEP)),
+  );
+  const steps: Step[] = [];
+  let current: Step | undefined;
+  let simple = 0;
+  for (const field of fields) {
+    if (field.type === "checklist") {
+      steps.push({ title: field.label, fields: [field] });
+      current = undefined;
+      continue;
+    }
+    // A tick box stays with the fields before it.
+    if (!current || (simple >= perStep && field.type !== "checkbox")) {
+      const first = !steps.some((item) => item.title === "Details");
+      current = { title: first ? "Details" : "More details", fields: [] };
+      steps.push(current);
+      simple = 0;
+    }
+    current.fields.push(field);
+    if (field.type !== "checkbox") simple += 1;
+  }
+  // Titles stay unique: More details, More details (2)...
+  const seen = new Map<string, number>();
+  return steps.map((step) => {
+    const count = (seen.get(step.title) ?? 0) + 1;
+    seen.set(step.title, count);
+    return count > 1
+      ? { ...step, title: step.title + " (" + count + ")" }
+      : step;
+  });
+}
+
+const controlsIn = (root: Element | null | undefined) =>
+  root
+    ? [
+        ...root.querySelectorAll<
+          HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement
+        >("input, select, textarea"),
+      ]
+    : [];
+
 /** A modal form driven by a field list. Pass `config` to open it. */
 export function FormDialog({
   config,
@@ -57,13 +137,37 @@ export function FormDialog({
   onClose: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
+  const form = useRef<HTMLFormElement>(null);
   const [error, setError] = useState("");
+  const [step, setStep] = useState(0);
   const [shown, setShown] = useState<{ config?: FormConfig; version: number }>({
     version: 0,
   });
   if (config !== shown.config) {
     setShown({ config, version: shown.version + 1 });
     setError("");
+    setStep(0);
+  }
+  const steps = config ? stepsOf(config.fields) : [];
+  const last = step >= steps.length - 1;
+
+  /** True when a step's fields are valid; otherwise shows the first problem. */
+  function stepValid(index: number) {
+    const invalid = controlsIn(
+      form.current?.querySelector('[data-step="' + index + '"]'),
+    ).find((control) => !control.checkValidity());
+    if (!invalid) return true;
+    setStep(index);
+    // Report it once its step is visible.
+    setTimeout(() => invalid.reportValidity(), 0);
+    return false;
+  }
+
+  /** Moving forward checks every step on the way; going back never does. */
+  function goTo(index: number) {
+    for (let at = step; at < index; at++) if (!stepValid(at)) return;
+    setError("");
+    setStep(index);
   }
 
   useEffect(() => {
@@ -76,6 +180,10 @@ export function FormDialog({
   function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!config) return;
+    // Enter on an earlier step moves on instead of saving.
+    if (!last) return goTo(step + 1);
+    for (let index = 0; index < steps.length; index++)
+      if (!stepValid(index)) return;
     const fail = (failure: unknown) => setError((failure as Error).message);
     try {
       const result = config.onSubmit(new FormData(event.currentTarget));
@@ -97,7 +205,13 @@ export function FormDialog({
       onClose={onClose}
     >
       {config && (
-        <form onSubmit={submit} key={shown.version}>
+        <form
+          ref={form}
+          onSubmit={submit}
+          key={shown.version}
+          noValidate
+          className={steps.length > 1 ? "stepped-form" : undefined}
+        >
           <div className="dialog-heading">
             <h2 id="form-dialog-title">{config.title}</h2>
             <button
@@ -109,115 +223,193 @@ export function FormDialog({
               <X size={18} aria-hidden="true" />
             </button>
           </div>
-          {config.description && (
+          {config.description && step === 0 && (
             <p className="muted-copy">{config.description}</p>
           )}
-          {config.fields.map((field) => {
-            const type = field.type ?? "text";
-            const current = value(field.name);
-            if (type === "checklist")
-              return (
-                <fieldset className="checklist" key={field.name}>
-                  <legend>{field.label}</legend>
-                  {field.hint && <p className="field-hint">{field.hint}</p>}
-                  {grouped(field.options ?? []).map(([group, options]) => (
-                    <div key={group}>
-                      {group && <strong>{group}</strong>}
-                      {options.map((option) => (
-                        <label key={option.value} className="check-row">
-                          <input
-                            type="checkbox"
-                            name={field.name}
-                            value={option.value}
-                            defaultChecked={
-                              Array.isArray(current) &&
-                              current.includes(option.value)
-                            }
-                          />
-                          {option.label}
-                        </label>
-                      ))}
-                    </div>
-                  ))}
-                  {!field.options?.length && (
-                    <p className="field-hint">Nothing to choose yet.</p>
-                  )}
-                </fieldset>
-              );
-            if (type === "checkbox")
-              return (
-                <label className="check-row" key={field.name}>
-                  <input
-                    type="checkbox"
-                    name={field.name}
-                    defaultChecked={current === true}
-                  />
-                  {field.label}
-                </label>
-              );
-            return (
-              <label key={field.name}>
-                {field.label}
-                {type === "select" ? (
-                  <select
-                    name={field.name}
-                    required={field.required !== false}
-                    defaultValue={typeof current === "string" ? current : ""}
+          {steps.length > 1 && (
+            <ol className="form-steps" aria-label="Steps">
+              {steps.map((item, index) => (
+                <li key={item.title}>
+                  <button
+                    type="button"
+                    className={
+                      index === step ? "active" : index < step ? "done" : ""
+                    }
+                    aria-current={index === step ? "step" : undefined}
+                    onClick={() => goTo(index)}
                   >
-                    <option value="" disabled>
-                      Select {field.label.toLowerCase()}
-                    </option>
-                    {grouped(field.options ?? []).map(([group, options]) =>
-                      group ? (
-                        <optgroup label={group} key={group}>
+                    <span className="form-step-number" aria-hidden="true">
+                      {index + 1}
+                    </span>
+                    <span className="form-step-title">{item.title}</span>
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+          {steps.map((item, index) => (
+            <div
+              key={item.title}
+              className="form-step"
+              data-step={index}
+              hidden={index !== step}
+            >
+              {steps.length > 1 && (
+                <h3 className="form-step-heading">
+                  Step {index + 1} of {steps.length}: {item.title}
+                </h3>
+              )}
+              {item.fields.map((field) => {
+                const type = field.type ?? "text";
+                const current = value(field.name);
+                if (type === "checklist")
+                  return (
+                    <fieldset className="checklist" key={field.name}>
+                      <legend>{field.label}</legend>
+                      {field.hint && <p className="field-hint">{field.hint}</p>}
+                      {grouped(field.options ?? []).map(([group, options]) => (
+                        <div key={group}>
+                          {group && <strong>{group}</strong>}
                           {options.map((option) => (
-                            <option key={option.value} value={option.value}>
+                            <label key={option.value} className="check-row">
+                              <input
+                                type="checkbox"
+                                name={field.name}
+                                value={option.value}
+                                defaultChecked={
+                                  Array.isArray(current) &&
+                                  current.includes(option.value)
+                                }
+                              />
                               {option.label}
-                            </option>
+                            </label>
                           ))}
-                        </optgroup>
-                      ) : (
-                        options.map((option) => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))
-                      ),
+                        </div>
+                      ))}
+                      {!field.options?.length && (
+                        <p className="field-hint">Nothing to choose yet.</p>
+                      )}
+                    </fieldset>
+                  );
+                if (type === "colour")
+                  return (
+                    <div key={field.name}>
+                      <ColourChoice
+                        name={field.name}
+                        label={field.label}
+                        defaultValue={
+                          typeof current === "string" ? current : undefined
+                        }
+                      />
+                      {field.hint && (
+                        <span className="field-hint">{field.hint}</span>
+                      )}
+                    </div>
+                  );
+                if (type === "checkbox")
+                  return (
+                    <label className="check-row" key={field.name}>
+                      <input
+                        type="checkbox"
+                        name={field.name}
+                        defaultChecked={current === true}
+                      />
+                      {field.label}
+                    </label>
+                  );
+                return (
+                  <label key={field.name}>
+                    {field.label}
+                    {type === "select" ? (
+                      <select
+                        name={field.name}
+                        required={field.required !== false}
+                        defaultValue={
+                          typeof current === "string" ? current : ""
+                        }
+                      >
+                        <option value="" disabled>
+                          Select {field.label.toLowerCase()}
+                        </option>
+                        {grouped(field.options ?? []).map(([group, options]) =>
+                          group ? (
+                            <optgroup label={group} key={group}>
+                              {options.map((option) => (
+                                <option key={option.value} value={option.value}>
+                                  {option.label}
+                                </option>
+                              ))}
+                            </optgroup>
+                          ) : (
+                            options.map((option) => (
+                              <option key={option.value} value={option.value}>
+                                {option.label}
+                              </option>
+                            ))
+                          ),
+                        )}
+                      </select>
+                    ) : type === "textarea" ? (
+                      <textarea
+                        name={field.name}
+                        required={field.required !== false}
+                        defaultValue={
+                          typeof current === "string" ? current : ""
+                        }
+                      />
+                    ) : (
+                      <input
+                        name={field.name}
+                        type={type}
+                        min={field.min}
+                        max={field.max}
+                        step={type === "number" ? "any" : undefined}
+                        required={field.required !== false}
+                        defaultValue={
+                          typeof current === "string" ? current : ""
+                        }
+                      />
                     )}
-                  </select>
-                ) : type === "textarea" ? (
-                  <textarea
-                    name={field.name}
-                    required={field.required !== false}
-                    defaultValue={typeof current === "string" ? current : ""}
-                  />
-                ) : (
-                  <input
-                    name={field.name}
-                    type={type}
-                    min={field.min}
-                    max={field.max}
-                    step={type === "number" ? "any" : undefined}
-                    required={field.required !== false}
-                    defaultValue={typeof current === "string" ? current : ""}
-                  />
-                )}
-                {field.hint && <span className="field-hint">{field.hint}</span>}
-              </label>
-            );
-          })}
+                    {field.hint && (
+                      <span className="field-hint">{field.hint}</span>
+                    )}
+                  </label>
+                );
+              })}
+            </div>
+          ))}
           {error && <p role="alert">{error}</p>}
           <div className="academic-toolbar">
-            <button
-              type="button"
-              className="button button-outline"
-              onClick={onClose}
-            >
-              Cancel
-            </button>
-            <button type="submit" className="button button-primary">
-              {config.submitLabel ?? "Save"}
-            </button>
+            {step > 0 ? (
+              <button
+                type="button"
+                className="button button-outline"
+                onClick={() => goTo(step - 1)}
+              >
+                Back
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="button button-outline"
+                onClick={onClose}
+              >
+                Cancel
+              </button>
+            )}
+            {last ? (
+              <button type="submit" className="button button-primary">
+                {config.submitLabel ?? "Save"}
+              </button>
+            ) : (
+              <button
+                type="button"
+                className="button button-primary"
+                onClick={() => goTo(step + 1)}
+              >
+                Next
+              </button>
+            )}
           </div>
         </form>
       )}

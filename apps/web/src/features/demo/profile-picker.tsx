@@ -57,7 +57,7 @@ const groups: { id: string; title: string; note: string; cards: Card[] }[] = [
   }),
   {
     id: "platform",
-    title: "ACADMAXIS platform",
+    title: "LessonBox platform",
     note: "Every school on the platform",
     cards: [{ role: "super-admin", senior: false }],
   },
@@ -89,7 +89,7 @@ export function ProfilePicker() {
         <DemoBanner />
         <h1>Choose your demo profile.</h1>
         <p>
-          Step into a fictional workspace and see ACADMAXIS from a different
+          Step into a fictional workspace and see LessonBox from a different
           perspective.
         </p>
         {groups.map((group) => (

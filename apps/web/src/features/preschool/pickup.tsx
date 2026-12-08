@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FormSteps } from "@/features/demo/form-steps";
 import {
   BusFront,
   CircleCheck,
@@ -763,81 +764,101 @@ function PassDialog({
           onSave(form);
         }}
       >
-        <label>
-          Who is picking up?
-          <input
-            required
-            value={form.name}
-            onChange={(e) => set({ name: e.target.value })}
-          />
-        </label>
-        <div className="field-row">
-          <label>
-            Relation
-            <input
-              required
-              placeholder="e.g. Aunt"
-              value={form.relation}
-              onChange={(e) => set({ relation: e.target.value })}
-            />
-          </label>
-          <label>
-            Their mobile
-            <input
-              required
-              inputMode="tel"
-              value={form.phone}
-              onChange={(e) => set({ phone: e.target.value })}
-            />
-          </label>
-        </div>
-        <div className="field-row">
-          <label>
-            Date
-            <input
-              type="date"
-              required
-              min={today}
-              max={addDays(today, 7)}
-              value={form.date}
-              onChange={(e) => set({ date: e.target.value })}
-            />
-          </label>
-          <label>
-            Pickup time
-            <input
-              type="time"
-              required
-              value={form.time}
-              onChange={(e) => set({ time: e.target.value })}
-            />
-          </label>
-        </div>
-        <label>
-          Note for the teacher (optional)
-          <input
-            maxLength={200}
-            value={form.note}
-            onChange={(e) => set({ note: e.target.value })}
-          />
-        </label>
-        <p className="field-hint">
-          We&apos;ll create a QR pass and a 6-digit OTP. The pass works once, on
-          the chosen day only, around the pickup time. The person also shows a
-          photo ID at the gate.
-        </p>
-        <div className="academic-toolbar">
-          <button
-            type="button"
-            className="button button-outline"
-            onClick={onClose}
-          >
-            Cancel
-          </button>
-          <button type="submit" className="button button-primary">
-            Create pass
-          </button>
-        </div>
+        <FormSteps
+          steps={[
+            {
+              title: "Person",
+              content: (
+                <>
+                  <label>
+                    Who is picking up?
+                    <input
+                      required
+                      value={form.name}
+                      onChange={(e) => set({ name: e.target.value })}
+                    />
+                  </label>
+                  <div className="field-row">
+                    <label>
+                      Relation
+                      <input
+                        required
+                        placeholder="e.g. Aunt"
+                        value={form.relation}
+                        onChange={(e) => set({ relation: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Their mobile
+                      <input
+                        required
+                        inputMode="tel"
+                        value={form.phone}
+                        onChange={(e) => set({ phone: e.target.value })}
+                      />
+                    </label>
+                  </div>
+                </>
+              ),
+            },
+            {
+              title: "When",
+              content: (
+                <>
+                  <div className="field-row">
+                    <label>
+                      Date
+                      <input
+                        type="date"
+                        required
+                        min={today}
+                        max={addDays(today, 7)}
+                        value={form.date}
+                        onChange={(e) => set({ date: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Pickup time
+                      <input
+                        type="time"
+                        required
+                        value={form.time}
+                        onChange={(e) => set({ time: e.target.value })}
+                      />
+                    </label>
+                  </div>
+                  <label>
+                    Note for the teacher (optional)
+                    <input
+                      maxLength={200}
+                      value={form.note}
+                      onChange={(e) => set({ note: e.target.value })}
+                    />
+                  </label>
+                  <p className="field-hint">
+                    We&apos;ll create a QR pass and a 6-digit OTP. The pass
+                    works once, on the chosen day only, around the pickup time.
+                    The person also shows a photo ID at the gate.
+                  </p>
+                </>
+              ),
+            },
+          ]}
+          cancel={
+            <button
+              type="button"
+              className="button button-outline"
+              onClick={onClose}
+            >
+              Cancel
+            </button>
+          }
+          actions={
+            <button type="submit" className="button button-primary">
+              Create pass
+            </button>
+          }
+        />
       </form>
     </Modal>
   );

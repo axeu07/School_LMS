@@ -15,6 +15,7 @@ import {
 import { updateAcademicState } from "@/services/academic-store";
 import { Plus } from "lucide-react";
 import { usePeopleAccounts } from "./people-accounts";
+import { FormSteps } from "./form-steps";
 
 type Field = [
   key: string,
@@ -390,6 +391,15 @@ export function AcademicWorkspace({
       : undefined;
   const linking = linkTarget(typedEmail);
 
+  /**
+   * Adding a student also enrols them; adding a parent also links their
+   * child. One form, in two steps, instead of two pages.
+   */
+  const combined =
+    editing && !editing.id && (table === "students" || table === "guardians")
+      ? table
+      : undefined;
+
   function openForm(row?: Record<string, string>) {
     setEditing(row ?? {});
     setTypedEmail("");
@@ -400,9 +410,15 @@ export function AcademicWorkspace({
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const all = Object.fromEntries(new FormData(event.currentTarget)) as Record<
+      string,
+      string
+    >;
+    // Fields of the record itself; "also." fields belong to the combined
+    // steps (class, parent or child) and become records of their own.
     const fields = Object.fromEntries(
-      new FormData(event.currentTarget),
-    ) as Record<string, string>;
+      Object.entries(all).filter(([key]) => !key.startsWith("also.")),
+    );
     const linked = linkTarget(fields.email ?? "");
     const id = editing?.id ?? linked?.id ?? crypto.randomUUID();
     // A linked person keeps their one name: it's shared by both roles.
@@ -410,10 +426,51 @@ export function AcademicWorkspace({
       ? { ...fields, id, name: linked.name }
       : { ...fields, id };
     try {
-      updateAcademicState((state) =>
-        saveAcademicRecord(state, actor, table, record as Entry<typeof table>),
+      // One update: the student (or parent), their class and their link are
+      // saved together, so a failure leaves nothing half-done.
+      updateAcademicState((state) => {
+        let next = saveAcademicRecord(
+          state,
+          actor,
+          table,
+          record as Entry<typeof table>,
+        );
+        if (combined === "students") {
+          if (all["also.section"])
+            next = saveAcademicRecord(next, actor, "enrollments", {
+              id: crypto.randomUUID(),
+              student: id,
+              section: all["also.section"],
+              status: "Enrolled",
+            });
+        }
+        if (combined === "guardians" && all["also.student"])
+          next = saveAcademicRecord(next, actor, "links", {
+            id: crypto.randomUUID(),
+            guardian: id,
+            student: all["also.student"],
+            relationship: all["also.relationship"] || "Parent",
+            // Unless chosen, the first parent linked becomes the primary
+            // contact; adding a second parent doesn't replace them.
+            primary:
+              all["also.primary"] ||
+              (school.links.some(
+                (item) =>
+                  item.student === all["also.student"] &&
+                  item.primary === "Yes",
+              )
+                ? "No"
+                : "Yes"),
+          });
+        return next;
+      });
+      setNotice(
+        combined === "students"
+          ? "Student saved" + (all["also.section"] ? " and enrolled" : "") + "."
+          : combined === "guardians" && all["also.student"]
+            ? "Parent saved and linked to their child."
+            : "Record saved.",
       );
-      setNotice("Record saved.");
       formDialog.current?.close();
     } catch (failure) {
       setError((failure as Error).message);
@@ -444,6 +501,77 @@ export function AcademicWorkspace({
     setConfirmation(id);
     confirmDialog.current?.showModal();
   }
+
+  /** The record's own fields, as in every Add or Edit form. */
+  const recordFields = definition.fields.map(
+    ([key, title, source, optional]) => (
+      <label key={key}>
+        {title}
+        {source ? (
+          <select
+            name={key}
+            required={!optional}
+            defaultValue={editing?.[key] ?? ""}
+          >
+            <option value="">
+              {optional ? "None" : "Select " + title.toLowerCase()}
+            </option>
+            {Array.isArray(source)
+              ? source.map((item) => <option key={item}>{item}</option>)
+              : school[source].map(({ id }) => (
+                  <option key={id} value={id}>
+                    {label(school, source, id)}
+                  </option>
+                ))}
+          </select>
+        ) : key === "message" ? (
+          <textarea name={key} defaultValue={editing?.[key]} required />
+        ) : (
+          <input
+            name={key}
+            type={fieldType(key, table)}
+            defaultValue={editing?.[key]}
+            required={!optional && key !== "availability"}
+            onChange={
+              key === "email"
+                ? (event) => setTypedEmail(event.target.value)
+                : undefined
+            }
+          />
+        )}
+        {key === "email" && linking && (
+          <small className="field-hint" role="status">
+            {linking.name} is already{" "}
+            {table === "guardians" ? "a teacher" : "a parent or guardian"} at
+            this school. Saving adds the{" "}
+            {table === "guardians" ? "Parent/Guardian" : "Teacher"} role to the
+            same person, who keeps one sign-in.
+          </small>
+        )}
+      </label>
+    ),
+  );
+  /** How a parent is related to the child, for the combined steps. */
+  const relationshipFields = (
+    <>
+      <label>
+        Relationship
+        <select name="also.relationship" defaultValue="Parent">
+          {["Parent", "Guardian", "Grandparent", "Other"].map((item) => (
+            <option key={item}>{item}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Primary contact
+        <select name="also.primary" defaultValue="">
+          <option value="">Yes, if the child has none yet</option>
+          <option>Yes</option>
+          <option>No</option>
+        </select>
+      </label>
+    </>
+  );
 
   const detailPanel = selected && (
     <section className="academic-detail" aria-label="Record details">
@@ -876,56 +1004,101 @@ export function AcademicWorkspace({
         <h2 id="academic-form-title">
           {editing?.id ? "Edit record" : "Add record"}
         </h2>
-        {editing && (
+        {editing && combined && (
           <form onSubmit={save} key={formVersion}>
-            {definition.fields.map(([key, title, source, optional]) => (
-              <label key={key}>
-                {title}
-                {source ? (
-                  <select
-                    name={key}
-                    required={!optional}
-                    defaultValue={editing[key] ?? ""}
-                  >
-                    <option value="">
-                      {optional ? "None" : "Select " + title.toLowerCase()}
-                    </option>
-                    {Array.isArray(source)
-                      ? source.map((item) => <option key={item}>{item}</option>)
-                      : school[source].map(({ id }) => (
-                          <option key={id} value={id}>
-                            {label(school, source, id)}
-                          </option>
-                        ))}
-                  </select>
-                ) : key === "message" ? (
-                  <textarea name={key} defaultValue={editing[key]} required />
-                ) : (
-                  <input
-                    name={key}
-                    type={fieldType(key, table)}
-                    defaultValue={editing[key]}
-                    required={!optional && key !== "availability"}
-                    onChange={
-                      key === "email"
-                        ? (event) => setTypedEmail(event.target.value)
-                        : undefined
-                    }
-                  />
-                )}
-                {key === "email" && linking && (
-                  <small className="field-hint" role="status">
-                    {linking.name} is already{" "}
-                    {table === "guardians"
-                      ? "a teacher"
-                      : "a parent or guardian"}{" "}
-                    at this school. Saving adds the{" "}
-                    {table === "guardians" ? "Parent/Guardian" : "Teacher"} role
-                    to the same person, who keeps one sign-in.
-                  </small>
-                )}
-              </label>
-            ))}
+            <FormSteps
+              steps={[
+                {
+                  title: combined === "students" ? "Student" : "Parent",
+                  content: recordFields,
+                },
+                ...(combined === "students"
+                  ? [
+                      {
+                        title: "Class",
+                        content: (
+                          <label>
+                            Class and section
+                            <select name="also.section" defaultValue="">
+                              <option value="">Enrol later</option>
+                              {school.sections
+                                .filter(
+                                  (item) =>
+                                    item.status === "Active" &&
+                                    school.years.find(
+                                      (year) => year.id === item.year,
+                                    )?.status !== "Archived",
+                                )
+                                .map(({ id, capacity }) => {
+                                  const full =
+                                    school.enrollments.filter(
+                                      (item) =>
+                                        item.section === id &&
+                                        item.status === "Enrolled",
+                                    ).length >= +capacity;
+                                  return (
+                                    <option key={id} value={id} disabled={full}>
+                                      {label(school, "sections", id)}
+                                      {full ? " (full)" : ""}
+                                    </option>
+                                  );
+                                })}
+                            </select>
+                            <span className="field-hint">
+                              The student is enrolled in this class straight
+                              away.
+                            </span>
+                          </label>
+                        ),
+                      },
+                    ]
+                  : [
+                      {
+                        title: "Child",
+                        content: (
+                          <>
+                            <label>
+                              Child
+                              <select name="also.student" defaultValue="">
+                                <option value="">Link later</option>
+                                {school.students.map(({ id }) => (
+                                  <option key={id} value={id}>
+                                    {label(school, "students", id)}
+                                  </option>
+                                ))}
+                              </select>
+                              <span className="field-hint">
+                                More children can be linked later from Guardian
+                                relationships.
+                              </span>
+                            </label>
+                            {relationshipFields}
+                          </>
+                        ),
+                      },
+                    ]),
+              ]}
+              cancel={
+                <button
+                  type="button"
+                  className="button button-outline"
+                  onClick={() => formDialog.current?.close()}
+                >
+                  Cancel
+                </button>
+              }
+              actions={
+                <button type="submit" className="button button-primary">
+                  {combined === "students" ? "Save student" : "Save parent"}
+                </button>
+              }
+            />
+            {error && <p role="alert">{error}</p>}
+          </form>
+        )}
+        {editing && !combined && (
+          <form onSubmit={save} key={formVersion}>
+            {recordFields}
             {error && <p role="alert">{error}</p>}
             <div className="academic-toolbar">
               <button

@@ -21,10 +21,10 @@
 .leave-filters input[type="date"],
 .leave-inline-label select {
   min-height: 40px;
-  border: 1px solid #d5d8e6;
+  border: 1px solid #b7d1ea;
   border-radius: 9px;
   padding: 0.45rem 0.7rem;
-  background: #fff;
+  background: #ffffff;
   font-size: 0.9rem;
 }
 .leave-search {
@@ -49,7 +49,7 @@
 }
 .leave-table .leave-reason {
   max-width: 18rem;
-  color: #3f4462;
+  color: #2f4a6d;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
@@ -75,7 +75,7 @@
   background: transparent;
 }
 .leave-drawer::backdrop {
-  background: #15172a66;
+  background: #1f304766;
 }
 .leave-drawer[open] .leave-drawer-panel {
   animation: leave-slide 0.2s ease-out;
@@ -90,8 +90,8 @@
   display: grid;
   grid-template-rows: auto 1fr auto;
   height: 100%;
-  background: #fff;
-  box-shadow: -12px 0 40px #1b1d3a26;
+  background: #ffffff;
+  box-shadow: -12px 0 40px #1f304726;
 }
 .leave-drawer-head {
   display: flex;
@@ -127,7 +127,7 @@
   gap: 0.5rem;
   padding: 0.85rem 1.25rem;
   border-top: 1px solid var(--border);
-  background: #fafafe;
+  background: #ffffff;
 }
 .leave-drawer-foot:empty {
   display: none;
@@ -138,7 +138,7 @@
   gap: 0.75rem 1rem;
   padding: 0.9rem;
   border-radius: 12px;
-  background: #f7f7fc;
+  background: #f7f8f9;
 }
 .leave-facts dt {
   color: var(--muted);
@@ -161,7 +161,7 @@
   margin-bottom: 0.4rem;
 }
 .leave-block > p {
-  color: #2f3452;
+  color: #2f4a6d;
   font-size: 0.9rem;
 }
 .leave-remark {
@@ -177,7 +177,7 @@
   gap: 0.4rem;
   margin-top: 0.5rem;
   padding: 0.5rem 0.7rem;
-  border: 1px dashed #c9cbe0;
+  border: 1px dashed #b7d1ea;
   border-radius: 9px;
   font-size: 0.85rem;
   font-weight: 600;
@@ -205,7 +205,7 @@
   top: 28px;
   bottom: 0;
   width: 2px;
-  background: #e6e7f2;
+  background: #eef4fa;
 }
 .leave-timeline-dot {
   flex: none;
@@ -214,12 +214,12 @@
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: #eef0f8;
-  color: #4b536b;
+  background: #eef4fa;
+  color: #2f4a6d;
 }
 [data-action="approved"] .leave-timeline-dot {
   background: #ddf5ef;
-  color: #11665c;
+  color: #2f4a6d;
 }
 [data-action="rejected"] .leave-timeline-dot,
 [data-action="cancelled"] .leave-timeline-dot {
@@ -227,8 +227,8 @@
   color: #a3212f;
 }
 [data-action="forwarded"] .leave-timeline-dot {
-  background: #e7f0ff;
-  color: #1f4f96;
+  background: #eef4fa;
+  color: #2f4a6d;
 }
 .leave-timeline strong {
   display: block;
@@ -241,7 +241,7 @@
 .leave-timeline p {
   margin-top: 0.25rem;
   font-size: 0.85rem;
-  color: #2f3452;
+  color: #2f4a6d;
 }
 
 /* Lists */
@@ -261,7 +261,7 @@
   gap: 0.5rem 1rem;
   padding: 0.6rem 0.75rem;
   border-radius: 10px;
-  background: #f7f7fc;
+  background: #f7f8f9;
   font-size: 0.85rem;
 }
 .leave-history-list li > span:first-child,
@@ -284,10 +284,10 @@
 }
 .leave-sessions select {
   min-height: 36px;
-  border: 1px solid #d5d8e6;
+  border: 1px solid #b7d1ea;
   border-radius: 8px;
   padding: 0.3rem 0.5rem;
-  background: #fff;
+  background: #ffffff;
   font-size: 0.85rem;
 }
 .leave-upcoming > li {
@@ -312,7 +312,7 @@
   padding: 0.85rem;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fff;
+  background: #ffffff;
 }
 .alert-list > li > svg {
   flex: none;
@@ -320,7 +320,7 @@
   color: #a3212f;
 }
 .alert-list > li.is-resolved > svg {
-  color: #11665c;
+  color: #2f4a6d;
 }
 .alert-list > li.is-active {
   border-color: #f4c6cb;
@@ -409,7 +409,7 @@
   font-size: 0.72rem;
   font-weight: 720;
   text-transform: uppercase;
-  color: #5b6079;
+  color: #1f3047;
   text-align: center;
 }
 .leave-calendar-cell {
@@ -419,7 +419,7 @@
   min-height: 5.2rem;
   padding: 0.35rem;
   border-radius: 9px;
-  background: #f7f7fc;
+  background: #f7f8f9;
 }
 .leave-calendar-cell.is-empty {
   background: transparent;
@@ -431,7 +431,7 @@
 .leave-calendar-day {
   font-size: 0.75rem;
   font-weight: 700;
-  color: #5b6079;
+  color: #1f3047;
 }
 .leave-chip {
   overflow: hidden;
@@ -445,7 +445,7 @@
 }
 .leave-chip.is-approved {
   background: #ddf5ef;
-  color: #11665c;
+  color: #2f4a6d;
 }
 .leave-chip.is-pending {
   background: #fff0de;
@@ -468,8 +468,8 @@
   gap: 0.8rem;
 }
 .leave-form-grid input[readonly] {
-  background: #f6f7fb;
-  color: #4b536b;
+  background: #f7f8f9;
+  color: #2f4a6d;
 }
 .leave-duration {
   display: flex;
@@ -481,7 +481,7 @@
   margin-bottom: 0.35rem;
   font-size: 0.85rem;
   font-weight: 650;
-  color: #3b4060;
+  color: #2f4a6d;
 }
 .leave-duration .field-hint {
   flex-basis: 100%;
@@ -494,7 +494,7 @@
   gap: 0.6rem;
   padding: 0.85rem;
   border-radius: 12px;
-  background: #f7f7fc;
+  background: #f7f8f9;
 }
 .leave-warning {
   padding: 0.6rem 0.8rem;
@@ -518,10 +518,10 @@
   max-width: min(420px, calc(100vw - 2rem));
   padding: 0.7rem 0.6rem 0.7rem 0.9rem;
   border-radius: 12px;
-  background: #1c1f3a;
-  color: #fff;
+  background: #1f3047;
+  color: #ffffff;
   font-size: 0.88rem;
-  box-shadow: 0 10px 30px #1b1d3a40;
+  box-shadow: 0 10px 30px #1f304740;
   animation: leave-slide 0.2s ease-out;
 }
 .leave-toast.tone-success > svg {
@@ -531,7 +531,7 @@
   color: #fca5ae;
 }
 .leave-toast .icon-button {
-  color: #c9cbe0;
+  color: #cbd2db;
 }
 
 /* Dashboard widget */
@@ -555,7 +555,7 @@
   gap: 0.1rem;
   padding: 0.65rem 0.8rem;
   border-radius: 10px;
-  background: #f7f7fc;
+  background: #f7f8f9;
 }
 .leave-figure strong {
   font-size: 1.35rem;
@@ -570,7 +570,7 @@
   color: #8a4b0f;
 }
 .leave-figure.tone-success strong {
-  color: #11665c;
+  color: #2f4a6d;
 }
 .leave-figure.tone-danger strong {
   color: #a3212f;
@@ -598,10 +598,10 @@
   min-width: 17px;
   height: 17px;
   padding: 0 4px;
-  border: 2px solid #fff;
+  border: 2px solid #ffffff;
   border-radius: 10px;
   background: #d6344a;
-  color: #fff;
+  color: #ffffff;
   font-size: 0.62rem;
   font-weight: 800;
   line-height: 13px;
@@ -620,14 +620,14 @@
   border-radius: 8px;
 }
 .leave-notices a:hover {
-  background: #eeeff8;
+  background: #eef4fa;
 }
 .leave-notices small {
-  color: #8a8ea8;
+  color: #596e8a;
   font-size: 0.72rem;
 }
 .leave-notices li.is-unread {
-  background: #eef0ff;
+  background: #f7f8f9;
 }
 .leave-notices li.is-alert {
   box-shadow: inset 3px 0 0 #d6344a;

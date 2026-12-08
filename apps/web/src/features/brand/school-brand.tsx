@@ -5,10 +5,13 @@ import Link from "next/link";
 import { ImageUp, RotateCcw, Save } from "lucide-react";
 import type { DemoRole, SchoolId } from "@/types/demo";
 import { schools } from "@/mocks/schools";
+import { ColourChoice } from "@/features/brand/colour-choice";
 import {
+  brandColourName,
   brandPalette,
   contrastRatio,
   initials,
+  lessonBoxPrimary,
   maxLogoLength,
   saveBranding,
   type SchoolBranding,
@@ -71,7 +74,7 @@ export function SchoolBrand({
         <strong>{branding.displayName}</strong>
         <small>
           {schools.find((item) => item.id === school)?.location ??
-            "Powered by ACADMAXIS"}
+            "Powered by LessonBox"}
         </small>
       </span>
     </Link>
@@ -206,34 +209,31 @@ export function BrandingEditor({
             maxLength={120}
           />
         </label>
-        <div className="field-row">
-          <label>
-            Brand colour
-            <span className="colour-field">
-              <input
-                type="color"
-                value={validColour ? draft.primary : "#4937b8"}
-                onChange={(event) => set({ primary: event.target.value })}
-                aria-label="Pick brand colour"
-              />
-              <input
-                value={draft.primary}
-                onChange={(event) => set({ primary: event.target.value })}
-                pattern="#[0-9a-fA-F]{6}"
-                aria-label="Brand colour hex code"
-              />
-            </span>
-            <span
-              className={"field-hint" + (ratio && ratio < 4.5 ? " is-bad" : "")}
-            >
-              {validColour
-                ? "Contrast with white text " +
-                  ratio +
-                  ":1 " +
-                  (ratio >= 4.5 ? "✓ readable" : "✗ too light (needs 4.5:1)")
-                : "Enter a colour like #4937b8."}
-            </span>
+        <div>
+          <ColourChoice
+            name="primary"
+            label="Brand colour"
+            value={draft.primary}
+            onChange={(primary) => set({ primary })}
+          />
+          <label className="colour-custom">
+            <input
+              type="color"
+              value={validColour ? draft.primary : lessonBoxPrimary}
+              onChange={(event) => set({ primary: event.target.value })}
+            />
+            Or pick another colour
           </label>
+          {/* Every named colour is readable; only a custom one needs a check. */}
+          {validColour && !brandColourName(draft.primary) && (
+            <span className={"field-hint" + (ratio < 4.5 ? " is-bad" : "")}>
+              {ratio >= 4.5
+                ? "✓ Readable with white text."
+                : "✗ Too light for white text. Choose a darker colour."}
+            </span>
+          )}
+        </div>
+        <div className="field-row">
           <label>
             School code
             <input
@@ -260,7 +260,7 @@ export function BrandingEditor({
               maxLength={32}
               required
             />
-            <span>.acadmaxis.example</span>
+            <span>.lessonbox.example</span>
           </span>
           <span className="field-hint">
             Planned for production; the demo uses the school code.

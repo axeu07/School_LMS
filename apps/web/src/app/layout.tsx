@@ -1,6 +1,6 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Fraunces, Inter, Nunito } from "next/font/google";
+import { Fraunces, Inter, Plus_Jakarta_Sans } from "next/font/google";
 import "@/styles/globals.css";
 import "@/styles/growth-and-assistant.css";
 import "@/styles/leave.css";
@@ -11,23 +11,27 @@ import "@/styles/role-themes.css";
 import "@/styles/senior-student.css";
 import "@/styles/dashboard-glance.css";
 import "@/styles/dashboard.css";
+// The LessonBox global theme: loaded after the component styles so its
+// tokens and rules are the default everywhere.
+import "@/styles/theme.css";
 import "@/styles/preschool.css";
+import "@/styles/brand-theme.css";
 import { MotionLayer } from "@/components/common/motion-layer";
 
-// Self-hosted variable font: crisp hinting at every weight (incl. 650/750)
-// and identical rendering across Windows, macOS and mobile.
+// Self-hosted variable fonts (next/font): Inter for body and UI, Plus Jakarta
+// Sans for the logo and headings.
 const inter = Inter({
   subsets: ["latin"],
   display: "swap",
   variable: "--font-inter",
 });
-// Rounded, friendly face for the student workspace.
-const nunito = Nunito({
+const jakarta = Plus_Jakarta_Sans({
   subsets: ["latin"],
+  weight: ["600", "700"],
   display: "swap",
-  variable: "--font-nunito",
+  variable: "--font-jakarta",
 });
-// Calm editorial serif for parent headings.
+// Serif headings of the preschool demo's own theme (oak-ivy).
 const fraunces = Fraunces({
   subsets: ["latin"],
   display: "swap",
@@ -35,9 +39,28 @@ const fraunces = Fraunces({
 });
 
 export const metadata: Metadata = {
-  title: "ACADMAXIS | School and preschool demo",
+  title: "LessonBox | LMS + ERP for schools",
   description:
-    "Explore an interactive learning management system demo for schools and colleges.",
+    "LessonBox: learning management and school ERP for schools and colleges.",
+  applicationName: "LessonBox",
+  icons: {
+    icon: [
+      { url: "/favicon.ico", sizes: "any" },
+      { url: "/favicon.svg", type: "image/svg+xml" },
+      { url: "/favicon-32x32.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: { url: "/apple-touch-icon.png", sizes: "180x180" },
+  },
+  openGraph: {
+    title: "LessonBox",
+    description: "LMS + ERP for schools and colleges.",
+    siteName: "LessonBox",
+    images: ["/icon-512.png"],
+  },
+};
+
+export const viewport: Viewport = {
+  themeColor: "#2F4A6D",
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
@@ -45,7 +68,9 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={[inter.variable, nunito.variable, fraunces.variable].join(" ")}
+      className={[inter.variable, jakarta.variable, fraunces.variable].join(
+        " ",
+      )}
     >
       <body suppressHydrationWarning>
         {children}

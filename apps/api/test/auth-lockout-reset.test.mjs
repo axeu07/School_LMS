@@ -62,25 +62,19 @@ const login = (password) =>
     body: { schoolCode, identifier: email, password },
   });
 
-test("an idle session is signed out after 15 minutes", async () => {
+test("an idle session stays signed in", async () => {
   const signedIn = await login("Start1234");
   assert.equal(signedIn.status, 200);
-  const sixteenMinutesAgo = new Date(Date.now() - 16 * 60_000);
+  const twoHoursAgo = new Date(Date.now() - 2 * 60 * 60_000);
   await api.db.authSession.update({
     where: { id: signedIn.json.session.id },
-    data: { lastUsedAt: sixteenMinutesAgo },
+    data: { lastUsedAt: twoHoursAgo },
   });
-  const me = await api.call("/auth/me", { token: signedIn.json.accessToken });
-  assert.equal(me.status, 401);
-  assert.equal(
-    me.json.message,
-    "You were signed out after a period of inactivity.",
-  );
   const refresh = await api.call("/auth/refresh", {
     method: "POST",
     cookie: signedIn.cookie,
   });
-  assert.equal(refresh.status, 401);
+  assert.equal(refresh.status, 200);
 });
 
 test("five wrong passwords lock the account, and a reset unlocks it", async () => {

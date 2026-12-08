@@ -1,7 +1,7 @@
 /* ---------- Leads, deals & recruitment ---------- */
 .pill-info {
-  background: #e7f0ff;
-  color: #1f4f96;
+  background: #eef4fa;
+  color: #2f4a6d;
 }
 .pill-danger {
   background: #fde8ea;
@@ -32,32 +32,32 @@
   flex: none;
 }
 .src-instagram {
-  --src: #d6249f;
+  --src: #6fa3d6;
 }
 .src-facebook {
-  --src: #1877f2;
+  --src: #6fa3d6;
 }
 .src-meta {
-  --src: #0467df;
+  --src: #6fa3d6;
 }
 .src-google {
-  --src: #ea8600;
+  --src: #6fa3d6;
 }
 .src-website {
-  --src: #4c3bd2;
+  --src: #6fa3d6;
 }
 .src-walkin {
-  --src: #11665c;
+  --src: #26405f;
 }
 .src-referral {
-  --src: #8a4b0f;
+  --src: #2f4a6d;
 }
 .row-select {
   min-height: 34px;
-  border: 1px solid #d5d8e6;
+  border: 1px solid #b7d1ea;
   border-radius: 8px;
   padding: 0.25rem 0.5rem;
-  background: #fff;
+  background: #ffffff;
   font-size: 0.82rem;
 }
 .muted-icon {
@@ -75,7 +75,7 @@
   padding: 0.9rem;
   border: 1px solid var(--border);
   border-radius: 12px;
-  background: #fbfbfe;
+  background: #ffffff;
 }
 .deal-card header {
   display: flex;
@@ -115,7 +115,7 @@
   gap: 0.75rem;
   align-items: flex-start;
   padding-bottom: 0.6rem;
-  border-bottom: 1px solid #eceef6;
+  border-bottom: 1px solid #eef4fa;
 }
 .interview-list li:last-child {
   border-bottom: 0;
@@ -137,8 +137,8 @@
   width: 48px;
   padding: 0.3rem 0;
   border-radius: 10px;
-  background: var(--school-soft, #eeebff);
-  color: var(--school-accent, #4937b8);
+  background: var(--school-soft, #f7f8f9);
+  color: var(--school-accent, #596e8a);
   font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -156,7 +156,7 @@
 .subheading {
   font-size: 0.85rem;
   font-weight: 720;
-  color: #3b4060;
+  color: #2f4a6d;
   margin-top: 0.25rem;
 }
 .row-actions {
@@ -200,10 +200,10 @@
   background: none;
   border: 0;
   cursor: pointer;
-  filter: drop-shadow(0 8px 14px #28204430);
+  filter: drop-shadow(0 8px 14px #1f304730);
 }
 .chat-launcher:focus-visible {
-  outline: 3px solid var(--t-1-light, #8b7cf0);
+  outline: 3px solid var(--t-1-light, #6fa3d6);
   outline-offset: 2px;
   border-radius: 16px;
 }
@@ -211,9 +211,9 @@
   margin-right: 0.5rem;
   padding: 0.55rem 0.8rem;
   border-radius: 14px 14px 4px 14px;
-  background: #fff;
+  background: #ffffff;
   border: 1px solid var(--border);
-  box-shadow: 0 8px 22px #2820441f;
+  box-shadow: 0 8px 22px #1f30471f;
   font-size: 0.85rem;
   font-weight: 650;
   animation: chat-pop 0.4s ease-out both 1.4s;
@@ -229,59 +229,59 @@
   transform-box: fill-box;
 }
 .m-shadow {
-  fill: #28204424;
+  fill: #1f304724;
 }
 .m-leg rect,
 .m-arm rect {
-  fill: var(--t-1-light, #7a69f0);
+  fill: var(--t-1-light, #6fa3d6);
 }
 .m-foot {
-  fill: var(--t-ink, #2b2160);
+  fill: var(--t-ink, #26405f);
 }
 .m-hand circle,
 .m-hand rect {
-  fill: #ffd8b8;
+  fill: #b7d1ea;
 }
 .m-body,
 .m-skull {
-  fill: var(--t-1, #5946d8);
+  fill: var(--t-1, #6fa3d6);
 }
 .m-belly,
 .m-face {
-  fill: #fff;
+  fill: #ffffff;
 }
 .m-badge {
-  fill: #ffc940;
+  fill: #6fa3d6;
 }
 .m-antenna {
-  stroke: var(--t-1, #5946d8);
+  stroke: var(--t-1, #6fa3d6);
   stroke-width: 3;
   stroke-linecap: round;
 }
 .m-antenna-tip {
-  fill: #ffc940;
+  fill: #6fa3d6;
   transform-origin: center;
   animation: m-glow 2s ease-in-out infinite;
 }
 .m-eye {
-  fill: #1d1747;
+  fill: #1f3047;
 }
 .m-glint {
-  fill: #fff;
+  fill: #ffffff;
 }
 .m-cheek {
-  fill: #ffb3c7;
+  fill: #b7d1ea;
   opacity: 0.8;
 }
 .m-smile {
   fill: none;
-  stroke: #1d1747;
+  stroke: #1f3047;
   stroke-width: 2.6;
   stroke-linecap: round;
   transition: opacity 0.15s;
 }
 .m-mouth {
-  fill: #1d1747;
+  fill: #1f3047;
   opacity: 0;
   transform-origin: center;
 }
@@ -558,10 +558,10 @@
   max-height: min(560px, calc(100dvh - 170px));
   display: flex;
   flex-direction: column;
-  background: #fff;
+  background: #ffffff;
   border: 1px solid var(--border);
   border-radius: 18px;
-  box-shadow: 0 18px 48px #2820443a;
+  box-shadow: 0 18px 48px #1f30473a;
   overflow: hidden;
   animation: chat-pop 0.25s ease-out;
 }
@@ -570,7 +570,7 @@
   align-items: center;
   gap: 0.6rem;
   padding: 0.7rem 0.8rem;
-  background: var(--school-soft, #eeebff);
+  background: var(--school-soft, #f7f8f9);
   border-bottom: 1px solid var(--border);
 }
 .chat-panel header > div {
@@ -602,7 +602,7 @@
   flex-direction: column;
   gap: 0.55rem;
   padding: 0.85rem;
-  background: #fafaff;
+  background: #ffffff;
   min-height: 200px;
 }
 .chat-msg {
@@ -615,14 +615,14 @@
 }
 .chat-bot {
   align-self: flex-start;
-  background: #fff;
+  background: #ffffff;
   border: 1px solid var(--border);
   border-bottom-left-radius: 4px;
 }
 .chat-user {
   align-self: flex-end;
-  background: var(--t-1, #4c3bd2);
-  color: #fff;
+  background: var(--t-1, #6fa3d6);
+  color: #ffffff;
   border-bottom-right-radius: 4px;
 }
 .chat-msg ul {
@@ -636,7 +636,7 @@
   gap: 0.5rem;
   padding: 0.4rem 0.5rem;
   border-radius: 8px;
-  background: #f4f4fb;
+  background: #f7f8f9;
 }
 .chat-msg li > span {
   display: grid;
@@ -658,7 +658,7 @@
   font-style: normal;
   font-size: 0.74rem;
   font-weight: 700;
-  color: var(--school-accent, #4937b8);
+  color: var(--school-accent, #596e8a);
   white-space: nowrap;
 }
 .chat-typing {
@@ -670,7 +670,7 @@
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #8b84b8;
+  background: #6fa3d6;
   animation: chat-dot 1s infinite;
 }
 .chat-typing span:nth-child(2) {
@@ -689,15 +689,15 @@
 .chat-chips button {
   flex: none;
   padding: 0.3rem 0.65rem;
-  border: 1px solid #d9d4fb;
+  border: 1px solid #eef4fa;
   border-radius: 20px;
-  background: #f5f3ff;
-  color: #3a2db0;
+  background: #f7f8f9;
+  color: #2f4a6d;
   font-size: 0.76rem;
   font-weight: 680;
 }
 .chat-chips button:hover:not(:disabled) {
-  background: #ebe7ff;
+  background: #eef4fa;
 }
 .chat-chips button:disabled {
   opacity: 0.55;
@@ -712,14 +712,14 @@
   min-width: 0;
   min-height: 40px;
   padding: 0 0.75rem;
-  border: 1px solid #d5d8e6;
+  border: 1px solid #b7d1ea;
   border-radius: 10px;
   font-size: 0.875rem;
 }
 .chat-form input:focus {
   outline: none;
-  border-color: #8b7cf0;
-  box-shadow: 0 0 0 3px #6553e626;
+  border-color: #6fa3d6;
+  box-shadow: 0 0 0 3px #6fa3d626;
 }
 .chat-form .button {
   min-height: 40px;

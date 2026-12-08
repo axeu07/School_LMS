@@ -1,7 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { BellRing, BusFront, Phone, Radio, Route as RouteIcon } from "lucide-react";
+import {
+  BellRing,
+  BusFront,
+  Phone,
+  Radio,
+  Route as RouteIcon,
+} from "lucide-react";
 import {
   transportServer,
   useServerTransport,
@@ -64,7 +70,11 @@ const coordinate = (value: FormDataEntryValue | null) => {
 };
 
 /** Shows a server command's outcome as a toast. */
-async function run(p: Preschool, command: () => Promise<unknown>, done: string) {
+async function run(
+  p: Preschool,
+  command: () => Promise<unknown>,
+  done: string,
+) {
   try {
     await command();
     p.toast.show(done);
@@ -136,8 +146,8 @@ function ParentView({ p, view }: { p: Preschool; view: ServerTransportView }) {
     return (
       <Card icon={BusFront} title="Not using school transport">
         <Empty>
-          {first} isn&apos;t on a school bus or van route. To start, contact
-          the school office.
+          {first} isn&apos;t on a school bus or van route. To start, contact the
+          school office.
         </Empty>
       </Card>
     );
@@ -249,7 +259,7 @@ function FleetView({ p, view }: { p: Preschool; view: ServerTransportView }) {
     setForm({
       title: vehicle ? "Edit " + vehicle.label : "Add a vehicle",
       fields: [
-        { name: "label", label: "Name (e.g. Bus 2)" },
+        { name: "label", label: "Name (e.g. Bus 2)", section: "Vehicle" },
         { name: "number", label: "Registration number" },
         {
           name: "kind",
@@ -264,7 +274,7 @@ function FleetView({ p, view }: { p: Preschool; view: ServerTransportView }) {
           min: 1,
           max: maxVehicleCapacity,
         },
-        { name: "driver", label: "Driver" },
+        { name: "driver", label: "Driver", section: "Driver and attendant" },
         { name: "driverPhone", label: "Driver phone" },
         { name: "attendant", label: "Attendant", required: false },
         { name: "attendantPhone", label: "Attendant phone", required: false },
@@ -272,6 +282,7 @@ function FleetView({ p, view }: { p: Preschool; view: ServerTransportView }) {
           name: "route",
           label: "Route",
           type: "select",
+          section: "Route and tracking",
           required: false,
           options: [
             { value: "", label: "No route" },
@@ -337,7 +348,10 @@ function FleetView({ p, view }: { p: Preschool; view: ServerTransportView }) {
           max: maxRouteMinutes,
         },
       ],
-      values: { name: route?.name ?? "", minutes: String(route?.minutes ?? 30) },
+      values: {
+        name: route?.name ?? "",
+        minutes: String(route?.minutes ?? 30),
+      },
       onSubmit: async (data) => {
         await transportServer.saveRoute(route?.id, {
           name: String(data.get("name")),
@@ -354,13 +368,19 @@ function FleetView({ p, view }: { p: Preschool; view: ServerTransportView }) {
     setForm({
       title: stop ? "Edit " + stop.name : "Add a stop",
       fields: [
-        { name: "name", label: "Stop name" },
+        { name: "name", label: "Stop name", section: "Stop and times" },
         { name: "am", label: "Morning pickup", type: "time" },
         { name: "pm", label: "Afternoon drop", type: "time" },
-        { name: "position", label: "Order on the route", type: "number", min: 0 },
+        {
+          name: "position",
+          label: "Order on the route",
+          type: "number",
+          min: 0,
+        },
         {
           name: "latitude",
           label: "Latitude",
+          section: "Location (optional)",
           required: false,
           hint: "Optional, for live tracking later (e.g. 12.97160).",
         },
@@ -640,7 +660,9 @@ function FleetView({ p, view }: { p: Preschool; view: ServerTransportView }) {
                           type="button"
                           className="text-button"
                           onClick={() =>
-                            confirmAction("Remove the " + stop.name + " stop?") &&
+                            confirmAction(
+                              "Remove the " + stop.name + " stop?",
+                            ) &&
                             void run(
                               p,
                               () => transportServer.removeStop(stop.id),

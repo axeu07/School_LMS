@@ -821,11 +821,11 @@ export class AlumniService {
       else if (account) {
         if (!account.passwordHash && !account.phoneVerifiedAt)
           row.problems.push(
-            "This email belongs to an ACADMAXIS account that hasn't been activated. Leave the email out or ask them to activate it.",
+            "This email belongs to an LessonBox account that hasn't been activated. Leave the email out or ask them to activate it.",
           );
         else
           row.warnings.push(
-            "This email has an ACADMAXIS account: the alumni profile opens once its owner accepts it.",
+            "This email has an LessonBox account: the alumni profile opens once its owner accepts it.",
           );
       }
       if (
@@ -1543,7 +1543,7 @@ export class AlumniService {
     rule(row.contactEmail && row.contactEmailVerified, "Confirm your personal email first.");
     rule(
       row.member.user._count.schoolMemberships === 1 && !row.member.user.platformRole,
-      "You use ACADMAXIS elsewhere too, so your sign-in email can't be changed here. Contact ACADMAXIS support.",
+      "You use LessonBox elsewhere too, so your sign-in email can't be changed here. Contact LessonBox support.",
     );
     const taken = await this.prisma.db.user.findUnique({
       where: { email: row.contactEmail },

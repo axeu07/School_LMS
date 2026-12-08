@@ -165,7 +165,7 @@ export function SupportBanner({ session }: { session: Session }) {
  * Lets someone with several profiles (roles in a school, other schools, or
  * the platform console) move between them without signing in again.
  */
-const profilesChanged = "acadmaxis-profiles-changed";
+const profilesChanged = "lessonbox-profiles-changed";
 
 /**
  * Profiles other schools have linked to this account. They open only once
@@ -283,7 +283,7 @@ export function ProfileSwitcher({ session }: { session: Session }) {
           disabled={busy}
           onClick={() => go(option)}
         >
-          {option.school?.displayName ?? "ACADMAXIS Platform"}
+          {option.school?.displayName ?? "LessonBox Platform"}
           <small>
             {" · "}
             {option.roleName}

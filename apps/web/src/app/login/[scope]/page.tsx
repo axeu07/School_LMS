@@ -23,7 +23,7 @@ export async function generateMetadata({ params }: Props) {
   const { scope } = await params;
   return {
     title:
-      (scope === "platform" ? "Platform sign-in" : "Sign in") + " | ACADMAXIS",
+      (scope === "platform" ? "Platform sign-in" : "Sign in") + " | LessonBox",
   };
 }
 

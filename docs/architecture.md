@@ -65,7 +65,7 @@ StudioDeck's platform layer is the architectural reference: tenant context, auto
 
 ## Product types (one platform, several products)
 
-ACADMAXIS sells several products from one SaaS. They share one API, one database and one web app, and the same authentication, academic, attendance, finance, communication, privacy, audit and infrastructure services. A product type is a set of **defaults**, not a plan, a price or a hard restriction.
+LessonBox sells several products from one SaaS. They share one API, one database and one web app, and the same authentication, academic, attendance, finance, communication, privacy, audit and infrastructure services. A product type is a set of **defaults**, not a plan, a price or a hard restriction.
 
 | Product (`School.productType`) | For                                                                     | Default modules                                                                                                                               | Sign-in roles                                          | Dashboard   |
 | ------------------------------ | ----------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ----------- |

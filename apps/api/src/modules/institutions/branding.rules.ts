@@ -26,7 +26,8 @@ const hexPattern = /^#[0-9a-f]{6}$/i;
 const logoPattern =
   /^data:image\/(png|jpeg|webp|svg\+xml);base64,[A-Za-z0-9+/=]+$/;
 export const maxLogoLength = 280_000;
-export const defaultPrimary = "#4937b8";
+/** LessonBox Slate Blue: the default brand colour of a new school. */
+export const defaultPrimary = "#2f4a6d";
 
 function luminance(hex: string) {
   const [r, g, b] = [1, 3, 5].map((index) => {

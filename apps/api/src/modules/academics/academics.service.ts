@@ -1076,7 +1076,7 @@ export class AcademicsService {
       if (identityChanged) {
         rule(
           user._count.schoolMemberships === 1 && !user.platformRole,
-          "This person also uses ACADMAXIS elsewhere, so their name, email and mobile number can't be changed here. Contact ACADMAXIS support.",
+          "This person also uses LessonBox elsewhere, so their name, email and mobile number can't be changed here. Contact LessonBox support.",
         );
         await scoped.user.update({
           where: { id: existing.userId },
@@ -1131,7 +1131,7 @@ export class AcademicsService {
         if (elsewhere)
           rule(
             account.passwordHash || account.phoneVerifiedAt,
-            "This email belongs to an ACADMAXIS account that hasn't been activated yet. Ask the person to activate it first, then add them here.",
+            "This email belongs to an LessonBox account that hasn't been activated yet. Ask the person to activate it first, then add them here.",
           );
         needsConsent = elsewhere || (!!member && member._count.roles === 0);
         if (member) {

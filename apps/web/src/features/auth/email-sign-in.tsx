@@ -112,7 +112,7 @@ export function EmailSignIn() {
           )}
           {!apiEnabled ? (
             <p className="auth-notice">
-              Email sign-in needs the ACADMAXIS server. In the browser demo,
+              Email sign-in needs the LessonBox server. In the browser demo,
               find your school by its code instead.
             </p>
           ) : choice ? (
@@ -136,7 +136,7 @@ export function EmailSignIn() {
                       )}
                       <span>
                         <strong>
-                          {option.school?.displayName ?? "ACADMAXIS Platform"}
+                          {option.school?.displayName ?? "LessonBox Platform"}
                         </strong>
                         <small>{option.roleName}</small>
                       </span>

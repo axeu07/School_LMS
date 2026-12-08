@@ -1,5 +1,5 @@
 /**
- * Client for the ACADMAXIS API (apps/api). Used when NEXT_PUBLIC_API_URL is
+ * Client for the LessonBox API (apps/api). Used when NEXT_PUBLIC_API_URL is
  * set, e.g. http://127.0.0.1:3001/api; without it the app keeps the browser
  * demo. The access token lives only in memory. The refresh token is an
  * httpOnly cookie the browser sends to /api/auth, so a reload signs back in
@@ -11,6 +11,28 @@ export const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(
   "",
 );
 export const apiEnabled = apiBase !== "";
+
+const loopback = new Set(["localhost", "127.0.0.1"]);
+
+/**
+ * Local development: the API is on this computer, and the page may be opened
+ * as localhost or 127.0.0.1. The browser treats those as different sites, so
+ * the refresh cookie only comes back (and a reload stays signed in) when the
+ * API is called under the same name as the page. Other hosts are unchanged.
+ */
+function requestBase() {
+  if (typeof window === "undefined") return apiBase;
+  const page = window.location.hostname;
+  try {
+    const api = new URL(apiBase);
+    if (!loopback.has(page) || !loopback.has(api.hostname)) return apiBase;
+    if (api.hostname === page) return apiBase;
+    api.hostname = page;
+    return api.toString().replace(/\/+$/, "");
+  } catch {
+    return apiBase;
+  }
+}
 
 export type ApiRole =
   "super-admin" | "school-admin" | "teacher" | "student" | "parent" | "alumni";
@@ -197,7 +219,7 @@ async function send<T>(
 ): Promise<T> {
   let response: Response;
   try {
-    response = await fetch(apiBase + path, {
+    response = await fetch(requestBase() + path, {
       method: init.method ?? "GET",
       credentials: "include",
       headers: {
@@ -212,7 +234,7 @@ async function send<T>(
     });
   } catch {
     throw new ApiError(
-      "Can't reach the ACADMAXIS server. Check your connection.",
+      "Can't reach the LessonBox server. Check your connection.",
       0,
     );
   }

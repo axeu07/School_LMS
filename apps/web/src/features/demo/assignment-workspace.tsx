@@ -2,6 +2,7 @@
 
 import { useState, type FormEvent, type ReactNode } from "react";
 import { Card } from "@/components/ui/card";
+import { FormSteps } from "@/features/demo/form-steps";
 import type { AcademicSchool, Assignment } from "@/services/academic-model";
 import { updateAcademicState } from "@/services/academic-store";
 import {
@@ -125,78 +126,107 @@ export function AssignmentWorkspace({
           }
         >
           <h3>{record ? "Edit assignment" : "New assignment"}</h3>
-          <label>
-            Teaching allocation
-            <select
-              name="allocation"
-              defaultValue={record?.allocation}
-              required
-            >
-              {allocations.map((item) => {
-                const section = school.sections.find(
-                  (group) => group.id === item.section,
-                );
-                return (
-                  <option key={item.id} value={item.id}>
-                    {
-                      school.subjects.find(
-                        (subject) => subject.id === item.subject,
-                      )?.name
-                    }{" "}
-                    · {section?.grade} {section?.name}
-                  </option>
-                );
-              })}
-            </select>
-          </label>
-          <label>
-            Title
-            <input name="title" defaultValue={record?.title} required />
-          </label>
-          <label>
-            Description and instructions
-            <textarea
-              name="instructions"
-              defaultValue={record?.instructions}
-              required
-            />
-          </label>
-          <label>
-            Deadline
-            <input name="due" type="date" defaultValue={record?.due} required />
-          </label>
-          <label>
-            Maximum marks
-            <input
-              name="maximum"
-              type="number"
-              min={1}
-              defaultValue={record?.maximum}
-              required
-            />
-          </label>
-          <label>
-            <span>
-              <input
-                type="checkbox"
-                name="published"
-                defaultChecked={record?.published}
-              />{" "}
-              Publish to students
-            </span>
-          </label>
-          <div className="academic-toolbar">
-            <button className="button button-outline" type="submit">
-              Save assignment
-            </button>
-            <button
-              className="button button-outline"
-              type="button"
-              onClick={() => select()}
-            >
-              Cancel
-            </button>
-          </div>
+          <FormSteps
+            steps={[
+              {
+                title: "Details",
+                content: (
+                  <>
+                    <label>
+                      Teaching allocation
+                      <select
+                        name="allocation"
+                        defaultValue={record?.allocation}
+                        required
+                      >
+                        {allocations.map((item) => {
+                          const section = school.sections.find(
+                            (group) => group.id === item.section,
+                          );
+                          return (
+                            <option key={item.id} value={item.id}>
+                              {
+                                school.subjects.find(
+                                  (subject) => subject.id === item.subject,
+                                )?.name
+                              }{" "}
+                              · {section?.grade} {section?.name}
+                            </option>
+                          );
+                        })}
+                      </select>
+                    </label>
+                    <label>
+                      Title
+                      <input
+                        name="title"
+                        defaultValue={record?.title}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Description and instructions
+                      <textarea
+                        name="instructions"
+                        defaultValue={record?.instructions}
+                        required
+                      />
+                    </label>
+                  </>
+                ),
+              },
+              {
+                title: "Deadline and marking",
+                content: (
+                  <>
+                    <label>
+                      Deadline
+                      <input
+                        name="due"
+                        type="date"
+                        defaultValue={record?.due}
+                        required
+                      />
+                    </label>
+                    <label>
+                      Maximum marks
+                      <input
+                        name="maximum"
+                        type="number"
+                        min={1}
+                        defaultValue={record?.maximum}
+                        required
+                      />
+                    </label>
+                    <label>
+                      <span>
+                        <input
+                          type="checkbox"
+                          name="published"
+                          defaultChecked={record?.published}
+                        />{" "}
+                        Publish to students
+                      </span>
+                    </label>
+                  </>
+                ),
+              },
+            ]}
+            cancel={
+              <button
+                className="button button-outline"
+                type="button"
+                onClick={() => select()}
+              >
+                Cancel
+              </button>
+            }
+            actions={
+              <button className="button button-outline" type="submit">
+                Save assignment
+              </button>
+            }
+          />
         </form>
       )}
       {assignments.map((assignment): ReactNode => {

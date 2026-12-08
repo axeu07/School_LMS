@@ -27,7 +27,6 @@ import {
   requestCode,
   resendSeconds,
   resetPassword,
-  sessionTimeoutMinutes,
   signIn,
   signOut,
   verifyOtp,
@@ -63,7 +62,7 @@ type View = "password" | "otp" | "forgot" | "setup";
 
 const platformBranding = {
   ...neutralBranding,
-  displayName: "ACADMAXIS Platform",
+  displayName: "LessonBox Platform",
   tagline: "Owner console",
   welcome: "Sign in to manage schools, plans and billing.",
   logo: productLogo,
@@ -112,9 +111,7 @@ export function SignIn({ scope: rawScope }: { scope: string }) {
   const [error, setError] = useState("");
   const [notice, setNotice] = useState(
     params.get("expired")
-      ? "You were signed out after " +
-          sessionTimeoutMinutes +
-          " minutes of inactivity."
+      ? "Your session has ended. Please sign in again."
       : params.get("signedOut")
         ? "You have signed out."
         : "",
@@ -678,10 +675,6 @@ export function SignIn({ scope: rawScope }: { scope: string }) {
               )}
             </>
           )}
-          <p className="field-hint auth-footnote">
-            You&apos;ll be signed out after {sessionTimeoutMinutes} minutes of
-            inactivity.
-          </p>
         </section>
 
         {accounts.length > 0 && (
@@ -729,7 +722,7 @@ export function SignIn({ scope: rawScope }: { scope: string }) {
               </h2>
               <p className="field-hint">
                 {apiEnabled
-                  ? "Codes are sent by the ACADMAXIS server. Until SMS and email are connected, they appear in the API console."
+                  ? "Codes are sent by the LessonBox server. Until SMS and email are connected, they appear in the API console."
                   : "Codes that would be sent by SMS or email appear here. Nothing is actually sent."}
               </p>
               {outbox.length ? (

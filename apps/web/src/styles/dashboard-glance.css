@@ -106,7 +106,7 @@
 }
 .gauge-track {
   fill: none;
-  stroke: #e9e9f2;
+  stroke: #eef4fa;
 }
 .gauge-value {
   fill: none;
@@ -118,10 +118,10 @@
   stroke: #16a34a;
 }
 .gauge-fair .gauge-value {
-  stroke: #d97706;
+  stroke: #6fa3d6;
 }
 .gauge-low .gauge-value {
-  stroke: #dc2626;
+  stroke: #6fa3d6;
 }
 .gauge text {
   fill: var(--foreground);
@@ -214,8 +214,8 @@
 }
 .quick-tile:hover {
   border-style: solid;
-  border-color: var(--t-1-light, #a99af3);
-  background: #fff;
+  border-color: var(--t-1-light, #b7d1ea);
+  background: #ffffff;
 }
 .quick-tile .stat-icon {
   width: 30px;

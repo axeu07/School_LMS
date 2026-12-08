@@ -122,9 +122,14 @@ test("branding validates colour contrast, codes, subdomains and logos", () => {
   assert.equal(state.schools.westfield.code, "WFA27");
   assert.equal(state.schools.westfield.primary, "#0b5d3b");
   assert.equal(findSchool(state, " wfa27 "), "westfield");
-  assert.equal(findSchool(state, "greenwood.acadmaxis.example"), "harborview");
+  assert.equal(findSchool(state, "greenwood.lessonbox.example"), "harborview");
   assert.equal(findSchool(state, "nope"), undefined);
-  assert.equal(brandPalette("#4937b8")["--primary"], "#4937b8");
+  assert.equal(brandPalette("#0b5d3b")["--primary"], "#0b5d3b");
+  // No colour chosen, or the pre-LessonBox default: the global theme applies.
+  assert.deepEqual(brandPalette("#2f4a6d"), {});
+  assert.deepEqual(brandPalette("#4937b8"), {});
+  // The old address still finds the school.
+  assert.equal(findSchool(state, "greenwood.acadmaxis.example"), "harborview");
   assert.equal(branding.decodeBrandingState("{"), brandingSeed);
 });
 
@@ -318,27 +323,14 @@ test("parent OTP and password reset use expiring, hashed one-time codes", () => 
   );
 });
 
-test("sessions time out after inactivity", () => {
+test("sessions sign out and decode safely", () => {
   const accounts = auth.accountsFor(academicSeed, "westfield");
-  const { auth: state } = auth.signIn(
+  const { auth: touched } = auth.signIn(
     auth.authSeed,
     accounts,
     "ST-1",
     auth.demoPassword,
     at("2026-11-23T10:00:00Z"),
-  );
-  assert.equal(
-    auth.sessionExpired(state.session, at("2026-11-23T10:14:00Z")),
-    false,
-  );
-  assert.equal(
-    auth.sessionExpired(state.session, at("2026-11-23T10:15:00Z")),
-    true,
-  );
-  const touched = auth.touchSession(state, at("2026-11-23T10:14:00Z"));
-  assert.equal(
-    auth.sessionExpired(touched.session, at("2026-11-23T10:20:00Z")),
-    false,
   );
   assert.equal(auth.signOut(touched).session, null);
   assert.equal(auth.decodeAuthState("[]"), auth.authSeed);

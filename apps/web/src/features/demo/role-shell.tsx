@@ -63,10 +63,10 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
   const emergency = useModuleOn(role, "emergency") && role !== "alumni";
   // The preschool theme replaces the brand colour, so it is used only by the
   // browser demo's preschool; a client school keeps its own branding.
+  // Every other school workspace follows the school's own brand colour.
+  // The platform console always uses the LessonBox theme.
   const theme =
-    preschool && browserRecords && role !== "super-admin"
-      ? "oak-ivy"
-      : undefined;
+    preschool && browserRecords && role !== "super-admin" ? "oak-ivy" : "brand";
   const branding = useSchoolBranding(schoolId);
   const apiSession = useApiSession(role);
   const personName = data.person.name;
@@ -96,7 +96,11 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
       data-school={schoolId}
       data-theme={theme}
       data-collapsed={collapsed ? "true" : undefined}
-      style={role === "super-admin" ? undefined : brandStyle(branding)}
+      style={
+        theme === "brand" && role !== "super-admin"
+          ? brandStyle(branding)
+          : undefined
+      }
     >
       <SessionGuard role={role} school={schoolId} />
       <a className="skip-link" href="#main-content">

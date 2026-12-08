@@ -337,7 +337,7 @@ const planLimits: Record<string, number> = { Starter: 750, Professional: 2000 };
 /**
  * A client school's settings: its real details from the server. There is
  * no plan usage (no plans are enforced) and no demo data to reset; the
- * modules are the ones ACADMAXIS switched on for the school.
+ * modules are the ones LessonBox switched on for the school.
  */
 function ClientSchoolSettings() {
   const { records } = useDemo();
@@ -359,7 +359,7 @@ function ClientSchoolSettings() {
       <div className="dashboard-grid">
         <SectionCard
           title="School profile"
-          description="Your name, logo and colours are changed on the Branding page. Contact ACADMAXIS to change your school code or address."
+          description="Your name, logo and colours are changed on the Branding page. Contact LessonBox to change your school code or address."
         >
           <dl className="detail-list">
             <div>
@@ -420,7 +420,7 @@ function ClientSchoolSettings() {
       </div>
       <SectionCard
         title="Modules"
-        description="Switched on for your school by ACADMAXIS. Contact ACADMAXIS to change them."
+        description="Switched on for your school by LessonBox. Contact LessonBox to change them."
         className="page-section"
       >
         <ul className="module-grid">

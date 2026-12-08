@@ -15,7 +15,7 @@ export async function generateMetadata({ params }: Props) {
   const { role } = await params;
   if (!demoRoles.includes(role as DemoRole)) return {};
   return {
-    title: roleProfiles[role as DemoRole].label + " Dashboard | ACADMAXIS",
+    title: roleProfiles[role as DemoRole].label + " Dashboard | LessonBox",
   };
 }
 

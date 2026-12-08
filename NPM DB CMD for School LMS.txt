@@ -1,4 +1,4 @@
-NPM DB CMD for ACADMAXIS
+NPM DB CMD for LessonBox
 
 
 npm.cmd run db:validate

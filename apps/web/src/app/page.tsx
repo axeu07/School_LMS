@@ -89,7 +89,7 @@ export default function Home() {
                 <i />
                 <i />
               </span>
-              <span>ACADMAXIS / Overview</span>
+              <span>LessonBox / Overview</span>
               <span className="preview-live">Demo preview</span>
             </div>
             <div className="preview-app">
@@ -210,7 +210,7 @@ export default function Home() {
           <div className="closing-cta">
             <div>
               <h2>See it from your side of the classroom.</h2>
-              <p>Choose a role and explore ACADMAXIS with sample data.</p>
+              <p>Choose a role and explore LessonBox with sample data.</p>
             </div>
             <Link className="button button-white" href={demo}>
               Explore Demo

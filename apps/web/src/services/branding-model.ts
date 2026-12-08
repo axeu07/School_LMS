@@ -12,7 +12,7 @@ export type SchoolBranding = {
   logo: string;
   /** Short code parents and staff type on the sign-in page. */
   code: string;
-  /** Planned address: <subdomain>.acadmaxis.example */
+  /** Planned address: <subdomain>.lessonbox.example */
   subdomain: string;
   /** Shown on the school's sign-in page. */
   welcome: string;
@@ -22,6 +22,11 @@ export type BrandingState = {
   schools: Record<SchoolId, SchoolBranding>;
 };
 
+/** The LessonBox default brand colour (Slate Blue, see styles/theme.css). */
+export const lessonBoxPrimary = "#2f4a6d";
+/** The default before the LessonBox rebrand; treated as "no colour chosen". */
+const previousDefault = "#4937b8";
+
 /**
  * A neutral starting point for branding that isn't a demo school's: the
  * platform's sign-in page, and a client school before its branding loads.
@@ -29,7 +34,7 @@ export type BrandingState = {
 export const neutralBranding: SchoolBranding = {
   displayName: "Your school",
   tagline: "",
-  primary: "#4937b8",
+  primary: lessonBoxPrimary,
   logo: "",
   code: "",
   subdomain: "",
@@ -52,7 +57,7 @@ export const brandingSeed: BrandingState = {
     harborview: {
       displayName: "Greenwood Public School",
       tagline: "Dehradun · Nursery to Class 12",
-      primary: "#1d4f8c",
+      primary: lessonBoxPrimary,
       logo: "",
       code: "GPS26",
       subdomain: "greenwood",
@@ -109,6 +114,37 @@ export function decodeBrandingState(raw: string | null): BrandingState {
 
 /* ---------- Colour helpers ---------- */
 
+/**
+ * Brand colours chosen by name. Every one is dark enough for white text
+ * (contrast at least 4.5:1), so any choice passes the branding check.
+ */
+export const brandColours: { name: string; hex: string }[] = [
+  { name: "LessonBox Slate Blue", hex: "#2f4a6d" },
+  { name: "Royal blue", hex: "#1d4ed8" },
+  { name: "Navy", hex: "#1e3a8a" },
+  { name: "Sky blue", hex: "#0369a1" },
+  { name: "Teal", hex: "#0f766e" },
+  { name: "Green", hex: "#15803d" },
+  { name: "Forest green", hex: "#166534" },
+  { name: "Olive", hex: "#4d7c0f" },
+  { name: "Purple", hex: "#7e22ce" },
+  { name: "Violet", hex: "#6d28d9" },
+  { name: "Magenta", hex: "#a21caf" },
+  { name: "Pink", hex: "#be185d" },
+  { name: "Red", hex: "#b91c1c" },
+  { name: "Maroon", hex: "#7f1d1d" },
+  { name: "Orange", hex: "#c2410c" },
+  { name: "Brown", hex: "#92400e" },
+  { name: "Gold", hex: "#a16207" },
+  { name: "Slate", hex: "#334155" },
+  { name: "Charcoal", hex: "#1f2937" },
+  { name: "Black", hex: "#111111" },
+];
+
+/** The colour's name when it is one of `brandColours`. */
+export const brandColourName = (hex: string) =>
+  brandColours.find((colour) => colour.hex === hex.toLowerCase())?.name;
+
 function channels(hex: string) {
   return [1, 3, 5].map((index) => parseInt(hex.slice(index, index + 2), 16));
 }
@@ -139,14 +175,75 @@ function mix(hex: string, target: number, amount: number) {
   );
 }
 
-/** CSS variables derived from a school's brand colour. */
-export function brandPalette(primary: string) {
+/**
+ * CSS variables derived from a school's brand colour. They set every theme
+ * token (--t-*, see role-themes.css), so the whole workspace (buttons,
+ * sidebar, highlights, charts and background) follows the school's colour.
+ */
+export function brandPalette(primary: string): Record<string, string> {
+  const p = /^#[0-9a-f]{6}$/i.test(primary) ? primary.toLowerCase() : "";
+  // No colour chosen (or the old default): the global theme (theme.css)
+  // applies as it is, Slate Blue with Sky accents.
+  if (!p || p === lessonBoxPrimary || p === previousDefault) return {};
+  const white = (amount: number) => mix(p, 255, amount);
+  const black = (amount: number) => mix(p, 0, amount);
   return {
-    "--primary": primary,
-    "--primary-strong": mix(primary, 0, 0.18),
-    "--accent": mix(primary, 255, 0.9),
-    "--school-accent": primary,
-    "--school-soft": mix(primary, 255, 0.88),
+    "--primary": p,
+    "--primary-strong": black(0.18),
+    "--accent": white(0.9),
+    "--school-accent": p,
+    "--school-soft": white(0.88),
+    "--t-1": p,
+    "--t-1-strong": black(0.2),
+    "--t-1-light": white(0.3),
+    "--t-ink": black(0.45),
+    "--t-soft": white(0.88),
+    "--t-soft-2": white(0.94),
+    "--t-line": white(0.72),
+    "--t-glow": channels(p).join(" "),
+    "--t-grad":
+      "linear-gradient(135deg, " +
+      white(0.15) +
+      ", " +
+      p +
+      " 55%, " +
+      black(0.1) +
+      ")",
+    "--t-grad-hover":
+      "linear-gradient(135deg, " +
+      p +
+      ", " +
+      black(0.15) +
+      " 55%, " +
+      black(0.25) +
+      ")",
+    "--t-meter":
+      "linear-gradient(90deg, " +
+      white(0.55) +
+      ", " +
+      white(0.25) +
+      " 60%, " +
+      p +
+      ")",
+    "--t-bar-1": white(0.82),
+    "--t-bar-2": white(0.62),
+    "--t-bg": white(0.95),
+    "--t-a1": white(0.78) + "55",
+    "--t-a2": white(0.86) + "55",
+    "--t-a3": white(0.82) + "4d",
+    "--t-a4": white(0.9) + "47",
+    "--t-hero":
+      "linear-gradient(125deg, #ffffff 0%, " +
+      white(0.94) +
+      " 55%, " +
+      white(0.86) +
+      " 100%)",
+    "--tint0-fg": p,
+    "--tint0-bg": white(0.88),
+    "--border": white(0.86),
+    // The sidebar is the brand colour, with a light tint for the active item.
+    "--brand-deep": p,
+    "--brand-deep-soft": white(0.55),
   };
 }
 
@@ -233,7 +330,8 @@ export function findSchool(state: BrandingState, input: string) {
   const value = input
     .trim()
     .toLowerCase()
-    .replace(/\.acadmaxis\.example$/, "");
+    // The address before the LessonBox rename is still accepted.
+    .replace(/\.(?:lessonbox|acadmaxis)\.example$/, "");
   if (!value) return undefined;
   return (Object.entries(state.schools) as [SchoolId, SchoolBranding][]).find(
     ([, item]) => item.code.toLowerCase() === value || item.subdomain === value,

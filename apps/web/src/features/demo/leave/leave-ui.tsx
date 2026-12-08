@@ -54,6 +54,7 @@ import { currentEnrollment, linkedStudents } from "@/services/academic-model";
 import { subjectName } from "@/services/insights";
 import { useDemo } from "../demo-context";
 import { EmptyState } from "../dashboard-widgets";
+import { FormSteps } from "@/features/demo/form-steps";
 import { formatDate, formatDateTime } from "../format";
 
 /* ------------------------------------------------------------------ */
@@ -1011,191 +1012,241 @@ function LeaveForm({
           ? "Your request goes directly to the School Admin. Affected sessions are calculated from your timetable."
           : "Your request goes to the class teacher, who may approve it, reject it or forward it to the School Admin."}
       </p>
-      <div className="leave-form-grid">
-        {role === "parent" ? (
-          <label>
-            Child
-            <select
-              value={subject}
-              required
-              disabled={!!draft}
-              onChange={(event) => setSubject(event.target.value)}
-            >
-              {children.map((child) => (
-                <option key={child.id} value={child.id}>
-                  {child.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        ) : (
-          <label>
-            {teacher ? "Applicant" : "Student"}
-            <input value={personName(records, subject)} readOnly />
-          </label>
-        )}
-        {!teacher && (
-          <label>
-            Class and section
-            <input
-              value={
-                section
-                  ? sectionTitle(records, section)
-                  : "No current enrollment"
-              }
-              readOnly
-            />
-          </label>
-        )}
-        <label>
-          Leave type
-          <select
-            value={type}
-            required
-            onChange={(event) => setType(event.target.value)}
-          >
-            <option value="" disabled>
-              Select leave type
-            </option>
-            {leaveTypes.map((item) => (
-              <option key={item}>{item}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Start date
-          <input
-            type="date"
-            required
-            value={start}
-            min={year?.start}
-            max={year?.end}
-            onChange={(event) => {
-              setStart(event.target.value);
-              if (!end || end < event.target.value) setEnd(event.target.value);
-            }}
-          />
-        </label>
-        <label>
-          End date
-          <input
-            type="date"
-            required
-            value={end}
-            min={start || year?.start}
-            max={year?.end}
-            onChange={(event) => setEnd(event.target.value)}
-          />
-        </label>
-      </div>
-      <fieldset className="leave-duration">
-        <legend>Day option</legend>
-        {leaveDurations.map((item) => (
-          <label key={item} className="check-row">
-            <input
-              type="radio"
-              name="duration"
-              value={item}
-              checked={effectiveDuration === item}
-              disabled={item !== "Full day" && !singleDay}
-              onChange={() => setDuration(item)}
-            />
-            {item === "Full day"
-              ? "Full day"
-              : "Half day · " + item.toLowerCase()}
-          </label>
-        ))}
-        <span className="field-hint">
-          {singleDay
-            ? "Half-day options are available for single-day leave."
-            : "Multi-day leave is always full day."}{" "}
-          {days > 0 && <strong>Duration: {formatLeaveLength(days)}.</strong>}
-        </span>
-      </fieldset>
-      <label>
-        Reason
-        <textarea
-          required
-          minLength={10}
-          maxLength={500}
-          value={reason}
-          placeholder="Briefly explain the reason for leave"
-          onChange={(event) => setReason(event.target.value)}
-        />
-        <span className="field-hint">
-          {reason.trim().length}/500 · at least 10 characters
-        </span>
-      </label>
-      <div className="leave-form-grid">
-        <label>
-          Supporting document (optional)
-          <select
-            value={attachment}
-            onChange={(event) => setAttachment(event.target.value)}
-          >
-            <option value="">No attachment</option>
-            {demoAttachments.map((item) => (
-              <option key={item.name} value={item.name}>
-                {item.name} · {item.size}
-              </option>
-            ))}
-          </select>
-          <span className="field-hint">
-            Demo metadata only. No file is uploaded or stored.
-          </span>
-        </label>
-        <label>
-          Contact note (optional)
-          <input
-            value={contact}
-            maxLength={200}
-            placeholder="e.g. Reachable by phone after 10:00"
-            onChange={(event) => setContact(event.target.value)}
-          />
-        </label>
-      </div>
-      {teacher && (
-        <div className="leave-teacher-extra">
-          <h3>
-            <Clock3 size={15} aria-hidden="true" />
-            Teaching sessions affected ({sessions.length})
-          </h3>
-          {sessions.length ? (
-            <ul className="leave-sessions compact">
-              {sessions.map((slot) => (
-                <li key={slot.key}>
-                  <strong>
-                    {subjectName(records, slot.subject)} ·{" "}
-                    {sectionTitle(records, slot.section)}
-                  </strong>
-                  <span>
-                    {slot.day} {formatDate(slot.date)} · {slot.session.start}–
-                    {slot.session.end} · {slot.session.room}
+      <FormSteps
+        steps={[
+          {
+            title: "Who and when",
+            content: (
+              <>
+                <div className="leave-form-grid">
+                  {role === "parent" ? (
+                    <label>
+                      Child
+                      <select
+                        value={subject}
+                        required
+                        disabled={!!draft}
+                        onChange={(event) => setSubject(event.target.value)}
+                      >
+                        {children.map((child) => (
+                          <option key={child.id} value={child.id}>
+                            {child.name}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  ) : (
+                    <label>
+                      {teacher ? "Applicant" : "Student"}
+                      <input value={personName(records, subject)} readOnly />
+                    </label>
+                  )}
+                  {!teacher && (
+                    <label>
+                      Class and section
+                      <input
+                        value={
+                          section
+                            ? sectionTitle(records, section)
+                            : "No current enrollment"
+                        }
+                        readOnly
+                      />
+                    </label>
+                  )}
+                  <label>
+                    Leave type
+                    <select
+                      value={type}
+                      required
+                      onChange={(event) => setType(event.target.value)}
+                    >
+                      <option value="" disabled>
+                        Select leave type
+                      </option>
+                      {leaveTypes.map((item) => (
+                        <option key={item}>{item}</option>
+                      ))}
+                    </select>
+                  </label>
+                  <label>
+                    Start date
+                    <input
+                      type="date"
+                      required
+                      value={start}
+                      min={year?.start}
+                      max={year?.end}
+                      onChange={(event) => {
+                        setStart(event.target.value);
+                        if (!end || end < event.target.value)
+                          setEnd(event.target.value);
+                      }}
+                    />
+                  </label>
+                  <label>
+                    End date
+                    <input
+                      type="date"
+                      required
+                      value={end}
+                      min={start || year?.start}
+                      max={year?.end}
+                      onChange={(event) => setEnd(event.target.value)}
+                    />
+                  </label>
+                </div>
+                <fieldset className="leave-duration">
+                  <legend>Day option</legend>
+                  {leaveDurations.map((item) => (
+                    <label key={item} className="check-row">
+                      <input
+                        type="radio"
+                        name="duration"
+                        value={item}
+                        checked={effectiveDuration === item}
+                        disabled={item !== "Full day" && !singleDay}
+                        onChange={() => setDuration(item)}
+                      />
+                      {item === "Full day"
+                        ? "Full day"
+                        : "Half day · " + item.toLowerCase()}
+                    </label>
+                  ))}
+                  <span className="field-hint">
+                    {singleDay
+                      ? "Half-day options are available for single-day leave."
+                      : "Multi-day leave is always full day."}{" "}
+                    {days > 0 && (
+                      <strong>Duration: {formatLeaveLength(days)}.</strong>
+                    )}
                   </span>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className="muted-copy">
-              No scheduled sessions fall within these dates.
-            </p>
-          )}
-          <label>
-            Substitute teacher suggestion (optional)
-            <select
-              value={substitute}
-              onChange={(event) => setSubstitute(event.target.value)}
+                </fieldset>
+              </>
+            ),
+          },
+          {
+            title: "Reason",
+            content: (
+              <>
+                <label>
+                  Reason
+                  <textarea
+                    required
+                    minLength={10}
+                    maxLength={500}
+                    value={reason}
+                    placeholder="Briefly explain the reason for leave"
+                    onChange={(event) => setReason(event.target.value)}
+                  />
+                  <span className="field-hint">
+                    {reason.trim().length}/500 · at least 10 characters
+                  </span>
+                </label>
+                <div className="leave-form-grid">
+                  <label>
+                    Supporting document (optional)
+                    <select
+                      value={attachment}
+                      onChange={(event) => setAttachment(event.target.value)}
+                    >
+                      <option value="">No attachment</option>
+                      {demoAttachments.map((item) => (
+                        <option key={item.name} value={item.name}>
+                          {item.name} · {item.size}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="field-hint">
+                      Demo metadata only. No file is uploaded or stored.
+                    </span>
+                  </label>
+                  <label>
+                    Contact note (optional)
+                    <input
+                      value={contact}
+                      maxLength={200}
+                      placeholder="e.g. Reachable by phone after 10:00"
+                      onChange={(event) => setContact(event.target.value)}
+                    />
+                  </label>
+                </div>
+              </>
+            ),
+          },
+          {
+            title: "Classes affected",
+            hidden: !teacher,
+            content: (
+              <div className="leave-teacher-extra">
+                <h3>
+                  <Clock3 size={15} aria-hidden="true" />
+                  Teaching sessions affected ({sessions.length})
+                </h3>
+                {sessions.length ? (
+                  <ul className="leave-sessions compact">
+                    {sessions.map((slot) => (
+                      <li key={slot.key}>
+                        <strong>
+                          {subjectName(records, slot.subject)} ·{" "}
+                          {sectionTitle(records, slot.section)}
+                        </strong>
+                        <span>
+                          {slot.day} {formatDate(slot.date)} ·{" "}
+                          {slot.session.start}–{slot.session.end} ·{" "}
+                          {slot.session.room}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="muted-copy">
+                    No scheduled sessions fall within these dates.
+                  </p>
+                )}
+                <label>
+                  Substitute teacher suggestion (optional)
+                  <select
+                    value={substitute}
+                    onChange={(event) => setSubstitute(event.target.value)}
+                  >
+                    <option value="">No suggestion</option>
+                    {colleagues.map((item) => (
+                      <option key={item.id} value={item.id}>
+                        {item.name}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+              </div>
+            ),
+          },
+        ]}
+        cancel={
+          <button
+            type="button"
+            className="button button-outline"
+            onClick={onClose}
+          >
+            Cancel
+          </button>
+        }
+        actions={
+          <>
+            <button
+              type="button"
+              className="button button-outline"
+              onClick={() => save(true)}
             >
-              <option value="">No suggestion</option>
-              {colleagues.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-      )}
+              Save draft
+            </button>
+            <button type="submit" className="button button-primary">
+              <Send size={15} aria-hidden="true" />
+              Submit request
+            </button>
+          </>
+        }
+      />
       {clash && (
         <p className="leave-warning" role="note">
           These dates overlap an existing {clash.status.toLowerCase()} request (
@@ -1204,26 +1255,6 @@ function LeaveForm({
         </p>
       )}
       {error && <p role="alert">{error}</p>}
-      <div className="academic-toolbar">
-        <button
-          type="button"
-          className="button button-outline"
-          onClick={onClose}
-        >
-          Cancel
-        </button>
-        <button
-          type="button"
-          className="button button-outline"
-          onClick={() => save(true)}
-        >
-          Save draft
-        </button>
-        <button type="submit" className="button button-primary">
-          <Send size={15} aria-hidden="true" />
-          Submit request
-        </button>
-      </div>
     </form>
   );
 }

@@ -71,7 +71,7 @@ export class SchoolsController {
     const value = key
       .trim()
       .toLowerCase()
-      .replace(/\.acadmaxis\.[a-z.]+$/, "");
+      .replace(/\.(?:lessonbox|acadmaxis)\.[a-z.]+$/, "");
     const school = /^[a-z0-9-]{2,80}$/.test(value)
       ? await this.prisma.db.school.findFirst({
           where: {

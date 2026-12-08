@@ -14,10 +14,10 @@
   --db-danger: #c4452f;
   --db-danger-soft: #fff1ee;
   --db-good: var(--tint2-fg);
-  --db-track: #edf0f4;
+  --db-track: #eef4fa;
   --db-radius: 14px;
   --db-gap: 1.1rem;
-  --db-shadow: 0 1px 2px rgb(16 24 40 / 0.04), 0 1px 1px rgb(16 24 40 / 0.02);
+  --db-shadow: 0 1px 2px #1f30470a, 0 1px 1px #1f304705;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--db-gap);
@@ -87,7 +87,7 @@
   padding: 0.45rem 0.8rem;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: #fff;
+  background: #ffffff;
   color: var(--t-ink, var(--foreground));
   font-size: 0.8rem;
   font-weight: 580;
@@ -104,7 +104,7 @@
 .db-action:hover,
 .db-action:focus-visible {
   border-color: var(--t-line, var(--border));
-  background: var(--t-soft-2, #f7f7fb);
+  background: var(--t-soft-2, #f7f8f9);
 }
 
 /* ---------- Session select & child card ---------- */
@@ -120,7 +120,7 @@
   padding: 0.38rem 1.9rem 0.38rem 0.7rem;
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #fff;
+  background: #ffffff;
   color: var(--foreground);
   font: inherit;
   font-weight: 560;
@@ -132,7 +132,7 @@
   padding: 0.45rem 0.8rem 0.45rem 0.45rem;
   border: 1px solid var(--border);
   border-radius: 999px;
-  background: #fff;
+  background: #ffffff;
   box-shadow: var(--db-shadow);
 }
 .db-avatar {
@@ -163,7 +163,7 @@
   padding: 0.25rem 0.6rem;
   border: 0;
   border-radius: 999px;
-  background: var(--t-soft-2, #f5f5f9);
+  background: var(--t-soft-2, #f7f8f9);
   color: var(--t-1);
   font: inherit;
   font-size: 0.74rem;
@@ -206,7 +206,7 @@
   padding: 1rem 1.1rem;
   border: 1px solid var(--border);
   border-radius: var(--db-radius);
-  background: #fff;
+  background: #ffffff;
   color: inherit;
   box-shadow: var(--db-shadow);
   transition:
@@ -315,7 +315,7 @@ a.db-kpi:focus-visible .db-kpi-go {
   padding: 1.1rem 1.25rem 1.15rem;
   border: 1px solid var(--border);
   border-radius: var(--db-radius);
-  background: #fff;
+  background: #ffffff;
   box-shadow: var(--db-shadow);
 }
 .db-panel-head {
@@ -390,14 +390,14 @@ a.db-kpi:focus-visible .db-kpi-go {
 }
 a.db-item:hover,
 a.db-item:focus-visible {
-  background: var(--t-soft-2, #f7f7fb);
+  background: var(--t-soft-2, #f7f8f9);
 }
 .db-dot {
   flex: none;
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: var(--t-line, #d4d8e0);
+  background: var(--t-line, #b7d1ea);
 }
 .db-item-copy {
   display: grid;
@@ -459,7 +459,7 @@ a.db-item:focus-visible {
   width: 38px;
   padding: 0.2rem 0;
   border-radius: 9px;
-  background: var(--t-soft-2, #f5f5fa);
+  background: var(--t-soft-2, #f7f8f9);
   line-height: 1.1;
 }
 .db-date small {
@@ -491,7 +491,7 @@ a.db-item:focus-visible {
   padding: 2.5rem 1rem;
   border: 1px dashed var(--border);
   border-radius: var(--db-radius);
-  background: #fff;
+  background: #ffffff;
 }
 
 /* ---------- Timeline ---------- */
@@ -515,7 +515,7 @@ a.db-item:focus-visible {
 .db-timeline [data-state="now"] .db-slot,
 .db-timeline [data-state="next"] .db-slot {
   border-left-color: var(--t-1);
-  background: var(--t-soft-2, #f5f5fa);
+  background: var(--t-soft-2, #f7f8f9);
 }
 .db-timeline [data-state="done"] .db-slot {
   opacity: 0.55;
@@ -554,7 +554,7 @@ a.db-slot:hover {
 }
 .db-badge[data-state="now"] {
   background: var(--t-1);
-  color: #fff;
+  color: #ffffff;
 }
 .db-done {
   color: var(--muted);
@@ -613,7 +613,7 @@ a.db-slot:hover {
   transition: width 0.7s var(--ease-out, ease-out);
 }
 .db-bar[data-low] > span {
-  background: #e3a24a;
+  background: #6fa3d6;
 }
 
 /* ---------- Line chart ---------- */
@@ -632,7 +632,7 @@ a.db-slot:hover {
   overflow: visible;
 }
 .db-line-grid {
-  stroke: #e8ebf0;
+  stroke: #eef4fa;
   stroke-width: 1;
   stroke-dasharray: 3 4;
   vector-effect: non-scaling-stroke;
@@ -652,7 +652,7 @@ a.db-slot:hover {
   padding: 0;
   border: 2px solid var(--db-c1);
   border-radius: 50%;
-  background: #fff;
+  background: #ffffff;
   transform: translate(-50%, -50%);
   cursor: pointer;
   transition: transform 0.15s;
@@ -671,8 +671,8 @@ a.db-slot:hover {
   z-index: 2;
   padding: 0.3rem 0.55rem;
   border-radius: 8px;
-  background: #1d2433;
-  color: #e7ebf2;
+  background: #1f3047;
+  color: #e6e9ee;
   font-size: 0.72rem;
   white-space: nowrap;
   pointer-events: none;
@@ -680,7 +680,7 @@ a.db-slot:hover {
 }
 .db-tip strong {
   margin-right: 0.35rem;
-  color: #fff;
+  color: #ffffff;
   font-weight: 650;
 }
 .db-axis {
@@ -744,7 +744,7 @@ a.db-slot:hover {
   opacity: 1;
 }
 .db-column-bar[data-low] {
-  background: #e3a24a;
+  background: #6fa3d6;
 }
 .db-column-label {
   max-width: 100%;
@@ -850,8 +850,8 @@ a.db-slot:hover {
   background: var(--db-danger);
 }
 .db .tone-muted {
-  stroke: #cfd5df;
-  background: #cfd5df;
+  stroke: #b7d1ea;
+  background: #b7d1ea;
 }
 
 /* ---------- Ring & sparkline ---------- */
@@ -892,7 +892,7 @@ a.db-slot:hover {
   flex: none;
   padding: 2px;
   border-radius: 9px;
-  background: #f0f2f6;
+  background: #eef4fa;
 }
 .db-segmented button {
   padding: 0.22rem 0.55rem;
@@ -906,9 +906,9 @@ a.db-slot:hover {
   cursor: pointer;
 }
 .db-segmented button[aria-pressed="true"] {
-  background: #fff;
+  background: #ffffff;
   color: var(--foreground);
-  box-shadow: 0 1px 2px rgb(16 24 40 / 0.08);
+  box-shadow: 0 1px 2px #1f304714;
 }
 
 /* ---------- Class table ---------- */
@@ -961,7 +961,7 @@ a.db-slot:hover {
 .db-skel {
   display: block;
   border-radius: 8px;
-  background: linear-gradient(90deg, #eceff3 25%, #f5f6f8 45%, #eceff3 65%) 0
+  background: linear-gradient(90deg, #eef4fa 25%, #f7f8f9 45%, #eef4fa 65%) 0
     0 / 300% 100%;
   animation: db-shimmer 1.4s ease-in-out infinite;
 }
@@ -1092,7 +1092,7 @@ a.db-slot:hover {
 .db-kpi-icon {
   box-shadow:
     inset 0 1px 0 #ffffffb3,
-    inset 0 -2px 0 #0000000d,
+    inset 0 -2px 0 #1f30470d,
     0 6px 14px -8px currentColor;
   animation: icon-float 5s ease-in-out infinite;
   transition: transform 0.45s var(--ease-spring);
@@ -1149,11 +1149,7 @@ a.db-slot:hover {
 }
 .db-column-bar {
   transform-origin: bottom center;
-  background: linear-gradient(
-    180deg,
-    var(--t-1-light, var(--db-c1)),
-    var(--t-1)
-  );
+  background: var(--t-1-light, var(--db-c1));
   animation: bar-rise 0.8s var(--ease-spring) backwards 0.45s;
 }
 .db-column-bar:hover,
@@ -1257,7 +1253,7 @@ a.db-item:hover .db-date {
 }
 .db-avatar {
   background: var(--t-grad, var(--t-1));
-  color: #fff;
+  color: #ffffff;
   box-shadow: 0 6px 14px -8px rgb(var(--t-glow, 76 59 210) / 0.8);
 }
 

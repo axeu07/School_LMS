@@ -1,6 +1,6 @@
 # Backend roadmap
 
-ACADMAXIS is moving from a browser demo to a real multi-school backend:
+LessonBox is moving from a browser demo to a real multi-school backend:
 
 - **StudioDeck** is the reference for architecture, infrastructure and security.
 - **The existing LMS** is the reference for every feature, workflow, role and rule.
@@ -11,7 +11,7 @@ Status: ✅ done · 🔄 in progress · ⏳ pending · ⛔ blocked (needs a deci
 
 ## Business model (confirmed 28 Nov 2026)
 
-ACADMAXIS follows StudioDeck's custom client model:
+LessonBox follows StudioDeck's custom client model:
 
 - There's no fixed pricing, no subscription packages and no plan-based feature allocation.
 - The team meets each school, scopes its needs, quotes and delivers a tailored LMS.
@@ -22,7 +22,7 @@ ACADMAXIS follows StudioDeck's custom client model:
 | Each school's modules, branding, UI and configuration fit its needs           | Per-school **module switches**, branding and a configuration object (`School.settings`)                                                              |
 | Super Admin enables or disables modules per school, with no plan restrictions | Module switches are **always enforced**: in the API (`@RequireModule`) and in the UI (hidden from navigation and search, blocked if opened directly) |
 | Custom functionality for one school without affecting others                  | Catalogue entries marked `custom` are off for every school until switched on for one; per-school `settings`                                          |
-| Every school reaches its portal through the common ACADMAXIS landing page     | `/login`, then find your school by code, or sign in with email and pick a school                                                                     |
+| Every school reaches its portal through the common LessonBox landing page     | `/login`, then find your school by code, or sign in with email and pick a school                                                                     |
 | Existing LMS workflows stay as they are                                       | Unchanged                                                                                                                                            |
 
 Kept for later and **not enforced**:
@@ -275,7 +275,7 @@ Safeguards added on approval (1 Dec 2026, additive migration `20261201150000_pro
 - **Activation codes:** single-use, stored only as a keyed hash, 5 tries per code, sign-in routes rate-limited, cancelled when reissued and refused after expiry. Tests cover each case.
 - **Time zone:** `School.timeZone` (default Asia/Kolkata) sets calendar dates; timestamps are stored in UTC.
 - **Linking existing accounts:** a matching email alone never adds a profile. An account from another school must be verified (activated), and the new profile stays closed ("Awaiting their acceptance") until the owner signs in with their own credentials and accepts it under Invitations in the profile menu. Within one school, the person is already known to that school.
-- **Student deletion:** each erasure is audited (`privacy.student_erased`) and marked on the membership (`erasedAt`). Anonymised enrolments, consent history and requests are kept. A shared account (the person also uses ACADMAXIS elsewhere or in another role) keeps its identity and sign-in; only that school’s student record is anonymised and its student profile closed.
+- **Student deletion:** each erasure is audited (`privacy.student_erased`) and marked on the membership (`erasedAt`). Anonymised enrolments, consent history and requests are kept. A shared account (the person also uses LessonBox elsewhere or in another role) keeps its identity and sign-in; only that school’s student record is anonymised and its student profile closed.
 - **Privacy exports** grow as each module moves to the server (attendance and leave in 3c).
 
 Choices made in 3b (approved 1 Dec 2026):
@@ -365,7 +365,7 @@ Additive migration `20261205090000_communication_doubts`: `CalendarEvent`, `PtmS
 
 Additive migrations `20261210090000_fees_payments` and `20261210100000_fee_refund_reconciliation`. New tables: `FeeSettings`, `FeeItem`, `FeeInvoice`, `FeePayment`, `FeeReminder`, `PaymentOrder`, `PaymentWebhookEvent`. All are school-scoped with composite foreign keys and database checks.
 
-Student school fees are the school's own money, settled to the school's own Razorpay account. They are separate from ACADMAXIS software pricing; no plans or subscriptions were added.
+Student school fees are the school's own money, settled to the school's own Razorpay account. They are separate from LessonBox software pricing; no plans or subscriptions were added.
 
 - ✅ **Same rules as the LMS:** `fee-model.ts` runs unchanged on the server. `scripts/sync-lms-models.js` copies it to `modules/fees/lms` with the other LMS models, and the shared parity test fails if the copy drifts. The demo seed moved to `fee-seed.ts`.
 - ✅ **Fee structure and student fee allocation** (`/school/fees`, Fees module, `fees.manage`): fees per class and year, invoices generated for every eligible student. A student is billed once per fee and installment; the database also refuses duplicates.

@@ -6,10 +6,11 @@ export const authPolicy = {
   /** Failed password attempts before the account is locked. */
   lockAfterFailures: 5,
   lockMinutes: 5,
-  /** Signed out after this long without activity. */
-  idleTimeoutMinutes: 15,
-  /** Signed out after this long regardless of activity. */
-  sessionMaxHours: 12,
+  /**
+   * A session stays signed in (no inactivity sign-out). It ends only on sign
+   * out, or after this many days without opening the app; each visit renews it.
+   */
+  sessionDays: 30,
   accessTokenMinutes: 15,
   codeMinutes: 10,
   codeAttempts: 5,
@@ -40,7 +41,6 @@ export const messages = {
   codeExpired: "This code has expired. Request a new one.",
   codeTooManyTries: "Too many incorrect codes. Request a new one.",
   sessionEnded: "Your session has ended. Please sign in again.",
-  sessionIdle: "You were signed out after a period of inactivity.",
   wrongPassword: "Your current password is incorrect.",
   selectionExpired: "That took too long. Please sign in again.",
   noSuchSchool: "You don't have access to that school.",

@@ -80,7 +80,7 @@ export class SessionsService {
   ): Promise<OpenedSession> {
     const refreshToken = newRefreshToken();
     const expiresAt = new Date(
-      now.getTime() + authPolicy.sessionMaxHours * 60 * minute,
+      now.getTime() + authPolicy.sessionDays * 24 * 60 * minute,
     );
     const session = await this.prisma.db.authSession.create({
       data: {
@@ -158,15 +158,19 @@ export class SessionsService {
     await this.assertOpen(session, now);
 
     const next = newRefreshToken();
+    // Each visit renews the session, so regular users stay signed in.
+    const expiresAt = new Date(
+      now.getTime() + authPolicy.sessionDays * 24 * 60 * minute,
+    );
     const { count } = await this.prisma.db.authSession.updateMany({
       where: { id: session.id, refreshTokenHash: oldHash, revokedAt: null },
-      data: { refreshTokenHash: sha256Hex(next), lastUsedAt: now },
+      data: { refreshTokenHash: sha256Hex(next), lastUsedAt: now, expiresAt },
     });
     if (count !== 1) throw new UnauthorizedException(messages.sessionEnded);
     return {
       sessionId: session.id,
       refreshToken: next,
-      expiresAt: session.expiresAt,
+      expiresAt,
       userId: session.userId,
       schoolId: session.schoolId,
       profileId: session.membershipRoleId,
@@ -514,7 +518,6 @@ export class SessionsService {
       id: string;
       revokedAt: Date | null;
       expiresAt: Date;
-      lastUsedAt: Date;
     },
     now: Date,
   ) {
@@ -523,11 +526,6 @@ export class SessionsService {
     if (session.expiresAt <= now) {
       await this.revoke(session.id, now);
       throw new UnauthorizedException(messages.sessionEnded);
-    }
-    const idleMs = now.getTime() - session.lastUsedAt.getTime();
-    if (idleMs >= authPolicy.idleTimeoutMinutes * minute) {
-      await this.revoke(session.id, now);
-      throw new UnauthorizedException(messages.sessionIdle);
     }
   }
 }

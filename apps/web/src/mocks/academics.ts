@@ -194,7 +194,7 @@ export const roleProfiles: Record<
   "super-admin": {
     label: "Super Admin",
     short: "Platform",
-    description: "Oversee institutions and subscriptions across ACADMAXIS.",
+    description: "Oversee institutions and subscriptions across LessonBox.",
     focus: "Schools, subscriptions and platform activity.",
   },
   "school-admin": {

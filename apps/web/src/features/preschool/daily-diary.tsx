@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FormSteps } from "@/features/demo/form-steps";
 import {
   Baby,
   CheckCheck,
@@ -768,155 +769,194 @@ function DiaryEditor({
         onSave(draft, submitter?.value === "send");
       }}
     >
-      <fieldset>
-        <legend>Mood</legend>
-        <div className="pk-mood-picker">
-          {moods.map((mood) => (
-            <button
-              key={mood.key}
-              type="button"
-              aria-pressed={draft.mood === mood.key}
-              onClick={() => set({ mood: mood.key })}
-            >
-              <span aria-hidden="true">{mood.emoji}</span>
-              {mood.label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Meals</legend>
-        {meals.map((meal) => (
-          <div className="pk-meal-row" key={meal}>
-            <span>{mealNames[meal]}</span>
-            <div
-              className="pk-segment"
-              role="group"
-              aria-label={mealNames[meal]}
-            >
-              {mealLevels.map((level) => (
-                <button
-                  key={level}
-                  type="button"
-                  aria-pressed={draft.meals[meal] === level}
-                  onClick={() =>
-                    set({ meals: { ...draft.meals, [meal]: level } })
-                  }
-                >
-                  {level}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-      </fieldset>
-      <div className="pk-editor-row">
-        <fieldset>
-          <legend>Nap</legend>
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={!napped}
-              onChange={(event) =>
-                set(
-                  event.target.checked
-                    ? { napStart: "", napEnd: "" }
-                    : { napStart: "12:15", napEnd: "13:00" },
-                )
-              }
-            />
-            Didn&apos;t nap today
-          </label>
-          {napped && (
-            <span className="pk-time-pair">
-              <label>
-                From
-                <input
-                  type="time"
-                  value={draft.napStart}
-                  onChange={(event) => set({ napStart: event.target.value })}
-                />
-              </label>
-              <label>
-                To
-                <input
-                  type="time"
-                  value={draft.napEnd}
-                  onChange={(event) => set({ napEnd: event.target.value })}
-                />
-              </label>
-            </span>
-          )}
-        </fieldset>
-        <fieldset>
-          <legend>Toilet</legend>
-          <Stepper
-            label="Potty visits"
-            value={draft.potty}
-            onChange={(potty) => set({ potty })}
-          />
-          <Stepper
-            label="Diaper changes"
-            value={draft.diaper}
-            onChange={(diaper) => set({ diaper })}
-          />
-        </fieldset>
-      </div>
-      <fieldset>
-        <legend>Activities</legend>
-        <div className="pk-chips">
-          {activityOptions.map((item) => {
-            const on = draft.activities.includes(item);
-            return (
+      <FormSteps
+        steps={[
+          {
+            title: "Mood and meals",
+            content: (
+              <>
+                <fieldset>
+                  <legend>Mood</legend>
+                  <div className="pk-mood-picker">
+                    {moods.map((mood) => (
+                      <button
+                        key={mood.key}
+                        type="button"
+                        aria-pressed={draft.mood === mood.key}
+                        onClick={() => set({ mood: mood.key })}
+                      >
+                        <span aria-hidden="true">{mood.emoji}</span>
+                        {mood.label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>Meals</legend>
+                  {meals.map((meal) => (
+                    <div className="pk-meal-row" key={meal}>
+                      <span>{mealNames[meal]}</span>
+                      <div
+                        className="pk-segment"
+                        role="group"
+                        aria-label={mealNames[meal]}
+                      >
+                        {mealLevels.map((level) => (
+                          <button
+                            key={level}
+                            type="button"
+                            aria-pressed={draft.meals[meal] === level}
+                            onClick={() =>
+                              set({ meals: { ...draft.meals, [meal]: level } })
+                            }
+                          >
+                            {level}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </fieldset>
+              </>
+            ),
+          },
+          {
+            title: "Nap and toilet",
+            content: (
+              <div className="pk-editor-row">
+                <fieldset>
+                  <legend>Nap</legend>
+                  <label className="check-row">
+                    <input
+                      type="checkbox"
+                      checked={!napped}
+                      onChange={(event) =>
+                        set(
+                          event.target.checked
+                            ? { napStart: "", napEnd: "" }
+                            : { napStart: "12:15", napEnd: "13:00" },
+                        )
+                      }
+                    />
+                    Didn&apos;t nap today
+                  </label>
+                  {napped && (
+                    <span className="pk-time-pair">
+                      <label>
+                        From
+                        <input
+                          type="time"
+                          value={draft.napStart}
+                          onChange={(event) =>
+                            set({ napStart: event.target.value })
+                          }
+                        />
+                      </label>
+                      <label>
+                        To
+                        <input
+                          type="time"
+                          value={draft.napEnd}
+                          onChange={(event) =>
+                            set({ napEnd: event.target.value })
+                          }
+                        />
+                      </label>
+                    </span>
+                  )}
+                </fieldset>
+                <fieldset>
+                  <legend>Toilet</legend>
+                  <Stepper
+                    label="Potty visits"
+                    value={draft.potty}
+                    onChange={(potty) => set({ potty })}
+                  />
+                  <Stepper
+                    label="Diaper changes"
+                    value={draft.diaper}
+                    onChange={(diaper) => set({ diaper })}
+                  />
+                </fieldset>
+              </div>
+            ),
+          },
+          {
+            title: "Activities and note",
+            content: (
+              <>
+                <fieldset>
+                  <legend>Activities</legend>
+                  <div className="pk-chips">
+                    {activityOptions.map((item) => {
+                      const on = draft.activities.includes(item);
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          className="pk-chip pk-chip-button"
+                          aria-pressed={on}
+                          onClick={() =>
+                            set({
+                              activities: on
+                                ? draft.activities.filter(
+                                    (value) => value !== item,
+                                  )
+                                : [...draft.activities, item],
+                            })
+                          }
+                        >
+                          {item}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+                <label>
+                  Note for parents
+                  <textarea
+                    value={draft.note}
+                    maxLength={600}
+                    onChange={(event) => set({ note: event.target.value })}
+                    placeholder="A highlight from the day, anything parents should know…"
+                  />
+                  <span className="field-hint">{draft.note.length}/600</span>
+                </label>
+              </>
+            ),
+          },
+        ]}
+        actions={
+          <>
+            {onDelete && (
               <button
-                key={item}
                 type="button"
-                className="pk-chip pk-chip-button"
-                aria-pressed={on}
-                onClick={() =>
-                  set({
-                    activities: on
-                      ? draft.activities.filter((value) => value !== item)
-                      : [...draft.activities, item],
-                  })
-                }
+                className="button button-outline"
+                onClick={onDelete}
               >
-                {item}
+                Delete draft
               </button>
-            );
-          })}
-        </div>
-      </fieldset>
-      <label>
-        Note for parents
-        <textarea
-          value={draft.note}
-          maxLength={600}
-          onChange={(event) => set({ note: event.target.value })}
-          placeholder="A highlight from the day, anything parents should know…"
-        />
-        <span className="field-hint">{draft.note.length}/600</span>
-      </label>
-      <div className="academic-toolbar">
-        {onDelete && (
-          <button
-            type="button"
-            className="button button-outline"
-            onClick={onDelete}
-          >
-            Delete draft
-          </button>
-        )}
-        {!sent && (
-          <button type="submit" value="draft" className="button button-outline">
-            Save draft
-          </button>
-        )}
-        <button type="submit" value="send" className="button button-primary">
-          <Send size={15} aria-hidden="true" />
-          {sent ? "Update & resend" : "Send to parents"}
-        </button>
-      </div>
+            )}
+            {!sent && (
+              <button
+                type="submit"
+                value="draft"
+                className="button button-outline"
+              >
+                Save draft
+              </button>
+            )}
+            <button
+              type="submit"
+              value="send"
+              className="button button-primary"
+            >
+              <Send size={15} aria-hidden="true" />
+              {sent ? "Update & resend" : "Send to parents"}
+            </button>
+          </>
+        }
+      />
     </form>
   );
 }

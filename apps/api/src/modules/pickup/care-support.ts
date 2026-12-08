@@ -97,7 +97,7 @@ export const allowRetention = (scoped: SchoolDb) =>
 
 /** The signed-in person's name for logs ("School office" in a support session). */
 export async function actorName(scoped: SchoolDb, auth: AuthContext) {
-  if (!auth.membershipId) return "School office (ACADMAXIS support)";
+  if (!auth.membershipId) return "School office (LessonBox support)";
   const row = await scoped.schoolMembership.findFirst({
     where: { id: auth.membershipId },
     select: { user: { select: { displayName: true } } },

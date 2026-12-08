@@ -172,7 +172,6 @@ export interface Profile {
   support: { reason: string; endsAt: string } | null;
   session: {
     id: string;
-    idleTimeoutMinutes: number;
     accessTokenExpiresIn: number;
   };
 }
@@ -576,7 +575,7 @@ export class AuthService {
         text:
           "You've been added as School Admin of " +
           invite.schoolName +
-          " on ACADMAXIS. Sign in at " +
+          " on LessonBox. Sign in at " +
           link +
           " (school code " +
           invite.schoolCode +
@@ -593,10 +592,10 @@ export class AuthService {
     );
     this.delivery.queueEmail({
       to: invite.email,
-      subject: "Set up your ACADMAXIS account for " + invite.schoolName,
+      subject: "Set up your LessonBox account for " + invite.schoolName,
       text:
         invite.schoolName +
-        " is ready on ACADMAXIS. Go to " +
+        " is ready on LessonBox. Go to " +
         link +
         '?setup=1, choose "Set up your account" and enter your email and the code ' +
         code +
@@ -631,7 +630,7 @@ export class AuthService {
           invite.roleName +
           " at " +
           invite.school.name +
-          " on ACADMAXIS. Sign in at " +
+          " on LessonBox. Sign in at " +
           link +
           " with your existing password and choose the " +
           invite.roleName +
@@ -648,12 +647,12 @@ export class AuthService {
     );
     this.delivery.queueEmail({
       to: user.email,
-      subject: "Set up your ACADMAXIS account for " + invite.school.name,
+      subject: "Set up your LessonBox account for " + invite.school.name,
       text:
         invite.school.name +
         " has added you as " +
         invite.roleName +
-        " on ACADMAXIS. Go to " +
+        " on LessonBox. Go to " +
         link +
         '?setup=1, choose "Set up your account" and enter your email and the code ' +
         code +
@@ -678,12 +677,12 @@ export class AuthService {
     if (!user.email) return;
     this.delivery.queueEmail({
       to: user.email,
-      subject: invite.school.name + " wants to add you on ACADMAXIS",
+      subject: invite.school.name + " wants to add you on LessonBox",
       text:
         invite.school.name +
         " has asked to add you as " +
         invite.roleName +
-        ". Sign in to ACADMAXIS the way you usually do and accept it from your profile menu (Invitations). If you don't know this school, ignore this email: nothing changes until you accept.",
+        ". Sign in to LessonBox the way you usually do and accept it from your profile menu (Invitations). If you don't know this school, ignore this email: nothing changes until you accept.",
     });
   }
 
@@ -759,7 +758,7 @@ export class AuthService {
         text:
           "You've been added as a parent or guardian at " +
           invite.school.name +
-          " on ACADMAXIS. Sign in at " +
+          " on LessonBox. Sign in at " +
           link +
           " with your existing password and choose the " +
           invite.roleName +
@@ -776,7 +775,7 @@ export class AuthService {
       to: user.phone,
       text:
         invite.school.name +
-        " has added you as a parent or guardian on ACADMAXIS. Sign in at " +
+        " has added you as a parent or guardian on LessonBox. Sign in at " +
         link +
         " with this mobile number (school code " +
         invite.school.code +
@@ -817,7 +816,7 @@ export class AuthService {
     const code = await this.issueCode(userId, school.id, purpose);
     if (!code) return false;
     const text =
-      "Your ACADMAXIS code " +
+      "Your LessonBox code " +
       code +
       " confirms this " +
       (channel === "email" ? "email address" : "mobile number") +
@@ -873,9 +872,9 @@ export class AuthService {
     if (user.passwordHash) {
       this.delivery.queueEmail({
         to: email,
-        subject: "You're now an ACADMAXIS Super Admin",
+        subject: "You're now an LessonBox Super Admin",
         text:
-          "You've been made a Super Admin on ACADMAXIS. Sign in at " +
+          "You've been made a Super Admin on LessonBox. Sign in at " +
           link +
           " with your existing password.",
       });
@@ -890,9 +889,9 @@ export class AuthService {
     );
     this.delivery.queueEmail({
       to: email,
-      subject: "Set up your ACADMAXIS Super Admin account",
+      subject: "Set up your LessonBox Super Admin account",
       text:
-        "You've been made a Super Admin on ACADMAXIS. Go to " +
+        "You've been made a Super Admin on LessonBox. Go to " +
         link +
         '?setup=1, choose "Set up your account" and enter your email and the code ' +
         code +
@@ -970,7 +969,7 @@ export class AuthService {
           to: parent.phone,
           text:
             code +
-            " is your ACADMAXIS sign-in code. It expires in " +
+            " is your LessonBox sign-in code. It expires in " +
             authPolicy.codeMinutes +
             " minutes. Don't share it with anyone.",
         });
@@ -1024,11 +1023,11 @@ export class AuthService {
       if (code) {
         this.delivery.queueEmail({
           to: account.email,
-          subject: "Reset your ACADMAXIS password",
+          subject: "Reset your LessonBox password",
           text:
             "Use code " +
             code +
-            " to reset your ACADMAXIS password. It expires in " +
+            " to reset your LessonBox password. It expires in " +
             authPolicy.codeMinutes +
             " minutes. If you didn't ask for this, you can ignore this email.",
         });
@@ -1220,7 +1219,6 @@ export class AuthService {
         : null,
       session: {
         id: context.sessionId,
-        idleTimeoutMinutes: authPolicy.idleTimeoutMinutes,
         accessTokenExpiresIn: authPolicy.accessTokenMinutes * 60,
       },
     };
@@ -1535,8 +1533,8 @@ export class AuthService {
   private passwordChangedEmail(to: string) {
     this.delivery.queueEmail({
       to,
-      subject: "Your ACADMAXIS password was changed",
-      text: "Your ACADMAXIS password was changed. If this wasn't you, contact your school office.",
+      subject: "Your LessonBox password was changed",
+      text: "Your LessonBox password was changed. If this wasn't you, contact your school office.",
     });
   }
 }

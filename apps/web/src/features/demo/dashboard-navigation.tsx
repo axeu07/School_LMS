@@ -94,7 +94,7 @@ export function Sidebar({
     <div className="sidebar-inner">
       <div className="sidebar-top">
         {role === "super-admin" ? (
-          <Brand />
+          <Brand tone="dark" />
         ) : (
           <SchoolBrand school={schoolId} href={roleHref(role)} />
         )}

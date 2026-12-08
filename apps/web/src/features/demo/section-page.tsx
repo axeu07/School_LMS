@@ -327,7 +327,7 @@ export function SectionPage({ slug }: { slug: string }) {
   if (!allowed(slug))
     return (
       <EmptyState>
-        {entry.title} isn&apos;t switched on for your school. Contact ACADMAXIS
+        {entry.title} isn&apos;t switched on for your school. Contact LessonBox
         if you need it.
       </EmptyState>
     );
@@ -341,7 +341,7 @@ export function SectionPage({ slug }: { slug: string }) {
         />
         <EmptyState>
           {entry.title} is being connected to your school&apos;s records on the
-          ACADMAXIS server and will open here soon.
+          LessonBox server and will open here soon.
         </EmptyState>
       </>
     );

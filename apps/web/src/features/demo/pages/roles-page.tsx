@@ -56,7 +56,7 @@ export function RolesPage() {
   if (!apiEnabled || !session)
     return (
       <EmptyState>
-        Roles and permissions are managed on the ACADMAXIS server. Sign in to
+        Roles and permissions are managed on the LessonBox server. Sign in to
         your school to create custom roles and assign them.
       </EmptyState>
     );

@@ -17,5 +17,5 @@ export const mailConfig = registerAs("mail", (): MailConfiguration => ({
   secure: process.env.SMTP_SECURE?.trim().toLowerCase() === "true",
   user: process.env.SMTP_USER?.trim() ?? "",
   password: process.env.SMTP_PASSWORD ?? "",
-  from: process.env.MAIL_FROM?.trim() || "ACADMAXIS <no-reply@localhost>",
+  from: process.env.MAIL_FROM?.trim() || "LessonBox <no-reply@localhost>",
 }));

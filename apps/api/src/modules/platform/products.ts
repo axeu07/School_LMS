@@ -8,7 +8,7 @@ import {
 } from "./lms/product-model";
 
 /**
- * Products ACADMAXIS sells from the same platform. A product is a set of
+ * Products LessonBox sells from the same platform. A product is a set of
  * DEFAULTS for a school (modules, who signs in, which dashboard), not a plan,
  * a price or a restriction: the Super Admin can change any of it for any
  * school. A school's own choices are stored on the school and win over its

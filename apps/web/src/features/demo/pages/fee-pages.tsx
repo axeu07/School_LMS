@@ -527,7 +527,7 @@ function FeeStructure() {
     description:
       "Each fee is billed to every enrolled student in the chosen class.",
     fields: [
-      { name: "name", label: "Fee name" },
+      { name: "name", label: "Fee name", section: "Fee" },
       {
         name: "grade",
         label: "Class",
@@ -543,7 +543,13 @@ function FeeStructure() {
         type: "select",
         options: years.map((year) => ({ value: year.id, label: year.name })),
       },
-      { name: "amount", label: "Amount (₹)", type: "number", min: 1 },
+      {
+        name: "amount",
+        label: "Amount (₹)",
+        type: "number",
+        min: 1,
+        section: "Amount and due dates",
+      },
       {
         name: "due",
         label: "Due date",
