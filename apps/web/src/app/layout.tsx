@@ -29,6 +29,8 @@ import "@/styles/brand-theme.css";
 import "@/styles/admin-ui.css";
 // A school's ready-made look (data-theme="oak-ivy"): last, so it wins.
 import "@/styles/oak-ivy.css";
+// The public landing page's brighter colours (scoped to .marketing-page).
+import "@/styles/landing.css";
 import { MotionLayer } from "@/components/common/motion-layer";
 
 // Self-hosted variable fonts (next/font): Inter for body and UI, Plus Jakarta
