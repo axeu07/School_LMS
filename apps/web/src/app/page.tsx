@@ -43,7 +43,7 @@ export default function Home() {
   return (
     <div className="marketing-page">
       <header className="site-nav shell">
-        <Brand />
+        <Brand size={28} />
         <nav aria-label="Main navigation" className="marketing-nav">
           <a href="#features">Features</a>
           <a href="#roles">Roles</a>
