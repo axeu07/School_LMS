@@ -83,7 +83,7 @@ export function EmailSignIn() {
           <ArrowLeft size={15} aria-hidden="true" />
           Sign in with a school code
         </Link>
-        <Brand />
+        <Brand size={34} />
       </header>
       <main className="shell auth-finder">
         <div className="auth-finder-copy">
