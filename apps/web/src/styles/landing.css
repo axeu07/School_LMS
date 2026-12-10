@@ -1,8 +1,9 @@
 /*
- * The public landing page (app/page.tsx): the same LessonBox blues, a little
- * brighter. Scoped to .marketing-page so the workspaces keep their look.
+ * The public landing page (app/page.tsx) and the sign-in pages: the same
+ * LessonBox blues, a little brighter. Oak & Ivy's sign-in keeps its own look,
+ * and a school's sign-in keeps its own colour on the main button.
  */
-.marketing-page {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) {
   --land-ink: #14284b;
   --land-royal: #2563eb;
   --land-blue: #3b82f6;
@@ -21,52 +22,57 @@
 }
 
 /* ---------- Top bar ---------- */
-.marketing-page .marketing-nav a {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .marketing-nav a {
   transition: color 0.18s;
 }
-.marketing-page .marketing-nav a:hover {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"]))
+  .marketing-nav
+  a:hover {
   color: var(--land-royal);
 }
 
 /* ---------- Buttons ---------- */
-.marketing-page .button-primary {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"], .auth-branded))
+  .button-primary {
   color: #ffffff;
   background: linear-gradient(135deg, var(--land-royal), var(--land-indigo));
   box-shadow: 0 10px 24px -8px #2563eb8c;
 }
-.marketing-page .button-primary:hover {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"], .auth-branded))
+  .button-primary:hover {
   background: linear-gradient(135deg, #1d4ed8, #4f46e5);
   box-shadow: 0 14px 28px -8px #2563eba6;
 }
-.marketing-page .button-outline {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .button-outline {
   color: var(--land-ink);
   background: #ffffffcc;
   border: 1px solid var(--land-line);
 }
-.marketing-page .button-outline:hover {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"]))
+  .button-outline:hover {
   color: var(--land-royal);
   border-color: #93c5fd;
   background: #ffffff;
 }
-.marketing-page .button-white {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .button-white {
   color: var(--land-royal);
 }
 
 /* ---------- Hero ---------- */
-.marketing-page .eyebrow {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .eyebrow {
   color: var(--land-royal);
   background: #ffffffcc;
   border: 1px solid var(--land-line);
   box-shadow: 0 4px 14px -6px #2563eb33;
 }
-.marketing-page .eyebrow > span {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .eyebrow > span {
   background: linear-gradient(135deg, var(--land-sky), var(--land-royal));
   box-shadow: 0 0 0 4px #38bdf833;
 }
-.marketing-page .hero h1 {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .hero h1 {
   color: var(--land-ink);
 }
-.marketing-page .hero h1 em {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .hero h1 em {
   background: linear-gradient(
     100deg,
     var(--land-royal),
@@ -79,114 +85,176 @@
   background-clip: text;
   color: transparent;
 }
-.marketing-page .hero-note svg {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .hero-note svg {
   color: #10b981;
 }
 
 /* ---------- Dashboard preview ---------- */
-.marketing-page .preview-frame {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .preview-frame {
   box-shadow:
     0 34px 70px -24px #2563eb59,
     0 12px 30px -12px #6366f133,
     0 0 0 1px var(--land-line);
 }
-.marketing-page .preview-frame::before {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"]))
+  .preview-frame::before {
   background: linear-gradient(135deg, #dbeafe, #e0e7ff 55%, #cffafe);
 }
-.marketing-page .window-dots i:nth-child(1) {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"]))
+  .window-dots
+  i:nth-child(1) {
   background: #fb7185;
 }
-.marketing-page .window-dots i:nth-child(2) {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"]))
+  .window-dots
+  i:nth-child(2) {
   background: #fbbf24;
 }
-.marketing-page .window-dots i:nth-child(3) {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"]))
+  .window-dots
+  i:nth-child(3) {
   background: #34d399;
 }
-.marketing-page .preview-live {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .preview-live {
   color: #ffffff;
   background: linear-gradient(135deg, var(--land-royal), var(--land-indigo));
 }
-.marketing-page .preview-app {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .preview-app {
   background: var(--land-wash);
 }
-.marketing-page .preview-rail {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .preview-rail {
   color: #7c8db0;
 }
-.marketing-page .preview-rail span {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"]))
+  .preview-rail
+  span {
   color: #ffffff;
   background: linear-gradient(135deg, var(--land-blue), var(--land-indigo));
 }
-.marketing-page .preview-main > p {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .preview-main > p {
   color: var(--land-royal);
   font-weight: 650;
 }
-.marketing-page .chart-bar {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .chart-bar {
   background: linear-gradient(180deg, #93c5fd, #60a5fa);
 }
-.marketing-page .chart-bar:hover,
-.marketing-page .chart-bar[aria-pressed="true"] {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .chart-bar:hover,
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"]))
+  .chart-bar[aria-pressed="true"] {
   background: linear-gradient(180deg, var(--land-indigo), var(--land-royal));
 }
 
 /* Coloured icon tiles: blue, teal, amber, indigo. */
-.marketing-page .tint-0 {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .tint-0 {
   color: var(--land-royal);
   background: #dbeafe;
 }
-.marketing-page .tint-1 {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .tint-1 {
   color: #0f766e;
   background: #ccfbf1;
 }
-.marketing-page .tint-2 {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .tint-2 {
   color: #b45309;
   background: #fef3c7;
 }
-.marketing-page .tint-3 {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .tint-3 {
   color: #4f46e5;
   background: #e0e7ff;
 }
 
 /* ---------- Sections ---------- */
-.marketing-page .section-heading > span,
-.marketing-page .spotlight span {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"]))
+  .section-heading
+  > span,
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .spotlight span {
   color: var(--land-royal);
 }
-.marketing-page .marketing-card,
-.marketing-page .marketing-role {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .marketing-card,
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .marketing-role {
   border-color: var(--land-line);
 }
-.marketing-page .marketing-card:hover,
-.marketing-page .marketing-role:hover {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"]))
+  .marketing-card:hover,
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"]))
+  .marketing-role:hover {
   border-color: #93c5fd;
   box-shadow: 0 18px 36px -18px #2563eb4d;
 }
-.marketing-page .role-band {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .role-band {
   background: linear-gradient(180deg, #eff6ff, #eef2ff);
 }
-.marketing-page .spotlight {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .spotlight {
   border-color: var(--land-line);
   background: linear-gradient(145deg, #eff6ff, #ffffff 70%);
 }
-.marketing-page .spotlight-ai {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .spotlight-ai {
   background: linear-gradient(145deg, #eef2ff, #ffffff 70%);
 }
-.marketing-page .spotlight > svg {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .spotlight > svg {
   color: var(--land-royal);
 }
-.marketing-page .spotlight-ai > svg {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"]))
+  .spotlight-ai
+  > svg {
   color: var(--land-indigo);
 }
-.marketing-page .white-label {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .white-label {
   background: linear-gradient(110deg, #ecfeff, #ffffff 45%, #eff6ff);
 }
-.marketing-page .white-label > svg {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"]))
+  .white-label
+  > svg {
   color: var(--land-teal);
 }
-.marketing-page .closing-cta {
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"])) .closing-cta {
   background:
     radial-gradient(ellipse at 95% 0%, #38bdf8b3, transparent 50%),
     radial-gradient(ellipse at 0% 100%, #6366f1b3, transparent 55%),
     linear-gradient(135deg, #1e40af, var(--land-royal));
   background-size: 140% 140%;
   box-shadow: 0 24px 50px -24px #2563eb99;
+}
+
+/* ---------- Sign-in pages ---------- */
+.auth-page:not([data-theme="oak-ivy"], .auth-branded) {
+  --primary: var(--land-royal);
+}
+.auth-page:not([data-theme="oak-ivy"]) .auth-finder-copy h1 {
+  color: var(--land-ink);
+}
+.auth-page:not([data-theme="oak-ivy"]) .auth-form input {
+  border-color: var(--land-line);
+}
+.auth-page:not([data-theme="oak-ivy"]) .auth-school,
+.auth-page:not([data-theme="oak-ivy"]) .dash-card {
+  border-color: var(--land-line);
+  box-shadow: 0 10px 28px -18px #2563eb40;
+}
+.auth-page:not([data-theme="oak-ivy"]) .auth-school:hover {
+  border-color: #93c5fd;
+  box-shadow: 0 16px 32px -18px #2563eb59;
+}
+.auth-page:not([data-theme="oak-ivy"]) .auth-school-list h2 svg,
+.auth-page:not([data-theme="oak-ivy"]) .auth-demo h2 svg {
+  color: var(--land-royal);
+}
+.auth-page:not([data-theme="oak-ivy"], .auth-branded) .text-link {
+  color: var(--land-royal);
+}
+
+/* ---------- LessonBox logo in the brighter blues ---------- */
+:is(.marketing-page, .auth-page:not([data-theme="oak-ivy"]))
+  .lb-logo[data-tone="light"] {
+  & .lb-tile {
+    fill: var(--land-royal);
+  }
+  & .lb-sky {
+    fill: var(--land-sky);
+  }
+  & .lb-sky-line {
+    stroke: var(--land-sky);
+  }
+  & .lb-wordmark {
+    color: var(--land-ink);
+  }
 }

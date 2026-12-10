@@ -358,7 +358,7 @@ export function SignIn({ scope: rawScope }: { scope: string }) {
           <ArrowLeft size={15} aria-hidden="true" />
           Change school
         </Link>
-        <Brand />
+        <Brand size={28} />
       </header>
       <main className="shell auth-layout">
         <section className="auth-card dash-card" aria-labelledby="signin-title">

@@ -33,21 +33,55 @@ export function LogoMark({
       <path
         d="M-26 2 L0 16 L26 2 L26 22 C26 30 14 36 0 36 C-14 36 -26 30 -26 22 Z"
         fill={sky}
+        className="lb-sky"
       />
       <g transform="translate(0 -14) scale(1 0.58) rotate(45)">
-        <rect x="-32" y="-32" width="30" height="30" rx="7" fill={tile} />
-        <rect x="2" y="-32" width="30" height="30" rx="7" fill={sky} />
-        <rect x="-32" y="2" width="30" height="30" rx="7" fill={tile} />
-        <rect x="2" y="2" width="30" height="30" rx="7" fill={tile} />
+        <rect
+          x="-32"
+          y="-32"
+          width="30"
+          height="30"
+          rx="7"
+          fill={tile}
+          className="lb-tile"
+        />
+        <rect
+          x="2"
+          y="-32"
+          width="30"
+          height="30"
+          rx="7"
+          fill={sky}
+          className="lb-sky"
+        />
+        <rect
+          x="-32"
+          y="2"
+          width="30"
+          height="30"
+          rx="7"
+          fill={tile}
+          className="lb-tile"
+        />
+        <rect
+          x="2"
+          y="2"
+          width="30"
+          height="30"
+          rx="7"
+          fill={tile}
+          className="lb-tile"
+        />
       </g>
       <path
         d="M41 -13 C44 -8 44 0 44 7"
         fill="none"
         stroke={sky}
+        className="lb-sky-line"
         strokeWidth="3"
         strokeLinecap="round"
       />
-      <circle cx="44" cy="12" r="4.5" fill={sky} />
+      <circle cx="44" cy="12" r="4.5" fill={sky} className="lb-sky" />
     </svg>
   );
 }
