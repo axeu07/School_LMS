@@ -1579,8 +1579,9 @@ progress {
 
 .app-shell[data-school="harborview"],
 [data-school="harborview"].school-badge {
-  --school-accent: #2f4a6d;
-  --school-soft: #eef4fa;
+  /* Greenwood crest green */
+  --school-accent: #006600;
+  --school-soft: #e0ede0;
 }
 
 .app-shell[data-school="cedar"],
@@ -2953,6 +2954,14 @@ label.colour-custom {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.8rem;
+  /* A step is a fieldset (form-dialog.tsx): no box of its own. */
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.form-step-list {
+  display: contents;
 }
 .form-step[hidden] {
   display: none;

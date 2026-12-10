@@ -13,6 +13,7 @@ import {
   type LucideIcon,
 } from "lucide-react";
 import { CountUp } from "@/components/common/count-up";
+import { Icon as AxIcon, type IconName } from "@/components/icons/icon";
 import { Ring, Sparkline } from "./charts";
 import type { TodaySession } from "./metrics";
 import type { DemoRole } from "@/types/demo";
@@ -69,17 +70,27 @@ export function DashboardIntro({
   greeting,
   date,
   context,
+  below,
   aside,
+  hero = true,
 }: {
   greeting: ReactNode;
   date?: Date;
   /** One sentence answering "what is happening today?". */
   context?: ReactNode;
+  /** Shown under the greeting, such as the parent's child card. */
+  below?: ReactNode;
   /** Filters, child profile or school chip on the right. */
   aside?: ReactNode;
+  /**
+   * School-colour banner (design-system.md). Off only for students up to
+   * Class 8, whose playful theme styles the intro itself.
+   */
+  hero?: boolean;
 }) {
   return (
-    <header className="db-intro">
+    <header className={"db-intro" + (hero ? " db-hero" : "")}>
+      {hero && <span className="db-hero-art" aria-hidden="true" />}
       <div className="db-intro-copy">
         <p className="db-eyebrow">
           <CalendarDays size={14} aria-hidden="true" />
@@ -94,6 +105,7 @@ export function DashboardIntro({
         </p>
         <h1>{greeting}</h1>
         {context && <p className="db-context">{context}</p>}
+        {below && <div className="db-intro-below">{below}</div>}
       </div>
       {aside && <div className="db-intro-aside">{aside}</div>}
     </header>
@@ -108,7 +120,7 @@ export type Kpi = {
   /** Short supporting line: what the number means or what to do. */
   hint?: string;
   href?: string;
-  icon: LucideIcon;
+  icon: LucideIcon | IconName;
   /** Draws a ring for a 0–100 figure. */
   ring?: number;
   /** Draws a sparkline from recent values. */
@@ -146,7 +158,11 @@ function KpiCard({
     <>
       <span className="db-kpi-top">
         <span className="db-kpi-icon">
-          <Icon size={16} aria-hidden="true" />
+          {typeof Icon === "string" ? (
+            <AxIcon name={Icon} size={17} />
+          ) : (
+            <Icon size={16} aria-hidden="true" />
+          )}
         </span>
         <span className="db-kpi-label">{label}</span>
         {href && (
@@ -255,16 +271,19 @@ export function RowList({
   rows,
   empty,
   limit = 5,
+  actions = false,
 }: {
   rows: Row[];
   empty: ReactNode;
   limit?: number;
+  /** Show each row's meta as a same-width action button. */
+  actions?: boolean;
 }) {
   const open = useLinkOpen();
   const shown = rows.filter((row) => open(row.href));
   if (!shown.length) return <DashEmpty>{empty}</DashEmpty>;
   return (
-    <ul className="db-rows">
+    <ul className={"db-rows" + (actions ? " db-rows-actions" : "")}>
       {shown.slice(0, Math.min(limit, 5)).map((row) => {
         const inner = (
           <>
@@ -396,7 +415,11 @@ export function Timeline({
 
 /* ---------- Quick actions ---------- */
 
-export type QuickAction = { label: string; href: string; icon: LucideIcon };
+export type QuickAction = {
+  label: string;
+  href: string;
+  icon: LucideIcon | IconName;
+};
 
 export function QuickActions({ actions }: { actions: QuickAction[] }) {
   const open = useLinkOpen();
@@ -406,8 +429,15 @@ export function QuickActions({ actions }: { actions: QuickAction[] }) {
     <nav className="db-actions" aria-label="Quick actions">
       {shown.map(({ label, href, icon: Icon }) => (
         <Link key={label} href={href} className="db-action">
-          <Icon size={15} aria-hidden="true" />
-          {label}
+          {typeof Icon === "string" ? (
+            <span className="db-action-icon">
+              <AxIcon name={Icon} size={17} />
+            </span>
+          ) : (
+            // Playful student workspace: a plain icon, coloured by its theme.
+            <Icon size={15} aria-hidden="true" />
+          )}
+          <span>{label}</span>
         </Link>
       ))}
     </nav>

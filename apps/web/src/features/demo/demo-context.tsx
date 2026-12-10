@@ -79,6 +79,11 @@ export function useDemo() {
   return value;
 }
 
+/** The current role, or undefined outside the provider. Never throws. */
+export function useDemoRole() {
+  return useContext(DemoContext)?.role;
+}
+
 export function DemoProvider({
   role,
   fallback,
@@ -163,9 +168,8 @@ export function DemoProvider({
     dashboard && serverChildren
       ? {
           ...dashboard,
-          children: serverChildren.flatMap(
-            (item) =>
-              dashboard.children.filter((child) => child.id === item.id),
+          children: serverChildren.flatMap((item) =>
+            dashboard.children.filter((child) => child.id === item.id),
           ),
         }
       : dashboard;

@@ -13,6 +13,7 @@ import { updateCommunicationState } from "@/services/communication-store";
 import { setAuditActor } from "@/services/audit-store";
 import { useSchoolBranding } from "@/services/branding-store";
 import { presetOf } from "@/services/branding-model";
+import { isPlayfulWorkspace } from "@/services/student-stage";
 import { brandStyle } from "../brand/school-brand";
 import { SessionGuard } from "./session-guard";
 import {
@@ -73,6 +74,7 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
     (presetOf(branding) === "oak-ivy" || (preschool && browserRecords))
       ? "oak-ivy"
       : "brand";
+  const designSystem = !isPlayfulWorkspace(stage);
   const apiSession = useApiSession(role);
   const personName = data.person.name;
   // Every saved change is attributed to whoever is using this workspace.
@@ -99,12 +101,21 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
       data-role={role}
       data-stage={stage}
       data-school={schoolId}
-      data-theme={theme}
+      // Every workspace uses the ACADMAXIS design system (admin-ui.css,
+      // docs/ui-redesign/design-system.md) except students up to Class 8,
+      // who keep the playful theme in role-themes.css.
+      data-ui={designSystem ? "ax" : undefined}
+      data-theme={
+        theme === "oak-ivy" ? theme : designSystem ? undefined : theme
+      }
       data-collapsed={collapsed ? "true" : undefined}
+      // School colours (from the logo) everywhere except the platform, the
+      // playful workspace (its own theme colours) and a ready-made look
+      // (oak-ivy.css sets its own colours).
       style={
-        theme === "brand" && role !== "super-admin"
-          ? brandStyle(branding)
-          : undefined
+        role === "super-admin" || !designSystem || theme === "oak-ivy"
+          ? undefined
+          : brandStyle(branding)
       }
     >
       <SessionGuard role={role} school={schoolId} />

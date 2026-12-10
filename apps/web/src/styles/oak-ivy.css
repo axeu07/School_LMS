@@ -34,9 +34,10 @@
 
   /* Fonts (next/font variables from app/layout.tsx) */
   --heading-font:
-    var(--font-fredoka), "Baloo 2", ui-rounded, var(--font-nunito), sans-serif;
+    var(--font-fredoka), "Baloo 2", ui-rounded, var(--font-nunito-sans),
+    sans-serif;
   --ui-font:
-    var(--font-nunito), "Nunito Sans", system-ui, -apple-system, sans-serif;
+    var(--font-nunito-sans), "Nunito Sans", system-ui, -apple-system, sans-serif;
   --pk-display: var(--heading-font);
 
   /* LessonBox tokens, re-pointed at the Oak & Ivy palette */
@@ -109,6 +110,57 @@
 
   font-family: var(--ui-font);
   color: var(--oi-ink);
+}
+
+/* The school design system (admin-ui.css, [data-ui="ax"]) in Oak & Ivy
+   colours and fonts. More specific than its own token block, so it wins. */
+.app-shell[data-ui="ax"][data-theme="oak-ivy"] {
+  --primary: var(--oi-cobalt);
+  --brand: var(--oi-cobalt);
+  --brand-strong: var(--oi-cobalt-2);
+  --brand-text: var(--oi-cobalt);
+  --brand-soft: var(--oi-wash);
+  --brand-tint: #f4f7ff;
+  --ax-accent: var(--oi-sun);
+  --ax-accent-ink: var(--oi-ink);
+  --ax-bg: #f5f8ff;
+  --ax-surface-2: #f7f9ff;
+  --ax-ink: var(--oi-ink);
+  --ax-muted: var(--oi-mute);
+  --ax-faint: #8a93b8;
+  --ax-line: var(--oi-line);
+  --ax-line-strong: #c9d6f5;
+  --ax-ok: #1f7a45;
+  --ax-ok-bg: #e2f5e9;
+  --ax-warn: #8a5a00;
+  --ax-warn-bg: #fff1cc;
+  --ax-bad: #c2410c;
+  --ax-bad-bg: #ffe6df;
+  --ax-info: var(--oi-cobalt);
+  --ax-info-bg: var(--oi-wash);
+  --ax-shadow-1: 0 1px 2px rgb(18 35 95 / 0.06), 0 2px 8px rgb(18 35 95 / 0.05);
+  --ax-shadow-2: var(--oi-shadow);
+  --ax-font: var(--ui-font);
+  --ax-serif: var(--heading-font);
+  --radius: 1.15rem;
+  /* The older tokens (the design system points them at --brand). */
+  --t-1: var(--oi-cobalt);
+  --t-1-strong: var(--oi-cobalt-2);
+  --t-ink: var(--oi-deep);
+  --t-soft: var(--oi-wash);
+  --t-soft-2: #f4f7ff;
+  --t-line: var(--oi-line);
+  --t-grad: linear-gradient(var(--oi-cobalt), var(--oi-cobalt));
+  --t-meter: var(--oi-cobalt);
+  --t-bg: #f5f8ff;
+  --background: #f5f8ff;
+  --foreground: var(--oi-ink);
+  --border: var(--oi-line);
+  --muted: var(--oi-mute);
+  --accent: var(--oi-wash);
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"] .app-sidebar::after {
+  display: none;
 }
 
 /* ---------- Type ---------- */
@@ -609,4 +661,124 @@
   .auth-page[data-theme="oak-ivy"] .button {
     transition: none;
   }
+}
+
+/* On the design system's blue welcome banner the date pill is glass, and
+   the title is the website's rounded face. */
+.app-shell[data-theme="oak-ivy"] .db-hero .db-eyebrow {
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
+  color: #ffffff;
+}
+.app-shell[data-theme="oak-ivy"] .db-hero .db-eyebrow svg {
+  color: var(--oi-sun);
+}
+.app-shell[data-theme="oak-ivy"] .db-hero h1 {
+  font-family: var(--heading-font);
+  font-weight: 600;
+  color: #ffffff;
+}
+
+/* Parent on the design system: the sky shows through the page, and the
+   welcome banner is the website's sunrise rather than a solid blue. */
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"] {
+  --ax-bg: transparent;
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  :is(.dashboard-main, .dashboard-stage) {
+  background: transparent;
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"] .db-hero {
+  color: var(--oi-ink);
+  background: rgb(255 255 255 / 0.55);
+  border: 1px solid rgb(255 255 255 / 0.85);
+  border-radius: 1.75rem;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero-art {
+  display: none;
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db
+  .db-hero
+  h1 {
+  color: var(--oi-ink);
+  font-size: clamp(2rem, 3.4vw, 2.9rem);
+  letter-spacing: -0.02em;
+}
+/* The child's name in a tilted sun badge, like "a day" on the website. */
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  h1
+  em {
+  display: inline-block;
+  padding: 0 0.35em 0.05em;
+  border-radius: 0.5em;
+  background: var(--oi-sun);
+  box-shadow: 0 0.18em 0 var(--oi-sun-2);
+  transform: rotate(-2deg);
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  :is(.db-context, .db-select) {
+  color: var(--oi-mute);
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-eyebrow {
+  background: #ffffff;
+  box-shadow: 0 0.15rem 0.6rem -0.3rem rgb(18 35 95 / 0.3);
+  color: var(--oi-ink);
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-eyebrow
+  svg {
+  color: var(--oi-coral);
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-action,
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-child {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: var(--oi-ink);
+  box-shadow: 0 0.2rem 0 #c9d6f5;
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-action:hover {
+  background: #ffffff;
+  transform: translateY(-2px);
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-action:nth-child(4n + 2)
+  .db-action-icon {
+  background: var(--oi-coral);
+  color: #ffffff;
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-action:nth-child(4n + 3)
+  .db-action-icon {
+  background: var(--oi-grass);
+  color: #ffffff;
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-action:nth-child(4n + 4)
+  .db-action-icon {
+  background: var(--oi-cobalt);
+  color: #ffffff;
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-action-icon
+  svg {
+  color: inherit;
 }

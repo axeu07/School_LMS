@@ -2,16 +2,6 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import {
-  ChartNoAxesColumn,
-  IndianRupee,
-  Megaphone,
-  UserPlus,
-  UserRoundCheck,
-  Users,
-  UsersRound,
-  UserCog,
-} from "lucide-react";
 import { calendarEntries } from "@/services/calendar-model";
 import { feeTotals } from "@/services/fee-model";
 import { formatRupees } from "@/services/fee-store";
@@ -291,7 +281,11 @@ export function SchoolAdminDashboard({
   return (
     <>
       <DashboardIntro
-        greeting={greetingFor(now) + ", " + sources.firstName}
+        greeting={
+          <>
+            {greetingFor(now)}, <em>{sources.firstName}</em>
+          </>
+        }
         date={now}
         context={
           <>
@@ -330,10 +324,16 @@ export function SchoolAdminDashboard({
             )}
             <QuickActions
               actions={[
-                ...sources.action("students", "Add student", UserPlus),
-                ...sources.action("teachers", "Add staff", UserCog),
-                ...sources.action("announcements", "Publish notice", Megaphone),
-                ...sources.action("performance", "Reports", ChartNoAxesColumn),
+                ...sources.action("students", "Add student", "userplus"),
+                ...sources.action("fees", "Record payment", "rupee"),
+                ...sources.action("attendance", "Mark attendance", "attend"),
+                ...sources.action(
+                  "announcements",
+                  "Publish notice",
+                  "megaphone",
+                ),
+                ...sources.action("results", "New exam", "award"),
+                ...sources.action("calendar", "Add event", "calendar"),
               ]}
             />
           </>
@@ -350,7 +350,7 @@ export function SchoolAdminDashboard({
                 sections.length +
                 " classes"
               : sections.length + " classes",
-            icon: Users,
+            icon: "students",
             href: href("students"),
           },
           {
@@ -360,7 +360,7 @@ export function SchoolAdminDashboard({
               isActiveYear && staffLeave
                 ? staffLeave + " on leave today"
                 : "Active faculty",
-            icon: UsersRound,
+            icon: "teacher",
             href: href("teachers"),
           },
           {
@@ -372,7 +372,7 @@ export function SchoolAdminDashboard({
                 ? dayBreakdown.absent + " absent today"
                 : "Last recorded " + formatDate(lastDay)
               : "No registers yet",
-            icon: UserRoundCheck,
+            icon: "attend",
             ring: dayBreakdown.rate,
             href: href("attendance"),
           },
@@ -384,7 +384,7 @@ export function SchoolAdminDashboard({
                 " of " +
                 formatRupees(totals.billed)
               : "No invoices this session",
-            icon: IndianRupee,
+            icon: "wallet",
             ring: totals.rate,
             href: href("fees"),
           },
@@ -506,6 +506,7 @@ export function SchoolAdminDashboard({
           }
         >
           <RowList
+            actions
             rows={attention}
             empty="All clear. Nothing is waiting on you."
           />

@@ -28,6 +28,7 @@ import {
   TeacherAttendanceCalendar,
 } from "./attendance-heatmap";
 import { useModuleOn } from "./school-modules";
+import { AdminAttendance } from "./attendance-admin";
 
 const statuses: AttendanceStatus[] = ["Present", "Absent", "Late"];
 
@@ -55,7 +56,6 @@ export function AttendanceWorkspace({
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
   const [pickedStudent, setPickedStudent] = useState("");
-  const [pickedTeacher, setPickedTeacher] = useState("");
   const visible = attendanceFor(school, actor)
     .filter((item) => !section || item.section === section)
     .sort((a, b) => b.date.localeCompare(a.date));
@@ -94,10 +94,6 @@ export function AttendanceWorkspace({
         (entry) => entry.student === learner && entry.status === "Enrolled",
       )?.section
     : undefined;
-  const staff = school.teachers.filter((item) => item.status === "Active");
-  const calendarTeacher = staff.some((item) => item.id === pickedTeacher)
-    ? pickedTeacher
-    : (staff[0]?.id ?? "");
   /** Absent marks on a record that are covered by approved student leave. */
   const excused = (record: (typeof visible)[number]) =>
     Object.entries(record.marks).filter(
@@ -105,6 +101,8 @@ export function AttendanceWorkspace({
         mark === "Absent" &&
         approvedLeaveOn(leave, "student", student, record.date),
     ).length;
+  if (actor.role === "school-admin")
+    return <AdminAttendance school={school} actor={actor} />;
   return (
     <Card id="attendance-workspace" className="dash-card academic-workspace">
       <div className="academic-toolbar">
@@ -186,37 +184,39 @@ export function AttendanceWorkspace({
             }
           }}
         >
-          {roster.map((item) => {
-            const approved = approvedLeaveOn(leave, "student", item.id, date);
-            const pending = pendingLeaveOn(leave, "student", item.id, date);
-            return (
-              <label key={item.id}>
-                <span className="attendance-name">
-                  {item.name}
-                  {approved ? (
-                    <span className="pill pill-info">
-                      Approved leave · {approved.type}
-                    </span>
-                  ) : (
-                    pending && (
-                      <span className="pill pill-warning">Leave pending</span>
-                    )
-                  )}
-                </span>
-                <select
-                  name={item.id}
-                  defaultValue={saved?.marks[item.id] ?? "Present"}
-                >
-                  {statuses.map((status) => (
-                    <option key={status}>{status}</option>
-                  ))}
-                </select>
-              </label>
-            );
-          })}
-          <button className="button button-outline" type="submit">
-            Save attendance
-          </button>
+          <div className="attendance-entry">
+            {roster.map((item) => {
+              const approved = approvedLeaveOn(leave, "student", item.id, date);
+              const pending = pendingLeaveOn(leave, "student", item.id, date);
+              return (
+                <label key={item.id}>
+                  <span className="attendance-name">
+                    {item.name}
+                    {approved ? (
+                      <span className="pill pill-info">
+                        Approved leave · {approved.type}
+                      </span>
+                    ) : (
+                      pending && (
+                        <span className="pill pill-warning">Leave pending</span>
+                      )
+                    )}
+                  </span>
+                  <select
+                    name={item.id}
+                    defaultValue={saved?.marks[item.id] ?? "Present"}
+                  >
+                    {statuses.map((status) => (
+                      <option key={status}>{status}</option>
+                    ))}
+                  </select>
+                </label>
+              );
+            })}
+            <button className="button button-outline" type="submit">
+              Save attendance
+            </button>
+          </div>
         </form>
       )}
       <div className="attendance-calendars">
@@ -264,31 +264,6 @@ export function AttendanceWorkspace({
               school={school}
               schoolId={actor.school}
               teacher={actor.person}
-            />
-          </>
-        )}
-        {actor.role === "school-admin" && calendarTeacher && (
-          <>
-            <div className="academic-toolbar">
-              <h3>Teacher attendance calendar</h3>
-              <label>
-                Teacher
-                <select
-                  value={calendarTeacher}
-                  onChange={(event) => setPickedTeacher(event.target.value)}
-                >
-                  {staff.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.name}
-                    </option>
-                  ))}
-                </select>
-              </label>
-            </div>
-            <TeacherAttendanceCalendar
-              school={school}
-              schoolId={actor.school}
-              teacher={calendarTeacher}
             />
           </>
         )}

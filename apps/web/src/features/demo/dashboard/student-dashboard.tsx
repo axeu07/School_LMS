@@ -228,6 +228,7 @@ export function StudentDashboard({ sources }: { sources: DashboardSources }) {
   return (
     <>
       <DashboardIntro
+        hero={!playful}
         greeting={
           playful ? (
             <>
@@ -237,7 +238,9 @@ export function StudentDashboard({ sources }: { sources: DashboardSources }) {
               </span>
             </>
           ) : (
-            greetingFor(now) + ", " + sources.firstName
+            <>
+              {greetingFor(now)}, <em>{sources.firstName}</em>
+            </>
           )
         }
         date={now}
@@ -255,13 +258,25 @@ export function StudentDashboard({ sources }: { sources: DashboardSources }) {
         aside={
           <QuickActions
             actions={[
-              ...sources.action("assignments", "Submit homework", NotebookPen),
-              ...sources.action("quizzes", "Take a test", Timer),
-              ...sources.action("courses", "My courses", BookOpen),
+              ...sources.action(
+                "assignments",
+                "Submit homework",
+                playful ? NotebookPen : "pencil",
+              ),
+              ...sources.action(
+                "quizzes",
+                "Take a test",
+                playful ? Timer : "clock",
+              ),
+              ...sources.action(
+                "courses",
+                "My courses",
+                playful ? BookOpen : "book",
+              ),
               ...sources.action(
                 "doubt-board",
                 "Ask a doubt",
-                MessageCircleQuestion,
+                playful ? MessageCircleQuestion : "chat",
               ),
             ]}
           />

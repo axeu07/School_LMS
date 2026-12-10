@@ -291,6 +291,120 @@ export function ExamsAdmin() {
           <EmptyState>No exams yet.</EmptyState>
         )}
       </SectionCard>
+      {exam &&
+        (() => {
+          const cards = records.sections
+            .filter((item) => item.year === exam.year)
+            .flatMap((item) => attendanceRoster(records, item.id))
+            .map((student) => ({
+              student,
+              card: reportCard(learning, records, student.id, exam.id),
+            }))
+            .filter((item) => item.card.percent !== undefined);
+          if (!cards.length) return null;
+          const average = Math.round(
+            cards.reduce((sum, item) => sum + (item.card.percent ?? 0), 0) /
+              cards.length,
+          );
+          const passed = cards.filter(
+            (item) => (item.card.percent ?? 0) >= 33,
+          ).length;
+          const grades = new Map<string, number>();
+          for (const item of cards)
+            if (item.card.grade)
+              grades.set(
+                item.card.grade,
+                (grades.get(item.card.grade) ?? 0) + 1,
+              );
+          const most = Math.max(1, ...grades.values());
+          const subjectAvg = new Map<string, number[]>();
+          for (const item of cards)
+            for (const row of item.card.rows)
+              if (row.percent !== undefined)
+                subjectAvg.set(row.name, [
+                  ...(subjectAvg.get(row.name) ?? []),
+                  row.percent,
+                ]);
+          const top = [...cards]
+            .sort((a, b) => (b.card.percent ?? 0) - (a.card.percent ?? 0))
+            .slice(0, 3);
+          return (
+            <div className="ax-exam-insights">
+              <section className="ax-panel ax-pad">
+                <small className="ax-eyebrow">{exam.name}</small>
+                <div className="ax-big">
+                  <b>{average}%</b>
+                  <span>average</span>
+                </div>
+                <div className="ax-big">
+                  <b>{Math.round((passed / cards.length) * 100)}%</b>
+                  <span>
+                    passed · {passed} of {cards.length} (pass mark 33%)
+                  </span>
+                </div>
+              </section>
+              <section className="ax-panel">
+                <header className="ax-panel-head">
+                  <b>Grades</b>
+                </header>
+                <ul className="ax-hbars">
+                  {[...grades.entries()]
+                    .sort((a, b) => a[0].localeCompare(b[0]))
+                    .map(([grade, count]) => (
+                      <li key={grade}>
+                        <span>{grade}</span>
+                        <span className="ax-hbar" aria-hidden="true">
+                          <i style={{ width: (count / most) * 100 + "%" }} />
+                        </span>
+                        <b>{count}</b>
+                      </li>
+                    ))}
+                </ul>
+              </section>
+              <section className="ax-panel">
+                <header className="ax-panel-head">
+                  <b>By subject</b>
+                </header>
+                <ul className="ax-hbars">
+                  {[...subjectAvg.entries()].map(([name, list]) => {
+                    const value = Math.round(
+                      list.reduce((a, b) => a + b, 0) / list.length,
+                    );
+                    return (
+                      <li
+                        key={name}
+                        data-tone={value < 50 ? "warn" : undefined}
+                      >
+                        <span>{name}</span>
+                        <span className="ax-hbar" aria-hidden="true">
+                          <i style={{ width: value + "%" }} />
+                        </span>
+                        <b>{value}%</b>
+                      </li>
+                    );
+                  })}
+                </ul>
+              </section>
+              <section className="ax-panel">
+                <header className="ax-panel-head">
+                  <b>Top students</b>
+                </header>
+                <ol className="ax-podium">
+                  {top.map((item, index) => (
+                    <li key={item.student.id}>
+                      <span className="ax-rank-no">{index + 1}</span>
+                      <span>
+                        <b>{item.student.name}</b>
+                        <small>{item.student.code}</small>
+                      </span>
+                      <b className="ax-num">{item.card.percent}%</b>
+                    </li>
+                  ))}
+                </ol>
+              </section>
+            </div>
+          );
+        })()}
       {exam && (
         <SectionCard
           title="Result sheet"
@@ -660,9 +774,7 @@ export function LearnerTestResults() {
 /** A student's (or a parent's child's) weak topics beside the class average. */
 export function LearnerTopics() {
   const { role, records, actor } = useDemo();
-  const learning = withKnownAnswers(
-    useLearningState().schools[actor.school],
-  );
+  const learning = withKnownAnswers(useLearningState().schools[actor.school]);
   const now = useNow(60_000);
   const student = learnerFor(records, actor);
   if (!student) return null;

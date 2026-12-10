@@ -28,7 +28,7 @@ import { syncBranding } from "@/services/api-session";
 
 /** CSS variables that recolour a container in the school's brand. */
 export function brandStyle(branding: SchoolBranding) {
-  return brandPalette(branding.primary) as CSSProperties;
+  return brandPalette(branding.primary, branding.accent) as CSSProperties;
 }
 
 export function SchoolLogo({

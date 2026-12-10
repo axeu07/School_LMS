@@ -3,10 +3,7 @@
 import {
   CalendarClock,
   ClipboardCheck,
-  FilePlus2,
-  FileUp,
   NotebookPen,
-  PenLine,
   Presentation,
 } from "lucide-react";
 import { activeAllocations, assignmentsFor } from "@/services/assignment-model";
@@ -252,7 +249,11 @@ export function TeacherDashboard({ sources }: { sources: DashboardSources }) {
   return (
     <>
       <DashboardIntro
-        greeting={greetingFor(now) + ", " + sources.firstName}
+        greeting={
+          <>
+            {greetingFor(now)}, <em>{sources.firstName}</em>
+          </>
+        }
         date={now}
         context={
           <>
@@ -263,14 +264,10 @@ export function TeacherDashboard({ sources }: { sources: DashboardSources }) {
         aside={
           <QuickActions
             actions={[
-              ...sources.action(
-                "attendance",
-                "Mark attendance",
-                ClipboardCheck,
-              ),
-              ...sources.action("assignments", "Create assignment", FilePlus2),
-              ...sources.action("courses", "Upload material", FileUp),
-              ...sources.action("assessments", "Enter marks", PenLine),
+              ...sources.action("attendance", "Mark attendance", "attend"),
+              ...sources.action("assignments", "Create assignment", "plus"),
+              ...sources.action("courses", "Upload material", "upload"),
+              ...sources.action("assessments", "Enter marks", "pencil"),
             ]}
           />
         }

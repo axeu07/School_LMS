@@ -1,5 +1,6 @@
 import type { DemoRole, SchoolId } from "@/types/demo";
 import { requireRule } from "./academic-model";
+import { greenwoodLogo } from "./greenwood-logo";
 import { oakIvyLogo } from "./oak-ivy-logo";
 
 /** White-label settings for one school's space. */
@@ -8,6 +9,11 @@ export type SchoolBranding = {
   tagline: string;
   /** Brand colour as #rrggbb. Must be readable as a background for white text. */
   primary: string;
+  /**
+   * Highlight colour as #rrggbb for badges, avatars and banner icons, with
+   * dark text on it. Omit for the design system's default yellow.
+   */
+  accent?: string;
   /** A small logo as a data URL, or "" to show initials. */
   logo: string;
   /** Short code parents and staff type on the sign-in page. */
@@ -71,8 +77,10 @@ export const brandingSeed: BrandingState = {
     harborview: {
       displayName: "Greenwood Public School",
       tagline: "Dehradun · Nursery to Class 12",
-      primary: lessonBoxPrimary,
-      logo: "",
+      // The green and yellow of the school crest.
+      primary: "#006600",
+      accent: "#ffff00",
+      logo: greenwoodLogo,
       code: "GPS26",
       subdomain: "greenwood",
       welcome:
@@ -194,11 +202,17 @@ function mix(hex: string, target: number, amount: number) {
  * token (--t-*, see role-themes.css), so the whole workspace (buttons,
  * sidebar, highlights, charts and background) follows the school's colour.
  */
-export function brandPalette(primary: string): Record<string, string> {
+export function brandPalette(
+  primary: string,
+  accent?: string,
+): Record<string, string> {
   const p = /^#[0-9a-f]{6}$/i.test(primary) ? primary.toLowerCase() : "";
+  // The highlight colour (design system --ax-accent), when the school has one.
+  const highlight: Record<string, string> =
+    accent && hexPattern.test(accent) ? { "--ax-accent": accent } : {};
   // No colour chosen (or the old default): the global theme (theme.css)
   // applies as it is, Slate Blue with Sky accents.
-  if (!p || p === lessonBoxPrimary || p === previousDefault) return {};
+  if (!p || p === lessonBoxPrimary || p === previousDefault) return highlight;
   const white = (amount: number) => mix(p, 255, amount);
   const black = (amount: number) => mix(p, 0, amount);
   return {
@@ -258,6 +272,7 @@ export function brandPalette(primary: string): Record<string, string> {
     // The sidebar is the brand colour, with a light tint for the active item.
     "--brand-deep": p,
     "--brand-deep-soft": white(0.55),
+    ...highlight,
   };
 }
 
@@ -289,6 +304,7 @@ export function saveBranding(
     displayName: value.displayName.trim(),
     tagline: value.tagline.trim(),
     primary: value.primary.trim().toLowerCase(),
+    ...(value.accent ? { accent: value.accent.trim().toLowerCase() } : {}),
     logo: value.logo,
     code: value.code.trim().toUpperCase(),
     subdomain: value.subdomain.trim().toLowerCase(),
@@ -311,6 +327,10 @@ export function saveBranding(
     "Keep the welcome message under 200 characters.",
   );
   requireRule(hexPattern.test(next.primary), "Choose a brand colour.");
+  requireRule(
+    next.accent === undefined || hexPattern.test(next.accent),
+    "Choose a highlight colour as #rrggbb.",
+  );
   requireRule(
     contrastRatio(next.primary, "#ffffff") >= 4.5,
     "This colour is too light for white text on buttons. Choose a darker shade (contrast must be at least 4.5:1).",

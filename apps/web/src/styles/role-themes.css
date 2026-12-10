@@ -7,10 +7,57 @@
      super-admin        → the original indigo brand
    Components read the --t-* tokens, so a theme is just a block of variables
    plus a few personality touches further down.
+   Every workspace now uses the ACADMAXIS design system (admin-ui.css): the
+   shell carries data-ui="ax", which takes the school-admin tokens below, and
+   the student and parent themes apply only to a shell without it.
    ========================================================================== */
 
 /* Colours: every workspace uses the LessonBox tokens in theme.css (or the
    school's own brand colour). The per-role colour sets were removed. */
+
+/* ---------- Student: playful & bright ---------- */
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"]) {
+  --t-1: #7c3aed;
+  --t-1-strong: #5b21b6;
+  --t-1-light: #a855f7;
+  --t-ink: #5b21b6;
+  --t-soft: #f3e8ff;
+  --t-soft-2: #faf5ff;
+  --t-line: #e4cffe;
+  --t-glow: 124 58 237;
+  --t-grad: linear-gradient(135deg, #a855f7, #7c3aed 55%, #db2777);
+  --t-grad-hover: linear-gradient(135deg, #9333ea, #6d28d9 55%, #be185d);
+  --t-nav-active: linear-gradient(110deg, #8b5cf6, #a855f7 55%, #ec4899);
+  --t-meter: linear-gradient(90deg, #22d3ee, #a855f7 55%, #ec4899);
+  --t-bar-1: #f5d0fe;
+  --t-bar-2: #d8b4fe;
+  --t-bg: #fffaf2;
+  --t-a1: #ffc8e47a;
+  --t-a2: #b9e3ff80;
+  --t-a3: #c9f7d870;
+  --t-a4: #fff0a87a;
+  --t-hero: linear-gradient(120deg, #fff6cf 0%, #ffe2f1 45%, #dff0ff 100%);
+  --t-drift: 26s;
+  --tilt-max: 10;
+  --tint0-fg: #7c3aed;
+  --tint0-bg: #f1e6ff;
+  --tint1-fg: #0284c7;
+  --tint1-bg: #dff3ff;
+  --tint2-fg: #059669;
+  --tint2-bg: #d7fbe9;
+  --tint3-fg: #ea580c;
+  --tint3-bg: #ffecd9;
+  --primary: var(--t-1);
+  --accent: var(--t-soft);
+  /* Theme colours, not the school's (see role-shell.tsx). */
+  --school-accent: var(--t-1);
+  --school-soft: var(--t-soft);
+  --border: #efe4f7;
+  --radius: 1.35rem;
+  font-family:
+    var(--font-nunito), "Segoe UI Rounded", "Arial Rounded MT Bold",
+    var(--ui-font);
+}
 
 /* ==========================================================================
    Components read the tokens (replaces hard-coded brand purples)
@@ -313,14 +360,19 @@
 /* ==========================================================================
    Student personality — candy colours, chunky toy buttons, bouncy motion
    ========================================================================== */
-.app-shell[data-role="student"]:not([data-stage="senior"]) h1,
-.app-shell[data-role="student"]:not([data-stage="senior"]) h2,
-.app-shell[data-role="student"]:not([data-stage="senior"]) h3 {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  h1,
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  h2,
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  h3 {
   letter-spacing: -0.01em;
   font-weight: 850;
 }
 /* Confetti dots sprinkled over the ambient background */
-.app-shell[data-role="student"]:not([data-stage="senior"])::after {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not(
+    [data-stage="senior"]
+  )::after {
   content: "";
   position: fixed;
   inset: 0;
@@ -355,65 +407,69 @@
 }
 
 /* Sidebar: every icon gets its own colour; active item is a candy pill. */
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-group
   li:nth-child(5n + 1)
   .nav-link
   svg {
   color: #cbd2db;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-group
   li:nth-child(5n + 2)
   .nav-link
   svg {
   color: #596e8a;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-group
   li:nth-child(5n + 3)
   .nav-link
   svg {
   color: #2f4a6d;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-group
   li:nth-child(5n + 4)
   .nav-link
   svg {
   color: #596e8a;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-group
   li:nth-child(5n + 5)
   .nav-link
   svg {
   color: #596e8a;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .nav-link {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .nav-link {
   border-radius: 14px;
   font-weight: 700;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .nav-link:hover svg {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .nav-link:hover
+  svg {
   animation: wiggle 0.5s ease-in-out;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-link[aria-current="page"] {
   color: #ffffff;
   box-shadow:
     0 6px 14px -6px rgb(var(--t-glow) / 0.7),
     inset 0 1px 0 #ffffff55;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-link[aria-current="page"]
   svg {
   color: #ffffff;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-link[aria-current="page"]::before {
   display: none;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .nav-group-toggle {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .nav-group-toggle {
   border-radius: 12px;
   font-size: 0.72rem;
 }
@@ -431,16 +487,18 @@
 }
 
 /* Chunky, pressable toy buttons */
-.app-shell[data-role="student"]:not([data-stage="senior"]) .button {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .button {
   border-radius: 14px;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .button-primary {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .button-primary {
   box-shadow:
     0 4px 0 #6fa3d6,
     0 10px 20px -8px rgb(var(--t-glow) / 0.6),
     inset 0 1px 0 #ffffff55;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .button-primary:hover {
   transform: translateY(-2px);
   box-shadow:
@@ -448,81 +506,91 @@
     0 14px 24px -8px rgb(var(--t-glow) / 0.65),
     inset 0 1px 0 #ffffff55;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .button-primary:active {
   transform: translateY(3px);
   box-shadow:
     0 1px 0 #6fa3d6,
     0 4px 8px -4px rgb(var(--t-glow) / 0.5);
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .button-outline {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .button-outline {
   border-width: 2px;
   box-shadow: 0 3px 0 var(--t-line);
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .button-outline:active {
   transform: translateY(2px);
   box-shadow: 0 1px 0 var(--t-line);
 }
 
 /* Each stat card is its own pastel colour */
-.app-shell[data-role="student"]:not([data-stage="senior"]) .stat-card {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .stat-card {
   border-width: 2px;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .stat-grid
   > :nth-child(4n + 1) {
   background: #ffffff;
   border-color: #eef4fa;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .stat-grid
   > :nth-child(4n + 2) {
   background: #ffffff;
   border-color: #b7d1ea;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .stat-grid
   > :nth-child(4n + 3) {
   background: #ffffff;
   border-color: #b7d1ea;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .stat-grid
   > :nth-child(4n + 4) {
   background: #ffffff;
   border-color: #b7d1ea;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .stat-icon {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .stat-icon {
   border-radius: 16px;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .stat-card:hover
   .stat-icon {
   transform: translateZ(30px) scale(1.15) rotate(-10deg);
 }
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   [data-slot="card"]:hover,
-.app-shell[data-role="student"]:not([data-stage="senior"]) .action-card:hover {
-  border-color: #b7d1ea;
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .action-card:hover {
+  border-color: #d8b4fe;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .stat-card:hover,
-.app-shell[data-role="student"]:not([data-stage="senior"]) .action-card:hover,
-.app-shell[data-role="student"]:not([data-stage="senior"])
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .stat-card:hover,
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .action-card:hover,
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .course-grid
   > .dash-card:hover {
   transform: perspective(900px) rotateX(var(--rx, 0deg))
     rotateY(var(--ry, 0deg)) translateY(-6px) scale(1.015);
   transition-timing-function: var(--ease-spring);
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .pill,
-.app-shell[data-role="student"]:not([data-stage="senior"]) .row-meta {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .pill,
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .row-meta {
   border-radius: 999px;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .meter {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .meter {
   height: 9px;
 }
-.app-shell[data-role="student"]:not([data-stage="senior"]) .chart-bar {
+.app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
+  .chart-bar {
   border-radius: 10px 10px 4px 4px;
 }
 
@@ -699,27 +767,27 @@
    Teacher & school admin — quiet, precise, unhurried
    ========================================================================== */
 .app-shell[data-role="teacher"] h1,
-.app-shell[data-role="school-admin"] h1 {
-  color: #1f3047;
+.app-shell[data-ui="ax"] h1 {
+  color: #0f2f2c;
 }
-.app-shell[data-role="school-admin"] h1 {
-  color: #1f3047;
+.app-shell[data-ui="ax"] h1 {
+  color: #10293a;
 }
 .app-shell[data-role="teacher"] .nav-link[aria-current="page"],
-.app-shell[data-role="school-admin"] .nav-link[aria-current="page"] {
+.app-shell[data-ui="ax"] .nav-link[aria-current="page"] {
   color: var(--t-1-strong);
 }
 .app-shell[data-role="teacher"] [data-slot="card"],
-.app-shell[data-role="school-admin"] [data-slot="card"] {
+.app-shell[data-ui="ax"] [data-slot="card"] {
   transition-duration: 0.5s;
 }
 .app-shell[data-role="teacher"] .stat-card .stat-icon,
-.app-shell[data-role="school-admin"] .stat-card .stat-icon {
+.app-shell[data-ui="ax"] .stat-card .stat-icon {
   animation-duration: 8s;
 }
 /* A calm accent rule along the top of each stat card. */
 .app-shell[data-role="teacher"] .stat-card,
-.app-shell[data-role="school-admin"] .stat-card {
+.app-shell[data-ui="ax"] .stat-card {
   background:
     linear-gradient(90deg, var(--t-1-light), transparent 70%) top / 100% 2px
       no-repeat,
@@ -729,41 +797,44 @@
 /* ==========================================================================
    Parent — mature and calm: serif headings, warm ivory, minimal motion
    ========================================================================== */
-.app-shell[data-role="parent"] h1,
-.app-shell[data-role="parent"] h2,
-.app-shell[data-role="parent"] h3 {
+.app-shell:not([data-ui="ax"])[data-role="parent"] h1,
+.app-shell:not([data-ui="ax"])[data-role="parent"] h2,
+.app-shell:not([data-ui="ax"])[data-role="parent"] h3 {
   font-family: var(--heading-font);
   font-weight: 600;
   letter-spacing: -0.015em;
   color: #1f3047;
 }
-.app-shell[data-role="parent"] .page-hero h1 {
+.app-shell:not([data-ui="ax"])[data-role="parent"] .page-hero h1 {
   font-weight: 560;
 }
-.app-shell[data-role="parent"] .hero-greeting {
+.app-shell:not([data-ui="ax"])[data-role="parent"] .hero-greeting {
   font-family: var(--heading-font);
   font-style: italic;
   font-weight: 500;
   color: #2f4a6d;
 }
-.app-shell[data-role="parent"] .nav-link[aria-current="page"] {
+.app-shell:not([data-ui="ax"])[data-role="parent"]
+  .nav-link[aria-current="page"] {
   color: var(--t-ink);
 }
-.app-shell[data-role="parent"] .button-primary::after {
+.app-shell:not([data-ui="ax"])[data-role="parent"] .button-primary::after {
   display: none; /* no sheen — keep it understated */
 }
-.app-shell[data-role="parent"] .stat-card .stat-icon {
+.app-shell:not([data-ui="ax"])[data-role="parent"] .stat-card .stat-icon {
   animation: none;
 }
-.app-shell[data-role="parent"] [data-slot="card"] {
+.app-shell:not([data-ui="ax"])[data-role="parent"] [data-slot="card"] {
   box-shadow:
     0 1px 2px #1f30470a,
     0 3px 10px -4px #1f304712,
     inset 0 1px 0 #ffffff;
 }
-.app-shell[data-role="parent"] .stat-card:hover,
-.app-shell[data-role="parent"] .action-card:hover,
-.app-shell[data-role="parent"] .course-grid > .dash-card:hover {
+.app-shell:not([data-ui="ax"])[data-role="parent"] .stat-card:hover,
+.app-shell:not([data-ui="ax"])[data-role="parent"] .action-card:hover,
+.app-shell:not([data-ui="ax"])[data-role="parent"]
+  .course-grid
+  > .dash-card:hover {
   transform: perspective(1200px) rotateX(var(--rx, 0deg))
     rotateY(var(--ry, 0deg)) translateY(-2px);
 }
@@ -791,7 +862,9 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .app-shell[data-role="student"]:not([data-stage="senior"])::after,
+  .app-shell:not([data-ui="ax"])[data-role="student"]:not(
+      [data-stage="senior"]
+    )::after,
   .hero-art i,
   .hero-wave {
     animation: none !important;

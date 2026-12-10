@@ -384,7 +384,9 @@ function ClientSchoolSettings() {
                 <span
                   className={
                     "pill " +
-                    (profile.status === "ACTIVE" ? "pill-success" : "pill-warning")
+                    (profile.status === "ACTIVE"
+                      ? "pill-success"
+                      : "pill-warning")
                   }
                 >
                   {profile.status === "ACTIVE" ? "Active" : "Trial"}
@@ -405,9 +407,7 @@ function ClientSchoolSettings() {
           description="No one gets a shared or default password."
         >
           <ul className="usage-list">
-            <li>
-              Teachers and staff: an email invite to choose a password.
-            </li>
+            <li>Teachers and staff: an email invite to choose a password.</li>
             <li>
               Parents and guardians: their mobile number and a texted code.
             </li>
@@ -452,16 +452,6 @@ function DemoSchoolSettings() {
     currentEnrollment(records, item.id),
   ).length;
   const limit = planLimits[school.plan] ?? 2000;
-  const modules = new Map<string, "live" | "preview">();
-  for (const groups of demoRoles.map((role) => navigationFor(role, preschool)))
-    for (const group of groups)
-      for (const entry of group.items)
-        if (
-          entry.slug &&
-          !modules.has(entry.title) &&
-          view.moduleOn(sectionModules[entry.slug] ?? "")
-        )
-          modules.set(entry.title, entry.status);
   return (
     <>
       <div className="dashboard-grid">
@@ -544,21 +534,49 @@ function DemoSchoolSettings() {
         description="Live modules use the shared demo records. Preview modules show sample content."
         className="page-section"
       >
-        <ul className="module-grid">
-          {[...modules].map(([title, status]) => (
-            <li key={title}>
-              {title}
-              <span
-                className={
-                  "pill " +
-                  (status === "live" ? "pill-success" : "pill-preview")
-                }
-              >
-                {status === "live" ? "Live" : "Preview"}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <div className="ax-modules">
+          {demoRoles
+            .filter((role) => role !== "super-admin")
+            .map((role) => {
+              const seen = new Set<string>();
+              // Only the modules switched on for this school's product.
+              const list = navigationFor(role, preschool)
+                .flatMap((group) => group.items)
+                .filter(
+                  (entry) =>
+                    entry.slug &&
+                    view.moduleOn(sectionModules[entry.slug] ?? "") &&
+                    !seen.has(entry.title) &&
+                    seen.add(entry.title),
+                );
+              const live = list.filter((entry) => entry.status === "live");
+              return (
+                <section key={role} className="ax-module-col">
+                  <header>
+                    <b>
+                      {role === "school-admin"
+                        ? "School admin"
+                        : role[0].toUpperCase() + role.slice(1)}
+                    </b>
+                    <span className="ax-chip ax-ok">{live.length} live</span>
+                    {list.length > live.length && (
+                      <span className="ax-chip ax-idle">
+                        {list.length - live.length} preview
+                      </span>
+                    )}
+                  </header>
+                  <ul>
+                    {list.map((entry) => (
+                      <li key={entry.title} data-status={entry.status}>
+                        <i aria-hidden="true" />
+                        {entry.title}
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              );
+            })}
+        </div>
       </SectionCard>
       <SectionCard
         title="Demo data"

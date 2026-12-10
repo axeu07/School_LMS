@@ -7,13 +7,10 @@ import {
   GraduationCap,
   IndianRupee,
   KeyRound,
-  MessageSquareText,
   NotebookText,
   ShieldAlert,
   ShieldCheck,
-  Siren,
   Smile,
-  UserRoundCheck,
   UsersRound,
 } from "lucide-react";
 import { calendarEntries } from "@/services/calendar-model";
@@ -90,17 +87,21 @@ export function PreschoolParentDashboard({
   const actions = (
     <QuickActions
       actions={[
-        ...sources.action("daily-diary", "Today's diary", NotebookText),
-        ...sources.action("pickup", "Pickup pass", KeyRound),
-        ...sources.action("transport", "Track bus", BusFront),
-        ...sources.action("messages", "Message teacher", MessageSquareText),
+        ...sources.action("daily-diary", "Today's diary", "book"),
+        ...sources.action("pickup", "Pickup pass", "lock"),
+        ...sources.action("transport", "Track bus", "bus"),
+        ...sources.action("messages", "Message teacher", "chat"),
       ]}
     />
   );
   if (!child)
     return (
       <DashboardIntro
-        greeting={greetingFor(now) + ", " + sources.firstName}
+        greeting={
+          <>
+            {greetingFor(now)}, <em>{sources.firstName}</em>
+          </>
+        }
         date={now}
         context="No children are linked to your account yet. Please contact the school office."
         aside={actions}
@@ -175,7 +176,11 @@ export function PreschoolParentDashboard({
   return (
     <>
       <DashboardIntro
-        greeting={greetingFor(now) + ", " + sources.firstName}
+        greeting={
+          <>
+            {greetingFor(now)}, <em>{sources.firstName}</em>
+          </>
+        }
         date={now}
         context={
           status.state === "In school"
@@ -465,7 +470,11 @@ export function PreschoolTeacherDashboard({
   return (
     <>
       <DashboardIntro
-        greeting={greetingFor(now) + ", " + sources.firstName}
+        greeting={
+          <>
+            {greetingFor(now)}, <em>{sources.firstName}</em>
+          </>
+        }
         date={now}
         context={
           present.length +
@@ -478,10 +487,10 @@ export function PreschoolTeacherDashboard({
         aside={
           <QuickActions
             actions={[
-              ...sources.action("pickup", "Gate board", DoorOpen),
-              ...sources.action("daily-diary", "Write diaries", NotebookText),
-              ...sources.action("attendance", "Attendance", UserRoundCheck),
-              ...sources.action("emergency", "Send alert", Siren),
+              ...sources.action("pickup", "Gate board", "userplus"),
+              ...sources.action("daily-diary", "Write diaries", "pencil"),
+              ...sources.action("attendance", "Attendance", "attend"),
+              ...sources.action("emergency", "Send alert", "alert"),
             ]}
           />
         }
@@ -726,10 +735,10 @@ export function PreschoolAdminDashboard({
         aside={
           <QuickActions
             actions={[
-              ...sources.action("emergency", "Send alert", Siren),
-              ...sources.action("transport", "Track vehicle", BusFront),
-              ...sources.action("pickup", "Gate log", DoorOpen),
-              ...sources.action("fees", "Fees", IndianRupee),
+              ...sources.action("emergency", "Send alert", "alert"),
+              ...sources.action("transport", "Track vehicle", "bus"),
+              ...sources.action("pickup", "Gate log", "history"),
+              ...sources.action("fees", "Fees", "rupee"),
             ]}
           />
         }

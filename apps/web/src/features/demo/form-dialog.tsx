@@ -3,6 +3,8 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { X } from "lucide-react";
 import { ColourChoice } from "@/features/brand/colour-choice";
+import { Icon as AxIcon, type IconName } from "@/components/icons/icon";
+import { useDemoRole } from "./demo-context";
 
 export type FieldOption = { value: string; label: string; group?: string };
 export type FormField = {
@@ -119,6 +121,17 @@ export function stepsOf(fields: FormField[]): Step[] {
   });
 }
 
+/** The design system's header icon for a form, from its title. */
+function iconFor(title: string): IconName {
+  if (/fee|payment|invoice|refund/i.test(title)) return "wallet";
+  if (/exam|result|mark|grade|test/i.test(title)) return "award";
+  if (/event|holiday|calendar|ptm|meeting|slot/i.test(title)) return "calendar";
+  if (/leave/i.test(title)) return "leave";
+  if (/notice|announce|message|broadcast/i.test(title)) return "megaphone";
+  if (/edit|update/i.test(title)) return "pencil";
+  return "plus";
+}
+
 const controlsIn = (root: Element | null | undefined) =>
   root
     ? [
@@ -140,6 +153,8 @@ export function FormDialog({
   const form = useRef<HTMLFormElement>(null);
   const [error, setError] = useState("");
   const [step, setStep] = useState(0);
+  // Every workspace uses the design-system form (step form, centred modal).
+  const ax = useDemoRole() !== undefined;
   const [shown, setShown] = useState<{ config?: FormConfig; version: number }>({
     version: 0,
   });
@@ -200,7 +215,9 @@ export function FormDialog({
   return (
     <dialog
       ref={dialog}
-      className="search-dialog academic-dialog form-dialog"
+      className={
+        "search-dialog academic-dialog form-dialog" + (ax ? " ax-form" : "")
+      }
       aria-labelledby="form-dialog-title"
       onClose={onClose}
     >
@@ -212,21 +229,64 @@ export function FormDialog({
           noValidate
           className={steps.length > 1 ? "stepped-form" : undefined}
         >
-          <div className="dialog-heading">
-            <h2 id="form-dialog-title">{config.title}</h2>
-            <button
-              type="button"
-              className="icon-button"
-              aria-label="Close"
-              onClick={onClose}
-            >
-              <X size={18} aria-hidden="true" />
-            </button>
-          </div>
-          {config.description && step === 0 && (
-            <p className="muted-copy">{config.description}</p>
+          {ax ? (
+            <header className="ax-form-head">
+              <span className="ax-form-icon" aria-hidden="true">
+                <AxIcon name={iconFor(config.title)} size={22} />
+              </span>
+              <div>
+                <h2 id="form-dialog-title">{config.title}</h2>
+                {config.description && <p>{config.description}</p>}
+              </div>
+              <button
+                type="button"
+                className="ax-icon-btn"
+                aria-label="Close"
+                onClick={onClose}
+              >
+                <AxIcon name="x" />
+              </button>
+            </header>
+          ) : (
+            <>
+              <div className="dialog-heading">
+                <h2 id="form-dialog-title">{config.title}</h2>
+                <button
+                  type="button"
+                  className="icon-button"
+                  aria-label="Close"
+                  onClick={onClose}
+                >
+                  <X size={18} aria-hidden="true" />
+                </button>
+              </div>
+              {config.description && step === 0 && (
+                <p className="muted-copy">{config.description}</p>
+              )}
+            </>
           )}
-          {steps.length > 1 && (
+          {ax && steps.length > 1 && (
+            <ol className="ax-steps">
+              {steps.map((item, index) => (
+                <li
+                  key={item.title}
+                  data-state={
+                    index < step ? "done" : index === step ? "now" : undefined
+                  }
+                >
+                  <span>
+                    {index < step ? (
+                      <AxIcon name="check" size={13} />
+                    ) : (
+                      index + 1
+                    )}
+                  </span>
+                  {item.title}
+                </li>
+              ))}
+            </ol>
+          )}
+          {!ax && steps.length > 1 && (
             <ol className="form-steps" aria-label="Steps">
               {steps.map((item, index) => (
                 <li key={item.title}>
@@ -247,139 +307,153 @@ export function FormDialog({
               ))}
             </ol>
           )}
-          {steps.map((item, index) => (
-            <div
-              key={item.title}
-              className="form-step"
-              data-step={index}
-              hidden={index !== step}
-            >
-              {steps.length > 1 && (
-                <h3 className="form-step-heading">
-                  Step {index + 1} of {steps.length}: {item.title}
-                </h3>
-              )}
-              {item.fields.map((field) => {
-                const type = field.type ?? "text";
-                const current = value(field.name);
-                if (type === "checklist")
+          <div className={ax ? "ax-form-body" : "form-step-list"}>
+            {steps.map((item, index) => (
+              <fieldset
+                key={item.title}
+                className={ax ? "ax-form-grid" : "form-step"}
+                data-step={index}
+                hidden={index !== step}
+              >
+                <legend className="sr-only">{item.title}</legend>
+                {!ax && steps.length > 1 && (
+                  <h3 className="form-step-heading">
+                    Step {index + 1} of {steps.length}: {item.title}
+                  </h3>
+                )}
+                {item.fields.map((field) => {
+                  const type = field.type ?? "text";
+                  const current = value(field.name);
+                  if (type === "checklist")
+                    return (
+                      <fieldset className="checklist" key={field.name}>
+                        <legend>{field.label}</legend>
+                        {field.hint && (
+                          <p className="field-hint">{field.hint}</p>
+                        )}
+                        {grouped(field.options ?? []).map(
+                          ([group, options]) => (
+                            <div key={group}>
+                              {group && <strong>{group}</strong>}
+                              {options.map((option) => (
+                                <label key={option.value} className="check-row">
+                                  <input
+                                    type="checkbox"
+                                    name={field.name}
+                                    value={option.value}
+                                    defaultChecked={
+                                      Array.isArray(current) &&
+                                      current.includes(option.value)
+                                    }
+                                  />
+                                  {option.label}
+                                </label>
+                              ))}
+                            </div>
+                          ),
+                        )}
+                        {!field.options?.length && (
+                          <p className="field-hint">Nothing to choose yet.</p>
+                        )}
+                      </fieldset>
+                    );
+                  if (type === "colour")
+                    return (
+                      <div key={field.name}>
+                        <ColourChoice
+                          name={field.name}
+                          label={field.label}
+                          defaultValue={
+                            typeof current === "string" ? current : undefined
+                          }
+                        />
+                        {field.hint && (
+                          <span className="field-hint">{field.hint}</span>
+                        )}
+                      </div>
+                    );
+                  if (type === "checkbox")
+                    return (
+                      <label className="check-row" key={field.name}>
+                        <input
+                          type="checkbox"
+                          name={field.name}
+                          defaultChecked={current === true}
+                        />
+                        {field.label}
+                      </label>
+                    );
                   return (
-                    <fieldset className="checklist" key={field.name}>
-                      <legend>{field.label}</legend>
-                      {field.hint && <p className="field-hint">{field.hint}</p>}
-                      {grouped(field.options ?? []).map(([group, options]) => (
-                        <div key={group}>
-                          {group && <strong>{group}</strong>}
-                          {options.map((option) => (
-                            <label key={option.value} className="check-row">
-                              <input
-                                type="checkbox"
-                                name={field.name}
-                                value={option.value}
-                                defaultChecked={
-                                  Array.isArray(current) &&
-                                  current.includes(option.value)
-                                }
-                              />
-                              {option.label}
-                            </label>
-                          ))}
-                        </div>
-                      ))}
-                      {!field.options?.length && (
-                        <p className="field-hint">Nothing to choose yet.</p>
+                    <label key={field.name}>
+                      {field.label}
+                      {type === "select" ? (
+                        <select
+                          name={field.name}
+                          required={field.required !== false}
+                          defaultValue={
+                            typeof current === "string" ? current : ""
+                          }
+                        >
+                          <option value="" disabled>
+                            Select {field.label.toLowerCase()}
+                          </option>
+                          {grouped(field.options ?? []).map(
+                            ([group, options]) =>
+                              group ? (
+                                <optgroup label={group} key={group}>
+                                  {options.map((option) => (
+                                    <option
+                                      key={option.value}
+                                      value={option.value}
+                                    >
+                                      {option.label}
+                                    </option>
+                                  ))}
+                                </optgroup>
+                              ) : (
+                                options.map((option) => (
+                                  <option
+                                    key={option.value}
+                                    value={option.value}
+                                  >
+                                    {option.label}
+                                  </option>
+                                ))
+                              ),
+                          )}
+                        </select>
+                      ) : type === "textarea" ? (
+                        <textarea
+                          name={field.name}
+                          required={field.required !== false}
+                          defaultValue={
+                            typeof current === "string" ? current : ""
+                          }
+                        />
+                      ) : (
+                        <input
+                          name={field.name}
+                          type={type}
+                          min={field.min}
+                          max={field.max}
+                          step={type === "number" ? "any" : undefined}
+                          required={field.required !== false}
+                          defaultValue={
+                            typeof current === "string" ? current : ""
+                          }
+                        />
                       )}
-                    </fieldset>
-                  );
-                if (type === "colour")
-                  return (
-                    <div key={field.name}>
-                      <ColourChoice
-                        name={field.name}
-                        label={field.label}
-                        defaultValue={
-                          typeof current === "string" ? current : undefined
-                        }
-                      />
                       {field.hint && (
                         <span className="field-hint">{field.hint}</span>
                       )}
-                    </div>
-                  );
-                if (type === "checkbox")
-                  return (
-                    <label className="check-row" key={field.name}>
-                      <input
-                        type="checkbox"
-                        name={field.name}
-                        defaultChecked={current === true}
-                      />
-                      {field.label}
                     </label>
                   );
-                return (
-                  <label key={field.name}>
-                    {field.label}
-                    {type === "select" ? (
-                      <select
-                        name={field.name}
-                        required={field.required !== false}
-                        defaultValue={
-                          typeof current === "string" ? current : ""
-                        }
-                      >
-                        <option value="" disabled>
-                          Select {field.label.toLowerCase()}
-                        </option>
-                        {grouped(field.options ?? []).map(([group, options]) =>
-                          group ? (
-                            <optgroup label={group} key={group}>
-                              {options.map((option) => (
-                                <option key={option.value} value={option.value}>
-                                  {option.label}
-                                </option>
-                              ))}
-                            </optgroup>
-                          ) : (
-                            options.map((option) => (
-                              <option key={option.value} value={option.value}>
-                                {option.label}
-                              </option>
-                            ))
-                          ),
-                        )}
-                      </select>
-                    ) : type === "textarea" ? (
-                      <textarea
-                        name={field.name}
-                        required={field.required !== false}
-                        defaultValue={
-                          typeof current === "string" ? current : ""
-                        }
-                      />
-                    ) : (
-                      <input
-                        name={field.name}
-                        type={type}
-                        min={field.min}
-                        max={field.max}
-                        step={type === "number" ? "any" : undefined}
-                        required={field.required !== false}
-                        defaultValue={
-                          typeof current === "string" ? current : ""
-                        }
-                      />
-                    )}
-                    {field.hint && (
-                      <span className="field-hint">{field.hint}</span>
-                    )}
-                  </label>
-                );
-              })}
-            </div>
-          ))}
+                })}
+              </fieldset>
+            ))}
+          </div>
           {error && <p role="alert">{error}</p>}
-          <div className="academic-toolbar">
+          <div className={ax ? "ax-form-foot" : "academic-toolbar"}>
             {step > 0 ? (
               <button
                 type="button"

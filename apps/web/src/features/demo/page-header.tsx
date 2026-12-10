@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { CalendarDays, ChevronRight, Info, School } from "lucide-react";
 import { useNow } from "@/services/learning-store";
+import { isPlayfulWorkspace } from "@/services/student-stage";
 import { Card } from "@/components/ui/card";
 import { useDemo } from "./demo-context";
 import { roleHref } from "./navigation";
@@ -25,6 +26,7 @@ export function PageHeader({
   const { role, profile, school, data, stage } = useDemo();
   const now = useNow(60_000);
   const senior = stage === "senior";
+  const playful = isPlayfulWorkspace(stage);
   const scope = role === "super-admin" ? "Platform" : school.name;
   // The dashboard (no group) gets a themed welcome banner.
   const hero = !group;
@@ -39,6 +41,29 @@ export function PageHeader({
     alumni: "Welcome back, " + firstName + ". Good to have you with us.",
     "super-admin": "",
   }[role];
+  // Design-system workspaces: one line, "Group / Title", no help sentence
+  // under it (docs/ui-redesign/design-system.md, "Page head"). A group that
+  // is just the page itself (Anonymous Doubt Board) is not repeated.
+  // Students up to Class 8 keep the playful breadcrumb header below.
+  if (!hero && !playful)
+    return (
+      <div className="page-header ax-head" data-role={role}>
+        <h1>
+          {group && group !== title && (
+            <>
+              <span className="ax-head-group">{group}</span>
+              <span className="ax-head-sep" aria-hidden="true">
+                /
+              </span>
+            </>
+          )}
+          {title}
+          {preview && <span className="pill pill-preview">Demo preview</span>}
+        </h1>
+        <p className="sr-only">{description}</p>
+        {actions && <div className="page-actions">{actions}</div>}
+      </div>
+    );
   return (
     <div
       className={"page-header" + (hero ? " page-hero" : "")}
@@ -59,7 +84,7 @@ export function PageHeader({
           <div className="page-header-copy">
             {greeting && (
               <p className="hero-greeting">
-                {role === "student" && !senior && (
+                {playful && (
                   <span className="hero-wave" aria-hidden="true">
                     👋
                   </span>
@@ -108,6 +133,7 @@ export function PageHeader({
   );
 }
 
+/** Breadcrumb header of the playful student workspace (up to Class 8). */
 function PlainHeader({
   title,
   description,

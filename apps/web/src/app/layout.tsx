@@ -2,8 +2,11 @@ import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
 import {
   DM_Mono,
+  DM_Serif_Display,
   Fredoka,
   Inter,
+  Manrope,
+  Nunito,
   Nunito_Sans,
   Plus_Jakarta_Sans,
 } from "next/font/google";
@@ -22,6 +25,8 @@ import "@/styles/dashboard.css";
 import "@/styles/theme.css";
 import "@/styles/preschool.css";
 import "@/styles/brand-theme.css";
+// The school design system ([data-ui="ax"], docs/ui-redesign/design-system.md).
+import "@/styles/admin-ui.css";
 // A school's ready-made look (data-theme="oak-ivy"): last, so it wins.
 import "@/styles/oak-ivy.css";
 import { MotionLayer } from "@/components/common/motion-layer";
@@ -47,16 +52,37 @@ const fredoka = Fredoka({
   display: "swap",
   variable: "--font-fredoka",
 });
-const nunito = Nunito_Sans({
+const nunitoSans = Nunito_Sans({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-nunito",
+  variable: "--font-nunito-sans",
 });
 const dmMono = DM_Mono({
   subsets: ["latin"],
   weight: ["400", "500"],
   display: "swap",
   variable: "--font-dm-mono",
+});
+
+// Rounded, friendly face for the student workspace.
+const nunito = Nunito({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-nunito",
+});
+
+// School admin design system: Manrope for UI, DM Serif Display for the
+// school name and greeting (docs/ui-redesign/design-system.md).
+const manrope = Manrope({
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-manrope",
+});
+const dmSerif = DM_Serif_Display({
+  subsets: ["latin"],
+  weight: "400",
+  display: "swap",
+  variable: "--font-dm-serif",
 });
 
 export const metadata: Metadata = {
@@ -93,8 +119,11 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         inter.variable,
         jakarta.variable,
         fredoka.variable,
-        nunito.variable,
+        nunitoSans.variable,
         dmMono.variable,
+        nunito.variable,
+        manrope.variable,
+        dmSerif.variable,
       ].join(" ")}
     >
       <body suppressHydrationWarning>

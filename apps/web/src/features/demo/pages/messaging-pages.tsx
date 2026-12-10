@@ -874,7 +874,7 @@ export function AdminCommunication() {
           },
         ]}
       />
-      <div className="dashboard-grid">
+      <div className="dashboard-grid comm-grid">
         <SectionCard
           title="By teacher"
           description="Conversation load and pending replies. No message content is shown."
@@ -947,16 +947,21 @@ export function AdminCommunication() {
           }
         >
           {notices.length ? (
-            <ul className="stack-list">
+            <ul className="comm-notices">
               {notices.map((item) => (
                 <li key={item.id}>
+                  <span className="comm-tile">
+                    <Megaphone size={15} aria-hidden="true" />
+                  </span>
                   <strong>{item.name}</strong>
-                  <span className="cell-note">
+                  <span className="comm-chip">
                     {item.audience === "All" ? "Everyone" : item.audience + "s"}
                     {item.section
                       ? " · " + sectionName(records, item.section)
-                      : ""}{" "}
-                    · {item.status}
+                      : ""}
+                  </span>
+                  <span className="comm-chip comm-chip-status">
+                    {item.status}
                   </span>
                 </li>
               ))}
@@ -975,25 +980,39 @@ export function AdminCommunication() {
           title="Privacy and oversight policy"
           description="How private teacher–parent messages are protected"
         >
-          <ul className="msg-policy">
+          <ul className="msg-policy comm-rules">
             <li>
-              <ShieldCheck size={16} aria-hidden="true" />
-              Administrators see counts and response times only — never subject
-              lines or message text.
+              <span className="comm-tile">
+                <ShieldCheck size={16} aria-hidden="true" />
+              </span>
+              <span>
+                <strong>Counts only</strong>
+                <small>Admins never see subjects or message text.</small>
+              </span>
             </li>
             <li>
-              <Lock size={16} aria-hidden="true" />
-              Reading a conversation for safeguarding or a complaint would
-              require a documented request, approval by a second authorised
-              person, a time-limited grant and a permanent audit-log entry that
-              participants can be told about. This is enforced on the server, so
-              it isn&apos;t available in the browser demo.
+              <span className="comm-tile">
+                <Lock size={16} aria-hidden="true" />
+              </span>
+              <span>
+                <strong>Access needs two approvals</strong>
+                <small>
+                  Documented request, second approver, time limit, audit log.
+                  Server-side only.
+                </small>
+              </span>
             </li>
             <li>
-              <Info size={16} aria-hidden="true" />
-              Students can&apos;t open teacher–parent conversations. Parents see
-              only their linked children&apos;s conversations, and teachers only
-              those for students they teach.
+              <span className="comm-tile">
+                <Info size={16} aria-hidden="true" />
+              </span>
+              <span>
+                <strong>Role-limited views</strong>
+                <small>
+                  Parents see their children, teachers their students. Students
+                  see none.
+                </small>
+              </span>
             </li>
           </ul>
         </SectionCard>

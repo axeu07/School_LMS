@@ -196,7 +196,11 @@ function Tabs<T extends string>({
   label: string;
 }) {
   return (
-    <div className="segmented-tabs leave-tabs" role="group" aria-label={label}>
+    <div
+      className="segmented-tabs leave-tabs ax-page-tabs"
+      role="group"
+      aria-label={label}
+    >
       {tabs.map((tab) => (
         <button
           key={tab.id}

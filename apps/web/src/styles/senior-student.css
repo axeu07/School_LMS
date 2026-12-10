@@ -6,7 +6,7 @@
    shell carries data-stage="senior" when the student's class is Grade 9+.
    ========================================================================== */
 
-.app-shell[data-role="student"][data-stage="senior"] {
+.app-shell:not([data-ui="ax"])[data-role="student"][data-stage="senior"] {
   /* Colours come from theme.css; only the shape is the study desk's own. */
   --brass: var(--lb-sky);
   --paper: var(--lb-surface);
@@ -14,27 +14,27 @@
 }
 
 /* ---------- Typography: textbook serif headings, calm body ---------- */
-.app-shell[data-stage="senior"] h1,
-.app-shell[data-stage="senior"] h2,
-.app-shell[data-stage="senior"] h3 {
+.app-shell:not([data-ui="ax"])[data-stage="senior"] h1,
+.app-shell:not([data-ui="ax"])[data-stage="senior"] h2,
+.app-shell:not([data-ui="ax"])[data-stage="senior"] h3 {
   font-family: var(--heading-font);
   font-weight: 560;
   letter-spacing: -0.012em;
   color: #1f3047;
 }
-.app-shell[data-stage="senior"] .stat-card strong,
-.app-shell[data-stage="senior"] .chart-value strong {
+.app-shell:not([data-ui="ax"])[data-stage="senior"] .stat-card strong,
+.app-shell:not([data-ui="ax"])[data-stage="senior"] .chart-value strong {
   font-family: var(--heading-font);
   font-weight: 520;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
 /* ---------- Surfaces: paper cards, quiet shadows, no tilt ---------- */
-.app-shell[data-stage="senior"] .app-sidebar {
+.app-shell:not([data-ui="ax"])[data-stage="senior"] .app-sidebar {
   background: #ffffffe6;
 }
-.app-shell[data-stage="senior"] [data-slot="card"],
-.app-shell[data-stage="senior"] .action-card {
+.app-shell:not([data-ui="ax"])[data-stage="senior"] [data-slot="card"],
+.app-shell:not([data-ui="ax"])[data-stage="senior"] .action-card {
   background: var(--paper);
   box-shadow:
     0 1px 2px #1f304708,
@@ -42,20 +42,22 @@
     inset 0 1px 0 #ffffff;
   transition-duration: 0.5s;
 }
-.app-shell[data-stage="senior"] .stat-card:hover,
-.app-shell[data-stage="senior"] .action-card:hover,
-.app-shell[data-stage="senior"] .course-grid > .dash-card:hover {
+.app-shell:not([data-ui="ax"])[data-stage="senior"] .stat-card:hover,
+.app-shell:not([data-ui="ax"])[data-stage="senior"] .action-card:hover,
+.app-shell:not([data-ui="ax"])[data-stage="senior"]
+  .course-grid
+  > .dash-card:hover {
   transform: translateY(-2px);
 }
-.app-shell[data-stage="senior"] .stat-card .stat-icon {
+.app-shell:not([data-ui="ax"])[data-stage="senior"] .stat-card .stat-icon {
   animation: none;
 }
-.app-shell[data-stage="senior"] .button-primary::after {
+.app-shell:not([data-ui="ax"])[data-stage="senior"] .button-primary::after {
   display: none; /* no sheen */
 }
 
 /* Stat cards read like index cards: a thin brass rule along the top. */
-.app-shell[data-stage="senior"] .stat-card {
+.app-shell:not([data-ui="ax"])[data-stage="senior"] .stat-card {
   background:
     linear-gradient(90deg, var(--brass), transparent 65%) top / 100% 2px
       no-repeat,
@@ -63,11 +65,13 @@
 }
 
 /* ---------- Sidebar: the active page is marked like a bookmark ---------- */
-.app-shell[data-stage="senior"] .nav-link[aria-current="page"] {
+.app-shell:not([data-ui="ax"])[data-stage="senior"]
+  .nav-link[aria-current="page"] {
   color: var(--t-1-strong);
   box-shadow: inset 0 0 0 1px var(--t-line);
 }
-.app-shell[data-stage="senior"] .nav-link[aria-current="page"]::before {
+.app-shell:not([data-ui="ax"])[data-stage="senior"]
+  .nav-link[aria-current="page"]::before {
   left: auto;
   right: 10px;
   top: 0;
@@ -86,7 +90,7 @@
     opacity: 0;
   }
 }
-.app-shell[data-stage="senior"] .nav-group-toggle {
+.app-shell:not([data-ui="ax"])[data-stage="senior"] .nav-group-toggle {
   letter-spacing: 0.08em;
 }
 
@@ -189,16 +193,16 @@
 }
 
 /* ---------- Data: quieter bars and meters ---------- */
-.app-shell[data-stage="senior"] .chart-bar {
+.app-shell:not([data-ui="ax"])[data-stage="senior"] .chart-bar {
   border-radius: 4px 4px 2px 2px;
 }
-.app-shell[data-stage="senior"] .pill,
-.app-shell[data-stage="senior"] .row-meta {
+.app-shell:not([data-ui="ax"])[data-stage="senior"] .pill,
+.app-shell:not([data-ui="ax"])[data-stage="senior"] .row-meta {
   border-radius: 6px;
 }
 
 /* ---------- Ambient background: the faintest paper grain ---------- */
-.app-shell[data-stage="senior"]::after {
+.app-shell:not([data-ui="ax"])[data-stage="senior"]::after {
   content: "";
   position: fixed;
   inset: 0;
@@ -218,7 +222,8 @@
 
 @media (prefers-reduced-motion: reduce) {
   .page-hero[data-stage="senior"] .hero-art i,
-  .app-shell[data-stage="senior"] .nav-link[aria-current="page"]::before {
+  .app-shell:not([data-ui="ax"])[data-stage="senior"]
+    .nav-link[aria-current="page"]::before {
     animation: none !important;
   }
 }
@@ -234,7 +239,7 @@
 }
 
 /* Course progress reads like a reading-progress ribbon. */
-.app-shell[data-stage="senior"] progress {
+.app-shell:not([data-ui="ax"])[data-stage="senior"] progress {
   appearance: none;
   height: 6px;
   border: 0;
@@ -242,14 +247,17 @@
   background: #eef4fa;
   overflow: hidden;
 }
-.app-shell[data-stage="senior"] progress::-webkit-progress-bar {
+.app-shell:not([data-ui="ax"])[data-stage="senior"]
+  progress::-webkit-progress-bar {
   background: #eef4fa;
 }
-.app-shell[data-stage="senior"] progress::-webkit-progress-value {
+.app-shell:not([data-ui="ax"])[data-stage="senior"]
+  progress::-webkit-progress-value {
   background: var(--t-meter);
   border-radius: 999px;
 }
-.app-shell[data-stage="senior"] progress::-moz-progress-bar {
+.app-shell:not([data-ui="ax"])[data-stage="senior"]
+  progress::-moz-progress-bar {
   background: var(--t-meter);
   border-radius: 999px;
 }

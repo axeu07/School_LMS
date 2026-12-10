@@ -1,5 +1,6 @@
 "use client";
 
+import type { IconName } from "@/components/icons/icon";
 import { localCalendarDate } from "@/services/assignment-model";
 import { useCommunicationState } from "@/services/communication-store";
 import { useFeeState } from "@/services/fee-store";
@@ -34,7 +35,7 @@ export function useDashboardSources() {
     today: now ? localCalendarDate(now) : undefined,
     href: (slug = "") => roleHref(demo.role, slug),
     /** A quick action, or nothing when the role has no such open page. */
-    action: (slug: string, label: string, icon: LucideIcon) =>
+    action: (slug: string, label: string, icon: LucideIcon | IconName) =>
       findNavItem(demo.role, slug) && allowed(slug)
         ? [{ label, href: roleHref(demo.role, slug), icon }]
         : [],
