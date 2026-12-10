@@ -114,7 +114,7 @@ export function Logo({
       <LogoMark tone={tone} size={markHeight} />
       <span className="lb-logo-text">
         <span className="lb-wordmark" style={{ fontSize: size }}>
-          LessonBox
+          Lesson<span className="lb-wordmark-box">Box</span>
         </span>
         {showTagline && (
           <span

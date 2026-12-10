@@ -254,7 +254,17 @@
   & .lb-sky-line {
     stroke: var(--land-sky);
   }
+  /* "Lesson" in theme blue, "Box" in white on a blue box. */
   & .lb-wordmark {
-    color: var(--land-ink);
+    color: var(--land-royal);
+  }
+  & .lb-wordmark-box {
+    display: inline-block;
+    margin-left: 0.12em;
+    padding: 0.02em 0.28em 0.06em;
+    border-radius: 0.26em;
+    color: #ffffff;
+    background: linear-gradient(135deg, var(--land-royal), var(--land-indigo));
+    box-shadow: 0 6px 14px -6px #2563eb99;
   }
 }

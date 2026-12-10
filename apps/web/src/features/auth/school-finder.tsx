@@ -50,7 +50,7 @@ export function SchoolFinder() {
   return (
     <div className="auth-page">
       <header className="site-nav shell">
-        <Brand size={28} />
+        <Brand size={34} />
         <Link className="button button-outline" href="/demo/select-profile">
           Explore the demo
         </Link>
