@@ -1,12 +1,12 @@
 /**
  * Builds that rename schools or classes (the preschool build, then the
- * Preschool Demo and Greenwood Public School build) leave saved demo data
+ * Oak & Ivy Demo and Senior School Demo build) leave saved demo data
  * that no longer matches. The first time this build runs in
  * a browser it clears the old demo records once, so every module starts from
  * the same fresh seed.
  */
 const marker = "school-lms-preschool-build";
-const build = "2";
+const build = "3";
 /**
  * Sign-in state is not demo data: a client school's session (its records live
  * on the server) must survive the one-time reset.

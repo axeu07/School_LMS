@@ -1579,7 +1579,7 @@ progress {
 
 .app-shell[data-school="harborview"],
 [data-school="harborview"].school-badge {
-  /* Greenwood crest green */
+  /* Senior School crest green */
   --school-accent: #006600;
   --school-soft: #e0ede0;
 }

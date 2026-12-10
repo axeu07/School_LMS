@@ -31,10 +31,11 @@ export interface SeedSchool {
   /** The product the demo school runs as (services/product-model.ts). */
   productType: ProductType;
   /**
-   * Earlier builds' demo sign-in prefix (e.g. "westfield"): the seed renames
-   * those demo accounts to the current prefix instead of adding new ones.
+   * Earlier builds' demo sign-in prefixes (e.g. "westfield", "greenwood"): the
+   * seed renames those demo accounts to the current prefix instead of adding
+   * new ones.
    */
-  legacyEmailPrefix?: string;
+  legacyEmailPrefixes: string[];
   plan: "STARTER" | "PROFESSIONAL" | "ENTERPRISE";
   status: "ACTIVE" | "TRIAL";
   /**
@@ -47,6 +48,8 @@ export interface SeedSchool {
     tagline: string;
     welcome: string;
     subdomain: string;
+    /** A school look, e.g. "oak-ivy" (see branding.rules.ts). */
+    preset?: string;
   };
   people: SeedPerson[];
 }
@@ -70,9 +73,11 @@ function school(
     /** The Class 10 demo student, who signs in with their own number. */
     senior: string;
   },
+  /** Sign-in prefixes this school used before its current subdomain. */
+  earlierPrefixes: string[] = [],
 ): SeedSchool {
   // Demo sign-ins start with the subdomain, as in apps/web/src/mocks/academics.ts
-  // (emailPrefix), e.g. greenwood.teacher@example.test.
+  // (emailPrefix), e.g. senior.teacher@example.test.
   const prefix = theme.subdomain;
   return {
     slug,
@@ -80,7 +85,7 @@ function school(
     name,
     ...account,
     productType: demoSchoolProducts[slug as keyof typeof demoSchoolProducts],
-    legacyEmailPrefix: prefix === slug ? undefined : slug,
+    legacyEmailPrefixes: [slug, ...earlierPrefixes].filter((p) => p !== prefix),
     theme,
     people: [
       {
@@ -150,13 +155,14 @@ export const seedSchools: SeedSchool[] = [
   school(
     "westfield",
     "PRE26",
-    "Preschool Demo",
+    "Oak & Ivy Demo",
     { location: "Dehradun", plan: "PROFESSIONAL", status: "ACTIVE" },
     {
-      primary: "#1f4a35",
+      primary: "#2447d8",
+      preset: "oak-ivy",
       tagline: "Dehradun · Where little roots grow strong",
       welcome:
-        "Welcome to the Preschool Demo. Sign in to follow your child's day.",
+        "Welcome to the Oak & Ivy Demo. Sign in to follow your child's day.",
       subdomain: "preschool",
     },
     {
@@ -171,15 +177,15 @@ export const seedSchools: SeedSchool[] = [
   ),
   school(
     "harborview",
-    "GPS26",
-    "Greenwood Public School",
+    "SSD26",
+    "Senior School Demo",
     { location: "Dehradun", plan: "PROFESSIONAL", status: "ACTIVE" },
     {
       primary: "#1d4f8c",
       tagline: "Dehradun · Nursery to Class 12",
       welcome:
-        "Welcome to Greenwood Public School. Sign in for classes, homework, tests and results.",
-      subdomain: "greenwood",
+        "Welcome to the Senior School Demo. Sign in for classes, homework, tests and results.",
+      subdomain: "senior",
     },
     {
       admin: "Nisha Rao",
@@ -190,6 +196,8 @@ export const seedSchools: SeedSchool[] = [
       children: ["Kiran Menon", "Isha Menon"],
       senior: "Meera Iyer",
     },
+    // Was Greenwood Public School (greenwood.admin@… and so on).
+    ["greenwood"],
   ),
   school(
     "cedar",

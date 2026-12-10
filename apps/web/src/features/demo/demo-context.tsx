@@ -33,9 +33,9 @@ import { useWorkspaceSession } from "./session-guard";
 import { pageModules, ProductViewContext } from "./school-modules";
 
 /**
- * The demo schools a role can open: the preschool and Greenwood Public School,
+ * The demo schools a role can open: the Oak & Ivy Demo and the Senior School Demo,
  * minus any school that hides the role (children never sign in at the
- * preschool, so students only see Greenwood).
+ * preschool, so students only see the Senior School).
  */
 function schoolsFor(role: DemoRole) {
   return listDemoSchools().filter(

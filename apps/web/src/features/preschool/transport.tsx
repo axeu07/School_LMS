@@ -205,7 +205,7 @@ export function TransportMap({
             height="6.4"
           />
           <text x={school.x} y={school.y + 5.6}>
-            Preschool Demo
+            Oak & Ivy
           </text>
         </g>
         {vehicles.map(({ vehicle, live }) => {
@@ -396,7 +396,7 @@ function ParentTransport({ p }: { p: Preschool }) {
             <li data-school="">
               <span className="pk-stop-dot" aria-hidden="true" />
               <span>
-                <strong>Preschool Demo</strong>
+                <strong>Oak & Ivy</strong>
                 <small>Arrives about 8:35 am · leaves 1:15 pm</small>
               </span>
             </li>

@@ -3,8 +3,8 @@ import type { School } from "@/types/demo";
 export const schools: readonly School[] = [
   {
     id: "westfield",
-    name: "Preschool Demo",
-    initials: "PD",
+    name: "Oak & Ivy Demo",
+    initials: "OI",
     location: "Dehradun",
     students: 412,
     teachers: 42,
@@ -15,8 +15,8 @@ export const schools: readonly School[] = [
   },
   {
     id: "harborview",
-    name: "Greenwood Public School",
-    initials: "GP",
+    name: "Senior School Demo",
+    initials: "SS",
     location: "Dehradun",
     students: 1240,
     teachers: 68,

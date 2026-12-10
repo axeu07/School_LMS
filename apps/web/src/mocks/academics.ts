@@ -135,7 +135,7 @@ export const academicRecords = [
     ["Nisha Rao", "Leena Das", "Dev Menon", "Kiran Menon", "Isha Menon"],
     ["Class 8 · A", "Class 6 · B"],
     ["Mathematics", "Science", "English"],
-    "Greenwood Annual Sports Day",
+    "Senior School Sports Day",
     "How do I find the roots of a quadratic equation?",
     5,
     ["Meera Iyer", "Class 10 · A"],
@@ -174,10 +174,10 @@ export const preschoolClassmates: {
   { name: "Kiara Bhandari", guardian: "Deepak Bhandari", group: 2 },
 ];
 
-/** Demo sign-in emails start with this, e.g. greenwood.teacher@example.test. */
+/** Demo sign-in emails start with this, e.g. senior.teacher@example.test. */
 export const emailPrefix: Record<SchoolId, string> = {
   westfield: "preschool",
-  harborview: "greenwood",
+  harborview: "senior",
   cedar: "cedar",
 };
 
