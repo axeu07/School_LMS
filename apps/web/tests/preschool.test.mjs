@@ -26,8 +26,10 @@ const { buildPreschoolSeed } =
   await import("../src/services/preschool-seed.ts");
 const { academicDemoSeed } = await import("../src/services/academic-seed.ts");
 const sim = await import("../src/services/transport-sim.ts");
-const { demoSchools, isPreschool, preschool, sectionHidden, roleHidden } =
+const { demoSchools, demoView, sessionView, roleHidden } =
   await import("../src/features/preschool/config.ts");
+const { pageOpen } = await import("../src/features/demo/section-modules.ts");
+const products = await import("../src/services/product-model.ts");
 
 const W = "westfield";
 const day = "2026-11-26";
@@ -44,28 +46,71 @@ const otherParent = { school: W, role: "parent", person: "westfield-family-0" };
 const teacher = { school: W, role: "teacher", person: "westfield-teacher" };
 const admin = { school: W, role: "school-admin", person: "westfield-admin" };
 
-test("the preschool hides the student role and K-12 pages without deleting them", () => {
-  assert.equal(preschool.enabled, true);
+test("the preschool hides the student role and K-12 pages through its product's modules", () => {
+  const view = demoView(W);
+  assert.equal(view.product, "preschool");
+  assert.equal(view.preschool, true);
   assert.equal(roleHidden("student", W), true);
   assert.equal(roleHidden("parent", W), false);
   for (const slug of ["doubt-board", "assessments", "ai-tools", "courses"])
-    assert.equal(sectionHidden("teacher", slug, W), true, slug);
+    assert.equal(pageOpen(view, slug), false, slug);
   for (const slug of ["homework", "performance", "assessments"])
-    assert.equal(sectionHidden("parent", slug, W), true, slug);
-  assert.equal(sectionHidden("parent", "fees", W), false);
-  assert.equal(sectionHidden("teacher", "attendance", W), false);
+    assert.equal(pageOpen(view, slug), false, slug);
+  assert.equal(pageOpen(view, "fees"), true);
+  assert.equal(pageOpen(view, "attendance"), true);
+  for (const slug of [
+    "daily-diary",
+    "pickup",
+    "health",
+    "transport",
+    "emergency",
+  ])
+    assert.equal(pageOpen(view, slug), true, slug);
 });
 
 test("Greenwood Public School keeps the full K-12 LMS", () => {
   const G = "harborview";
-  assert.equal(isPreschool(W), true);
-  assert.equal(isPreschool(G), false);
+  const view = demoView(G);
+  assert.equal(view.product, "school");
+  assert.equal(view.preschool, false);
   assert.equal(roleHidden("student", G), false);
   for (const slug of ["doubt-board", "assessments", "ai-tools", "courses"])
-    assert.equal(sectionHidden("teacher", slug, G), false, slug);
+    assert.equal(pageOpen(view, slug), true, slug);
+  assert.equal(pageOpen(view, "daily-diary"), false);
   // The student route exists because Greenwood offers it.
   assert.equal(roleHidden("student"), false);
   assert.deepEqual(demoSchools, [W, G]);
+});
+
+test("no school is a preschool by name: a signed-in school follows the server", () => {
+  // Any school whose server profile says Preschool gets the preschool view…
+  const preschool = sessionView({
+    product: "preschool",
+    modules: ["academics", "people", "attendance", "daily-diary"],
+    experience: { signInRoles: ["teacher", "parent"], dashboard: "preschool" },
+  });
+  assert.equal(preschool.preschool, true);
+  assert.equal(pageOpen(preschool, "daily-diary"), true);
+  assert.equal(pageOpen(preschool, "health"), false, "switched off");
+  assert.equal(pageOpen(preschool, "assignments"), false);
+  // …and a Custom LMS can take the preschool dashboard and any care module.
+  const custom = sessionView({
+    product: "custom",
+    modules: ["academics", "people", "assignments", "transport"],
+    experience: {
+      signInRoles: ["teacher", "student", "parent"],
+      dashboard: "preschool",
+    },
+  });
+  assert.equal(custom.preschool, true);
+  assert.equal(pageOpen(custom, "assignments"), true);
+  assert.equal(pageOpen(custom, "transport"), true);
+  // Product defaults: care modules only where the product switches them on.
+  assert.equal(products.moduleOnByDefault("pickup", "preschool"), true);
+  assert.equal(products.moduleOnByDefault("pickup", "school"), false);
+  assert.equal(products.moduleOnByDefault("results", "preschool"), false);
+  assert.equal(products.moduleOnByDefault("results", "custom"), true);
+  assert.equal(products.demoSchoolProducts.cedar, "school");
 });
 
 test("the demo roster gives each preschool class several children", () => {
@@ -196,6 +241,176 @@ test("diaries: teachers write and send, parents read only sent ones and reply", 
   );
 });
 
+// 4B.2 daily diary: the rules agreed for the server (care/diary-model.ts).
+test("diary rules: backdating windows, retries and resends, receipts per guardian, exports", () => {
+  const care = model;
+  // Dates: teachers 7 days back, the office to the year's start, nobody ahead.
+  assert.throws(
+    () => care.checkDiaryDate("2026-11-18", day, "teacher", "2026-06-01"),
+    /last 7 days/,
+  );
+  care.checkDiaryDate("2026-11-19", day, "teacher", "2026-06-01");
+  care.checkDiaryDate("2026-06-01", day, "school-admin", "2026-06-01");
+  assert.throws(
+    () => care.checkDiaryDate("2026-05-31", day, "school-admin", "2026-06-01"),
+    /academic year/,
+  );
+  assert.throws(
+    () => care.checkDiaryDate("2026-11-27", day, "school-admin", "2026-06-01"),
+    /future/,
+  );
+  assert.equal(
+    care.earliestDiaryDay("teacher", day, "2026-06-01"),
+    "2026-11-19",
+  );
+  assert.equal(care.deadlineLabel("14:30"), "2:30 pm");
+  assert.throws(() => care.checkDiaryDeadline("25:00"), /time/);
+  // Outcomes: a retry changes nothing; any change to a sent diary resends it.
+  assert.equal(care.diarySendOutcome(undefined, true, false), "draft");
+  assert.equal(
+    care.diarySendOutcome({ status: "Draft" }, true, true),
+    "published",
+  );
+  assert.equal(
+    care.diarySendOutcome({ status: "Sent" }, false, true),
+    "unchanged",
+  );
+  assert.equal(
+    care.diarySendOutcome({ status: "Sent" }, true, false),
+    "resent",
+  );
+
+  // Two guardians for one child (Jordan Chen is also linked here).
+  const twoFamilies = {
+    ...records,
+    links: [
+      ...records.links,
+      {
+        id: "l-extra",
+        guardian: parent.person,
+        student: ishaan,
+        relationship: "Aunt",
+        primary: "No",
+      },
+    ],
+  };
+  const input = {
+    student: ishaan,
+    date: day,
+    meals: { breakfast: "All", lunch: "All", snack: "Some" },
+    napStart: "",
+    napEnd: "",
+    mood: "calm",
+    potty: 1,
+    diaper: 0,
+    activities: ["Story time"],
+    note: "A calm, happy day.",
+  };
+  const clean = {
+    ...seed,
+    schools: {
+      ...seed.schools,
+      westfield: {
+        ...s(seed),
+        diaries: s(seed).diaries.filter((d) => d.student !== ishaan),
+      },
+    },
+  };
+  let state = model.saveDiary(
+    clean,
+    twoFamilies,
+    teacher,
+    input,
+    true,
+    now,
+    day,
+    "dx",
+  );
+  const id = model.diaryFor(s(state), ishaan, day).id;
+  assert.equal(
+    model.diaryFor(s(state), ishaan, day).sentVersion !== undefined,
+    true,
+  );
+  const same = model.saveDiary(
+    state,
+    twoFamilies,
+    teacher,
+    input,
+    true,
+    now,
+    day,
+  );
+  assert.equal(same, state, "a retry with the same content changes nothing");
+  state = model.markDiaryRead(state, twoFamilies, otherParent, id, now);
+  state = model.replyToDiary(
+    state,
+    twoFamilies,
+    otherParent,
+    id,
+    "Thanks!",
+    now,
+  );
+  assert.throws(
+    () => model.replyToDiary(state, twoFamilies, otherParent, id, "Again", now),
+    /already replied/,
+  );
+  let row = model.diaryFor(s(state), ishaan, day);
+  assert.equal(
+    model.receiptOf(row, parent.person).readAt,
+    undefined,
+    "the other guardian hasn't read it",
+  );
+  state = model.replyToDiary(state, twoFamilies, parent, id, "Lovely", now);
+  row = model.diaryFor(s(state), ishaan, day);
+  assert.deepEqual(row.receipts.map((r) => r.reply).sort(), [
+    "Lovely",
+    "Thanks!",
+  ]);
+  // A changed diary is a new version: unread again, replies kept.
+  state = model.saveDiary(
+    state,
+    twoFamilies,
+    teacher,
+    { ...input, note: "A calm day, and a nap." },
+    false,
+    now,
+    day,
+  );
+  row = model.diaryFor(s(state), ishaan, day);
+  assert.equal(row.status, "Sent");
+  assert.equal(row.readAt, undefined);
+  assert.equal(model.receiptOf(row, otherParent.person).readAt, undefined);
+  assert.equal(model.receiptOf(row, otherParent.person).reply, "Thanks!");
+  assert.throws(
+    () => model.deleteDiaryDraft(state, twoFamilies, teacher, id),
+    /sent diary/,
+  );
+
+  // Exports: the school's copy has drafts and every reply; a parent's only sent and theirs.
+  state = model.saveDiary(
+    state,
+    twoFamilies,
+    teacher,
+    { ...input, date: "2026-11-25", note: "" },
+    false,
+    now,
+    day,
+  );
+  const diaries = s(state).diaries;
+  const school = model.diaryExport(diaries, ishaan, { school: true });
+  assert.ok(school.some((d) => d.status === "Draft"));
+  const family = model.diaryExport(diaries, ishaan, {
+    guardian: otherParent.person,
+  });
+  assert.ok(family.every((d) => d.status === "Sent"));
+  assert.deepEqual(family.find((d) => d.date === day).replies, [
+    { from: "You", reply: "Thanks!" },
+  ]);
+  const draft = model.diaryFor(s(state), ishaan, "2026-11-25");
+  state = model.deleteDiaryDraft(state, twoFamilies, teacher, draft.id);
+  assert.equal(model.diaryFor(s(state), ishaan, "2026-11-25"), undefined);
+});
+
 test("pickup: parents add people for approval, and only approved people collect", () => {
   let state = model.addPickupPerson(
     seed,
@@ -308,8 +523,8 @@ test("pickup passes are verified once, by OTP or QR code, on their own day", () 
     "pass-1",
   );
   const pass = s(state).passes.find((item) => item.id === "pass-1");
-  assert.match(pass.otp, /^\d{4}$/);
-  assert.match(pass.code, /^OI-[A-Z2-9]{6}$/);
+  assert.match(pass.otp, /^\d{6}$/);
+  assert.match(pass.code, /^PK-[A-Z2-9]{6}$/);
   assert.throws(
     () =>
       model.verifyPass(
@@ -549,13 +764,24 @@ test("emergency contacts keep an order, and broadcasts reach the right families"
   assert.equal(s(state).broadcasts.find((b) => b.id === "b-1").active, false);
 });
 
-test("transport: parents track only their child's vehicle; staff find any by number", () => {
+test("transport: parents and teachers track only their children's vehicles; staff find any by number", () => {
   const school = s(seed);
   assert.deepEqual(
     model.trackableVehicles(school, records, parent).map((v) => v.number),
     ["UK 07 PA 4521"],
   );
-  assert.equal(model.trackableVehicles(school, records, teacher).length, 4);
+  // A teacher sees the vehicles carrying children in their own sections.
+  const taught = new Set(
+    model
+      .childrenFor(records, teacher)
+      .flatMap((child) => model.riderOf(school, child.id)?.vehicle.id ?? []),
+  );
+  assert.deepEqual(
+    model.trackableVehicles(school, records, teacher).map((v) => v.id).sort(),
+    [...taught].sort(),
+  );
+  assert.ok(taught.size < school.vehicles.length);
+  assert.equal(model.trackableVehicles(school, records, admin).length, 4);
   assert.equal(model.findVehicle(school, "uk07pb1180").id, "bus-2");
   assert.equal(model.findVehicle(school, "UK-07-TA-0392").id, "van-3");
   assert.equal(model.findVehicle(school, "0392").id, "van-3");
@@ -638,4 +864,36 @@ test("saved data from an earlier day is replaced by a fresh day", () => {
     ),
   );
   assert.ok(s(seed).broadcasts.some((item) => item.active));
+});
+
+test("4B.4/4B.6 rules: pass window, photos, gate corrections, tracking and the care export", async () => {
+  const pickup = await import("../src/services/care/pickup-rules.ts");
+  const bus = await import("../src/services/care/transport-rules.ts");
+  const { demoCareExport } = await import("../src/services/care/care-export.ts");
+  const pass = { date: day, time: "15:00" };
+  assert.equal(pickup.passTiming(pass, 120, day, "13:00"), "open");
+  assert.equal(pickup.passTiming(pass, 120, day, "12:59"), "early");
+  assert.equal(pickup.passTiming(pass, 120, day, "17:01"), "late");
+  assert.equal(pickup.passTiming(pass, 120, "2026-11-25", "15:00"), "another day");
+  assert.match(pickup.photoProblem("data:image/png;base64,PHNjcmlwdD4="), /PNG|image/);
+  const rows = [
+    { id: "a", kind: "out", time: "13:00" },
+    { id: "b", kind: "out", time: "13:10", corrects: "a" },
+    { id: "c", kind: "in", time: "08:00", voided: true },
+  ];
+  assert.deepEqual(pickup.effectiveGate(rows).map((r) => r.id), ["b"]);
+  const t = Date.parse("2026-11-26T09:00:00Z");
+  const at = (seconds) => new Date(t - seconds * 1000).toISOString();
+  assert.equal(bus.trackingStatus({ trackerProvider: "none", trackerId: "" }, t), "not configured");
+  assert.equal(bus.trackingLabels["not configured"], "Live tracking not configured");
+  assert.equal(bus.trackingStatus({ trackerProvider: "device", trackerId: "x" }, t), "waiting for tracker");
+  assert.equal(bus.trackingStatus({ trackerProvider: "device", trackerId: "x", lastRecordedAt: at(30) }, t), "live");
+  assert.equal(bus.trackingStatus({ trackerProvider: "device", trackerId: "x", lastRecordedAt: at(300) }, t), "stale");
+  assert.equal(bus.trackingStatus({ trackerProvider: "device", trackerId: "x", lastRecordedAt: at(3600) }, t), "offline");
+  assert.ok(bus.coordinatesProblem(30.1, undefined));
+  assert.equal(bus.coordinatesProblem(30.1, 78.2), "");
+  // The export never carries pass secrets or photos.
+  const data = demoCareExport(s(seed), avery);
+  assert.ok(data.gateLog.length > 0);
+  assert.doesNotMatch(JSON.stringify(data), /"(otp|code|photo)"/);
 });

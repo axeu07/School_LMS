@@ -20,6 +20,6 @@ import { SessionsService } from "./sessions.service";
   ],
   controllers: [AuthController],
   providers: [AuthService, SessionsService],
-  exports: [JwtModule, SessionsService],
+  exports: [JwtModule, SessionsService, AuthService],
 })
 export class AuthModule {}

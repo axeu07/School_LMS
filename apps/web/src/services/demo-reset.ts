@@ -7,6 +7,11 @@
  */
 const marker = "school-lms-preschool-build";
 const build = "2";
+/**
+ * Sign-in state is not demo data: a client school's session (its records live
+ * on the server) must survive the one-time reset.
+ */
+const keep = new Set(["school-lms-auth", "school-lms-client-school"]);
 
 function resetOldDemoData() {
   try {
@@ -14,7 +19,7 @@ function resetOldDemoData() {
     const stale: string[] = [];
     for (let index = 0; index < localStorage.length; index++) {
       const key = localStorage.key(index);
-      if (key?.startsWith("school-lms")) stale.push(key);
+      if (key?.startsWith("school-lms") && !keep.has(key)) stale.push(key);
     }
     for (const key of stale) localStorage.removeItem(key);
     localStorage.setItem(marker, build);

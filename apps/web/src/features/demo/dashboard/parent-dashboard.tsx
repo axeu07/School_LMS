@@ -387,6 +387,7 @@ export function ParentDashboard({ sources }: { sources: DashboardSources }) {
       />
       <DashRow layout="thirds" label="Progress">
         <Panel
+          page="performance"
           title="Performance trend"
           demo={performance.demo}
           subtitle="Average score each month"
@@ -430,6 +431,7 @@ export function ParentDashboard({ sources }: { sources: DashboardSources }) {
           )}
         </Panel>
         <Panel
+          page="attendance"
           title="Attendance"
           subtitle={
             attendanceScope === "month"

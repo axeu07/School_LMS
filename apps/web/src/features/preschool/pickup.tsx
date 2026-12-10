@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { FormSteps } from "@/features/demo/form-steps";
 import {
   BusFront,
   CircleCheck,
@@ -32,11 +33,26 @@ import {
   removePickupPerson,
   riderOf,
   verifyPass,
+  emptySchool,
   type GateMethod,
   type PickupPass,
+  type PreschoolState,
 } from "@/services/preschool-model";
 import { updatePreschoolState } from "@/services/preschool-store";
-import { confirmAction } from "@/features/demo/form-dialog";
+import {
+  issuedSecrets,
+  loadServerPickup,
+  pickupServer,
+  useServerPickup,
+} from "@/services/server-pickup";
+import { useServerTransport } from "@/services/server-transport";
+import { passWindowChoices } from "@/services/care/pickup-rules";
+import { useModuleOn } from "@/features/demo/school-modules";
+import {
+  confirmAction,
+  FormDialog,
+  type FormConfig,
+} from "@/features/demo/form-dialog";
 import { formatDate } from "@/features/demo/format";
 import {
   Avatar,
@@ -58,13 +74,95 @@ import {
 
 export function PickupPage() {
   const p = usePreschool();
+  const d = usePickupData(p);
   return (
-    <Ready now={p.now}>
-      {p.role === "parent" ? <ParentPickup p={p} /> : <StaffPickup p={p} />}
+    <Ready now={d.ready ? p.now : undefined}>
+      {d.error ? (
+        <Empty>{d.error}</Empty>
+      ) : p.role === "parent" ? (
+        <ParentPickup p={p} d={d} />
+      ) : (
+        <StaffPickup p={p} d={d} />
+      )}
       {p.toast.element}
     </Ready>
   );
 }
+
+/**
+ * Where the page's records come from. A demo school runs the browser model
+ * (unchanged); a client school reads the server (4B.4) and every action is
+ * a server command, with the school's own date and time.
+ */
+function usePickupData(p: Preschool) {
+  const client = !p.browserRecords;
+  const server = useServerPickup(client);
+  const busOn = useModuleOn(p.role, "transport");
+  const bus = useServerTransport(client && busOn);
+  const view = server.view;
+  const school = client
+    ? {
+        ...emptySchool,
+        pickupPeople: view?.pickupPeople ?? [],
+        passes: view?.passes ?? [],
+        gate: view?.gate ?? [],
+        vehicles: bus.view?.vehicles ?? [],
+        routes: bus.view?.routes ?? [],
+        riders: bus.view?.riders ?? [],
+      }
+    : p.school;
+  /** The guardians and pickup people who may collect a child. */
+  const collectors = (student: string) =>
+    client
+      ? [
+          ...(view?.guardians ?? [])
+            .filter((g) => g.student === student)
+            .map((g) => ({
+              id: g.id,
+              student,
+              name: g.name,
+              relation: g.relation,
+              photo: "",
+              phone: "",
+              status: "Approved" as const,
+            })),
+          ...school.pickupPeople.filter((item) => item.student === student),
+        ]
+      : allowedCollectors(school, p.records, student);
+  const isGuardian = (id: string) =>
+    client
+      ? (view?.guardians ?? []).some((g) => g.id === id)
+      : p.records.guardians.some((g) => g.id === id);
+  /** Runs the demo command, or the server command for a client school. */
+  const act = async (
+    demo: (state: PreschoolState) => PreschoolState,
+    remote: () => Promise<unknown>,
+    success: string,
+  ) => {
+    if (!client) return p.act(demo, success);
+    try {
+      await remote();
+      p.toast.show(success);
+      return true;
+    } catch (failure) {
+      p.toast.show((failure as Error).message, "error");
+      return false;
+    }
+  };
+  return {
+    client,
+    ready: !client || !!view || !!server.error,
+    error: server.error,
+    view,
+    school,
+    today: view?.today ?? p.today,
+    time: view?.time ?? p.time,
+    collectors,
+    isGuardian,
+    act,
+  };
+}
+type PickupData = ReturnType<typeof usePickupData>;
 
 function statusTone(state: string) {
   return state === "In school"
@@ -78,28 +176,45 @@ function statusTone(state: string) {
    Parent
    ======================================================================== */
 
-function ParentPickup({ p }: { p: Preschool }) {
+function ParentPickup({ p, d }: { p: Preschool; d: PickupData }) {
   const child = p.data.child;
   const [adding, setAdding] = useState(false);
   const [passing, setPassing] = useState(false);
+  const [full, setFull] = useState(false);
   if (!child) return <Empty>No children are linked to your account.</Empty>;
   const first = child.name.split(" ")[0];
-  const status = dayStatus(p.school, child.id, p.today);
-  const people = p.school.pickupPeople.filter(
+  const today = d.today;
+  const status = dayStatus(d.school, child.id, today);
+  const people = d.school.pickupPeople.filter(
     (item) => item.student === child.id,
   );
-  const passes = p.school.passes
+  const passes = d.school.passes
     .filter((item) => item.student === child.id)
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
   const active = passes.filter(
-    (item) => item.status === "Active" && item.date >= p.today,
+    (item) =>
+      (item.status === "Active" || item.status === "Locked") &&
+      item.date >= today,
   );
-  const history = [1, 2, 3, 4, 5, 6, 7]
-    .map((back) => addDays(p.today, -back))
-    .map((date) => ({ date, ...dayStatus(p.school, child.id, date) }))
+  // The last week by default; a client school's parent can open the
+  // child's whole retained history.
+  const dates = full
+    ? [
+        ...new Set(
+          d.school.gate
+            .filter((g) => g.student === child.id)
+            .map((g) => g.date),
+        ),
+      ]
+        .filter((date) => date < today)
+        .sort()
+        .reverse()
+    : [1, 2, 3, 4, 5, 6, 7].map((back) => addDays(today, -back));
+  const history = dates
+    .map((date) => ({ date, ...dayStatus(d.school, child.id, date) }))
     .filter((row) => row.in || row.out)
-    .slice(0, 5);
-  const bus = riderOf(p.school, child.id);
+    .slice(0, full ? undefined : 5);
+  const bus = riderOf(d.school, child.id);
 
   return (
     <div className="pk-stack">
@@ -114,7 +229,7 @@ function ParentPickup({ p }: { p: Preschool }) {
           )}
         </span>
         <div>
-          <small>Today · {formatDate(p.today)}</small>
+          <small>Today · {formatDate(today)}</small>
           <h2>
             {status.state === "In school"
               ? first + " is safely in school"
@@ -175,14 +290,29 @@ function ParentPickup({ p }: { p: Preschool }) {
                 key={pass.id}
                 pass={pass}
                 childName={first}
-                today={p.today}
+                schoolName={p.data.school.name}
+                today={today}
+                client={d.client}
                 onCancel={() =>
                   confirmAction(
                     "Cancel the pickup pass for " + pass.name + "?",
                   ) &&
-                  p.act(
+                  void d.act(
                     (state) => cancelPass(state, p.records, p.actor, pass.id),
+                    () => pickupServer.cancelPass(pass.id),
                     "Pickup pass cancelled.",
+                  )
+                }
+                onReissue={() =>
+                  confirmAction(
+                    "Make a new OTP and QR for " +
+                      pass.name +
+                      "? The old ones stop working.",
+                  ) &&
+                  void d.act(
+                    (state) => state,
+                    () => pickupServer.reissuePass(pass.id),
+                    "New OTP and QR made. Share them again.",
                   )
                 }
               />
@@ -231,7 +361,8 @@ function ParentPickup({ p }: { p: Preschool }) {
         }
       >
         <ul className="pk-people">
-          {allowedCollectors(p.school, p.records, child.id)
+          {d
+            .collectors(child.id)
             .filter((item) => !people.some((own) => own.id === item.id))
             .map((item) => (
               <li key={item.id}>
@@ -271,9 +402,10 @@ function ParentPickup({ p }: { p: Preschool }) {
                   confirmAction(
                     "Remove " + item.name + " from the pickup list?",
                   ) &&
-                  p.act(
+                  void d.act(
                     (state) =>
                       removePickupPerson(state, p.records, p.actor, item.id),
+                    () => pickupServer.removePerson(item.id),
                     item.name + " removed from the pickup list.",
                   )
                 }
@@ -293,6 +425,20 @@ function ParentPickup({ p }: { p: Preschool }) {
         icon={DoorOpen}
         title="Gate log"
         subtitle="Drop-off and pickup times recorded at the gate."
+        actions={
+          d.client && !full ? (
+            <button
+              type="button"
+              className="text-button"
+              onClick={() => {
+                setFull(true);
+                void loadServerPickup("?from=2000-01-01", true);
+              }}
+            >
+              Show full history
+            </button>
+          ) : undefined
+        }
       >
         {history.length ? (
           <div className="table-scroll">
@@ -308,7 +454,7 @@ function ParentPickup({ p }: { p: Preschool }) {
               <tbody>
                 {history.map((row) => (
                   <tr key={row.date}>
-                    <td>{dayLabel(row.date, p.today)}</td>
+                    <td>{dayLabel(row.date, today)}</td>
                     <td>{row.in ? friendlyTime(row.in.time) : "—"}</td>
                     <td>{row.out ? friendlyTime(row.out.time) : "—"}</td>
                     <td>
@@ -328,36 +474,42 @@ function ParentPickup({ p }: { p: Preschool }) {
         open={adding}
         onClose={() => setAdding(false)}
         onSave={(input) =>
-          p.act(
-            (state) =>
-              addPickupPerson(state, p.records, p.actor, {
-                ...input,
-                student: child.id,
-              }),
-            input.name + " added. The office will approve them shortly.",
-          ) && setAdding(false)
+          void d
+            .act(
+              (state) =>
+                addPickupPerson(state, p.records, p.actor, {
+                  ...input,
+                  student: child.id,
+                }),
+              () => pickupServer.addPerson({ ...input, student: child.id }),
+              input.name + " added. The office will approve them shortly.",
+            )
+            .then((ok) => ok && setAdding(false))
         }
         onError={(message) => p.toast.show(message, "error")}
       />
       <PassDialog
         open={passing}
-        today={p.today}
+        today={today}
         onClose={() => setPassing(false)}
         onSave={(input) =>
-          p.act(
-            (state) =>
-              createPass(
-                state,
-                p.records,
-                p.actor,
-                { ...input, student: child.id },
-                p.today,
-                p.iso,
-              ),
-            "Pickup pass created. Share the QR code or OTP with " +
-              input.name +
-              ".",
-          ) && setPassing(false)
+          void d
+            .act(
+              (state) =>
+                createPass(
+                  state,
+                  p.records,
+                  p.actor,
+                  { ...input, student: child.id },
+                  today,
+                  p.iso,
+                ),
+              () => pickupServer.createPass({ ...input, student: child.id }),
+              "Pickup pass created. Share the QR code or OTP with " +
+                input.name +
+                (d.client ? " now: they're shown only this once." : "."),
+            )
+            .then((ok) => ok && setPassing(false))
         }
       />
     </div>
@@ -367,29 +519,48 @@ function ParentPickup({ p }: { p: Preschool }) {
 function PassCard({
   pass,
   childName,
+  schoolName,
   today,
+  client,
   onCancel,
+  onReissue,
 }: {
   pass: PickupPass;
   childName: string;
+  schoolName: string;
   today: string;
+  client: boolean;
   onCancel: () => void;
+  onReissue: () => void;
 }) {
+  // A client school's secrets exist only in the response that issued them.
+  const issued = client ? issuedSecrets(pass.id) : undefined;
+  const otp = client ? (issued?.otp ?? "") : pass.otp;
+  const code = client ? (issued?.code ?? "") : pass.code;
+  const qr = client ? (issued?.qr ?? "") : pass.code;
   const share =
-    "Preschool Demo pickup pass for " +
+    schoolName +
+    " pickup pass for " +
     childName +
     " on " +
     formatDate(pass.date) +
     " at " +
     friendlyTime(pass.time) +
     ". OTP: " +
-    pass.otp +
+    otp +
     ". Pass code: " +
-    pass.code +
-    ". Show this at the school gate.";
+    code +
+    ". Show this at the school gate with a photo ID.";
+  const locked = pass.status === "Locked";
   return (
     <article className="pk-pass">
-      <QrCode text={pass.code} size={150} />
+      {qr ? (
+        <QrCode text={qr} size={150} />
+      ) : (
+        <span className="pk-qr pk-muted" style={{ width: 150, height: 150 }}>
+          {locked ? "Locked" : "Shown once"}
+        </span>
+      )}
       <div className="pk-pass-copy">
         <Pill tone="accent" icon={QrIcon}>
           {dayLabel(pass.date, today)} · {friendlyTime(pass.time)}
@@ -398,27 +569,50 @@ function PassCard({
         <p>
           {pass.relation} · {pass.phone}
         </p>
-        <div
-          className="pk-otp"
-          aria-label={"OTP " + pass.otp.split("").join(" ")}
-        >
-          {pass.otp.split("").map((digit, index) => (
-            <span key={index}>{digit}</span>
-          ))}
-        </div>
-        <small>
-          OTP · pass code <code>{pass.code}</code>
-        </small>
+        {otp ? (
+          <>
+            <div
+              className="pk-otp"
+              aria-label={"OTP " + otp.split("").join(" ")}
+            >
+              {otp.split("").map((digit, index) => (
+                <span key={index}>{digit}</span>
+              ))}
+            </div>
+            <small>
+              OTP · pass code <code>{code}</code>
+            </small>
+          </>
+        ) : (
+          <p className="pk-muted">
+            {locked
+              ? "Locked after too many wrong codes. The school office can unlock it."
+              : "The OTP and QR were shown once, when the pass was made. Lost them? Make new ones."}
+          </p>
+        )}
         {pass.note && <p className="pk-muted">“{pass.note}”</p>}
         <div className="pk-row">
-          <a
-            className="button button-outline"
-            href={"https://wa.me/?text=" + encodeURIComponent(share)}
-            target="_blank"
-            rel="noreferrer"
-          >
-            <MessageCircle size={15} aria-hidden="true" /> Share on WhatsApp
-          </a>
+          {otp ? (
+            <a
+              className="button button-outline"
+              href={"https://wa.me/?text=" + encodeURIComponent(share)}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <MessageCircle size={15} aria-hidden="true" /> Share on WhatsApp
+            </a>
+          ) : (
+            client &&
+            !locked && (
+              <button
+                type="button"
+                className="button button-outline"
+                onClick={onReissue}
+              >
+                <KeyRound size={15} aria-hidden="true" /> New OTP and QR
+              </button>
+            )
+          )}
           <button type="button" className="text-button" onClick={onCancel}>
             Cancel pass
           </button>
@@ -570,80 +764,101 @@ function PassDialog({
           onSave(form);
         }}
       >
-        <label>
-          Who is picking up?
-          <input
-            required
-            value={form.name}
-            onChange={(e) => set({ name: e.target.value })}
-          />
-        </label>
-        <div className="field-row">
-          <label>
-            Relation
-            <input
-              required
-              placeholder="e.g. Aunt"
-              value={form.relation}
-              onChange={(e) => set({ relation: e.target.value })}
-            />
-          </label>
-          <label>
-            Their mobile
-            <input
-              required
-              inputMode="tel"
-              value={form.phone}
-              onChange={(e) => set({ phone: e.target.value })}
-            />
-          </label>
-        </div>
-        <div className="field-row">
-          <label>
-            Date
-            <input
-              type="date"
-              required
-              min={today}
-              max={addDays(today, 7)}
-              value={form.date}
-              onChange={(e) => set({ date: e.target.value })}
-            />
-          </label>
-          <label>
-            Pickup time
-            <input
-              type="time"
-              required
-              value={form.time}
-              onChange={(e) => set({ time: e.target.value })}
-            />
-          </label>
-        </div>
-        <label>
-          Note for the teacher (optional)
-          <input
-            maxLength={200}
-            value={form.note}
-            onChange={(e) => set({ note: e.target.value })}
-          />
-        </label>
-        <p className="field-hint">
-          We&apos;ll create a QR pass and a 4-digit OTP. The pass works once, on
-          the chosen day only.
-        </p>
-        <div className="academic-toolbar">
-          <button
-            type="button"
-            className="button button-outline"
-            onClick={onClose}
-          >
-            Cancel
-          </button>
-          <button type="submit" className="button button-primary">
-            Create pass
-          </button>
-        </div>
+        <FormSteps
+          steps={[
+            {
+              title: "Person",
+              content: (
+                <>
+                  <label>
+                    Who is picking up?
+                    <input
+                      required
+                      value={form.name}
+                      onChange={(e) => set({ name: e.target.value })}
+                    />
+                  </label>
+                  <div className="field-row">
+                    <label>
+                      Relation
+                      <input
+                        required
+                        placeholder="e.g. Aunt"
+                        value={form.relation}
+                        onChange={(e) => set({ relation: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Their mobile
+                      <input
+                        required
+                        inputMode="tel"
+                        value={form.phone}
+                        onChange={(e) => set({ phone: e.target.value })}
+                      />
+                    </label>
+                  </div>
+                </>
+              ),
+            },
+            {
+              title: "When",
+              content: (
+                <>
+                  <div className="field-row">
+                    <label>
+                      Date
+                      <input
+                        type="date"
+                        required
+                        min={today}
+                        max={addDays(today, 7)}
+                        value={form.date}
+                        onChange={(e) => set({ date: e.target.value })}
+                      />
+                    </label>
+                    <label>
+                      Pickup time
+                      <input
+                        type="time"
+                        required
+                        value={form.time}
+                        onChange={(e) => set({ time: e.target.value })}
+                      />
+                    </label>
+                  </div>
+                  <label>
+                    Note for the teacher (optional)
+                    <input
+                      maxLength={200}
+                      value={form.note}
+                      onChange={(e) => set({ note: e.target.value })}
+                    />
+                  </label>
+                  <p className="field-hint">
+                    We&apos;ll create a QR pass and a 6-digit OTP. The pass
+                    works once, on the chosen day only, around the pickup time.
+                    The person also shows a photo ID at the gate.
+                  </p>
+                </>
+              ),
+            },
+          ]}
+          cancel={
+            <button
+              type="button"
+              className="button button-outline"
+              onClick={onClose}
+            >
+              Cancel
+            </button>
+          }
+          actions={
+            <button type="submit" className="button button-primary">
+              Create pass
+            </button>
+          }
+        />
       </form>
     </Modal>
   );
@@ -653,25 +868,27 @@ function PassDialog({
    Teacher & office: the gate board
    ======================================================================== */
 
-function StaffPickup({ p }: { p: Preschool }) {
+function StaffPickup({ p, d }: { p: Preschool; d: PickupData }) {
   const [section, setSection] = useState(
     p.role === "teacher" ? (p.sections[0]?.id ?? "all") : "all",
   );
   const [checkingIn, setCheckingIn] = useState<string>();
   const [checkingOut, setCheckingOut] = useState<string>();
+  const [form, setForm] = useState<FormConfig>();
+  const office = p.role === "school-admin";
   const roster = p.children
     .filter((child) => section === "all" || child.section === section)
     .map((child) => ({
       child,
-      status: dayStatus(p.school, child.id, p.today),
+      status: dayStatus(d.school, child.id, d.today),
     }));
   const count = (state: string) =>
     roster.filter((row) => row.status.state === state).length;
   const ids = new Set(roster.map((row) => row.child.id));
-  const passesToday = p.school.passes.filter(
-    (item) => item.date === p.today && ids.has(item.student),
+  const passesToday = d.school.passes.filter(
+    (item) => item.date === d.today && ids.has(item.student),
   );
-  const pending = p.school.pickupPeople.filter(
+  const pending = d.school.pickupPeople.filter(
     (item) => item.status === "Pending approval" && ids.has(item.student),
   );
   const nameOf = (id: string) =>
@@ -688,8 +905,41 @@ function StaffPickup({ p }: { p: Preschool }) {
           sections={p.sections}
         />
         <span className="pk-spacer" />
+        {d.client && office && d.view && (
+          <button
+            type="button"
+            className="button button-outline"
+            onClick={() =>
+              setForm({
+                title: "Pickup pass window",
+                description:
+                  "A pass works on its own day only, this long either side of its pickup time.",
+                fields: [
+                  {
+                    name: "window",
+                    label: "Window",
+                    type: "select",
+                    options: passWindowChoices.map((value) => ({
+                      value: String(value),
+                      label: "± " + value + " minutes",
+                    })),
+                  },
+                ],
+                values: {
+                  window: String(d.view!.settings.passWindowMinutes),
+                },
+                onSubmit: async (data) => {
+                  await pickupServer.saveWindow(Number(data.get("window")));
+                  p.toast.show("Pass window saved.");
+                },
+              })
+            }
+          >
+            Pass window ± {d.view.settings.passWindowMinutes} min
+          </button>
+        )}
         <Pill tone="info" icon={Clock}>
-          {formatDate(p.today)} · {friendlyTime(p.time)}
+          {formatDate(d.today)} · {friendlyTime(d.time)}
         </Pill>
       </div>
       <div className="pk-stats">
@@ -717,7 +967,7 @@ function StaffPickup({ p }: { p: Preschool }) {
         <Card
           icon={KeyRound}
           title="Someone else is collecting today"
-          subtitle="Ask for the QR pass or the 4-digit OTP before handing over the child."
+          subtitle="Check a photo ID, then scan the QR pass or ask for the 6-digit OTP."
         >
           <ul className="pk-list">
             {passesToday.map((pass) => (
@@ -739,13 +989,39 @@ function StaffPickup({ p }: { p: Preschool }) {
                       ? "good"
                       : pass.status === "Active"
                         ? "accent"
-                        : "muted"
+                        : pass.status === "Locked"
+                          ? "warn"
+                          : "muted"
                   }
                 >
                   {pass.status === "Used"
                     ? "Verified · " + pass.verifiedBy
                     : pass.status}
                 </Pill>
+                {d.client && office && pass.status === "Locked" && (
+                  <button
+                    type="button"
+                    className="text-button"
+                    onClick={() =>
+                      setForm({
+                        title: "Unlock the pass for " + pass.name,
+                        description:
+                          "Unlock only after confirming with the parent. The reason is kept in the audit log.",
+                        submitLabel: "Unlock",
+                        fields: [{ name: "reason", label: "Reason" }],
+                        onSubmit: async (data) => {
+                          await pickupServer.unlockPass(
+                            pass.id,
+                            String(data.get("reason") ?? ""),
+                          );
+                          p.toast.show("Pass unlocked.");
+                        },
+                      })
+                    }
+                  >
+                    Unlock
+                  </button>
+                )}
               </li>
             ))}
           </ul>
@@ -773,7 +1049,7 @@ function StaffPickup({ p }: { p: Preschool }) {
                   type="button"
                   className="button button-primary"
                   onClick={() =>
-                    p.act(
+                    void d.act(
                       (state) =>
                         approvePickupPerson(
                           state,
@@ -781,6 +1057,7 @@ function StaffPickup({ p }: { p: Preschool }) {
                           p.actor,
                           person.id,
                         ),
+                      () => pickupServer.approvePerson(person.id),
                       person.name + " approved for pickup.",
                     )
                   }
@@ -853,6 +1130,55 @@ function StaffPickup({ p }: { p: Preschool }) {
                     )}
                   </td>
                   <td className="pk-cell-action">
+                    {d.client && office && (status.out ?? status.in) && (
+                      <button
+                        type="button"
+                        className="text-button"
+                        onClick={() => {
+                          const row = (status.out ?? status.in)!;
+                          setForm({
+                            title:
+                              "Correct " +
+                              child.name +
+                              "'s " +
+                              (row.kind === "in" ? "check-in" : "check-out"),
+                            description:
+                              "The original record is kept; this correction replaces it in the log.",
+                            submitLabel: "Save correction",
+                            fields: [
+                              { name: "time", label: "Time", type: "time" },
+                              { name: "person", label: "Who" },
+                              {
+                                name: "voided",
+                                label:
+                                  "This record was a mistake (remove it from the log)",
+                                type: "checkbox",
+                                required: false,
+                              },
+                              {
+                                name: "reason",
+                                label: "Reason",
+                                type: "textarea",
+                              },
+                            ],
+                            values: { time: row.time, person: row.person },
+                            onSubmit: async (data) => {
+                              await pickupServer.correct(row.id, {
+                                reason: String(data.get("reason") ?? ""),
+                                time: String(data.get("time") ?? row.time),
+                                person: String(
+                                  data.get("person") ?? row.person,
+                                ),
+                                voided: data.get("voided") === "on",
+                              });
+                              p.toast.show("Gate record corrected.");
+                            },
+                          });
+                        }}
+                      >
+                        Correct
+                      </button>
+                    )}
                     {status.state === "Not arrived" && (
                       <button
                         type="button"
@@ -887,6 +1213,7 @@ function StaffPickup({ p }: { p: Preschool }) {
         {inChild && (
           <CheckInForm
             p={p}
+            d={d}
             student={inChild.id}
             onDone={() => setCheckingIn(undefined)}
           />
@@ -901,34 +1228,38 @@ function StaffPickup({ p }: { p: Preschool }) {
         {outChild && (
           <CheckOutForm
             p={p}
+            d={d}
             student={outChild.id}
             name={outChild.name}
             onDone={() => setCheckingOut(undefined)}
           />
         )}
       </Modal>
+      <FormDialog config={form} onClose={() => setForm(undefined)} />
     </div>
   );
 }
 
 function CheckInForm({
   p,
+  d,
   student,
   onDone,
 }: {
   p: Preschool;
+  d: PickupData;
   student: string;
   onDone: () => void;
 }) {
-  const people = allowedCollectors(p.school, p.records, student).filter(
-    (item) => item.status === "Approved",
-  );
-  const bus = riderOf(p.school, student);
+  const people = d
+    .collectors(student)
+    .filter((item) => item.status === "Approved");
+  const bus = riderOf(d.school, student);
   const options = [
     ...people.map((item) => ({
       key: item.id,
       label: item.name + " (" + item.relation + ")",
-      method: (p.records.guardians.some((g) => g.id === item.id)
+      method: (d.isGuardian(item.id)
         ? "Parent"
         : "Authorised person") as GateMethod,
       person: item.name,
@@ -952,8 +1283,8 @@ function CheckInForm({
       onSubmit={(event) => {
         event.preventDefault();
         if (!picked) return;
-        if (
-          p.act(
+        void d
+          .act(
             (state) =>
               checkIn(
                 state,
@@ -965,12 +1296,17 @@ function CheckInForm({
                 p.today,
                 p.time,
               ),
+            () =>
+              pickupServer.checkIn({
+                student,
+                method: picked.method,
+                collector: picked.key === "bus" ? undefined : picked.key,
+              }),
             "Checked in at " +
-              friendlyTime(p.time) +
+              friendlyTime(d.time) +
               ". Parents have been notified.",
           )
-        )
-          onDone();
+          .then((ok) => ok && onDone());
       }}
     >
       <fieldset className="pk-choice-list">
@@ -995,7 +1331,8 @@ function CheckInForm({
         ))}
       </fieldset>
       <p className="field-hint">
-        Time recorded: {friendlyTime(p.time)}. The parent gets an “arrived
+        Time recorded: {friendlyTime(d.time)}
+        {d.client ? " (the school's clock)" : ""}. The parent gets an “arrived
         safely” notification.
       </p>
       <div className="academic-toolbar">
@@ -1020,11 +1357,13 @@ function CheckInForm({
 
 function CheckOutForm({
   p,
+  d,
   student,
   name,
   onDone,
 }: {
   p: Preschool;
+  d: PickupData;
   student: string;
   name: string;
   onDone: () => void;
@@ -1033,26 +1372,29 @@ function CheckOutForm({
   const [chosen, setChosen] = useState("");
   const [confirmed, setConfirmed] = useState(false);
   const [secret, setSecret] = useState("");
+  const [idChecked, setIdChecked] = useState(false);
   const [error, setError] = useState("");
   /** Errors stay inside the dialog, where the gate staff are looking. */
-  const attempt = (
+  const attempt = async (
     change: Parameters<typeof updatePreschoolState>[0],
+    remote: () => Promise<unknown>,
     success: string,
   ) => {
     try {
-      updatePreschoolState(change);
+      if (d.client) await remote();
+      else updatePreschoolState(change);
       p.toast.show(success);
       onDone();
     } catch (failure) {
       setError((failure as Error).message);
     }
   };
-  const people = allowedCollectors(p.school, p.records, student);
-  const pass = p.school.passes.find(
+  const people = d.collectors(student);
+  const pass = d.school.passes.find(
     (item) =>
       item.student === student &&
-      item.date === p.today &&
-      item.status === "Active",
+      item.date === d.today &&
+      (item.status === "Active" || item.status === "Locked"),
   );
   const first = name.split(" ")[0];
   return (
@@ -1084,7 +1426,7 @@ function CheckOutForm({
         <form
           onSubmit={(event) => {
             event.preventDefault();
-            attempt(
+            void attempt(
               (state) =>
                 checkOut(
                   state,
@@ -1095,6 +1437,12 @@ function CheckOutForm({
                   p.today,
                   p.time,
                 ),
+              () =>
+                pickupServer.checkOut({
+                  student,
+                  collector: chosen,
+                  idChecked: confirmed,
+                }),
               first + " checked out. Parents have been notified.",
             );
           }}
@@ -1160,7 +1508,7 @@ function CheckOutForm({
           className="pk-form"
           onSubmit={(event) => {
             event.preventDefault();
-            attempt(
+            void attempt(
               (state) =>
                 verifyPass(
                   state,
@@ -1172,6 +1520,7 @@ function CheckOutForm({
                   p.iso,
                   p.time,
                 ),
+              () => pickupServer.verify({ student, secret, idChecked }),
               "Pass verified. " + first + " checked out.",
             );
           }}
@@ -1201,13 +1550,21 @@ function CheckOutForm({
                 setSecret(event.target.value);
                 setError("");
               }}
-              placeholder="4-digit OTP, or scan the QR (OI-XXXXXX)"
+              placeholder="6-digit OTP, or scan the QR pass"
               autoComplete="off"
             />
             <span className="field-hint">
               <ScanLine size={13} aria-hidden="true" /> The gate QR scanner
               types the pass code here automatically.
             </span>
+          </label>
+          <label className="check-row">
+            <input
+              type="checkbox"
+              checked={idChecked}
+              onChange={(event) => setIdChecked(event.target.checked)}
+            />
+            I have checked this person&apos;s photo ID against the pass.
           </label>
           <div className="academic-toolbar">
             <button
@@ -1220,12 +1577,12 @@ function CheckOutForm({
             <button
               type="submit"
               className="button button-primary"
-              disabled={!secret.trim()}
+              disabled={!secret.trim() || !idChecked}
             >
               <ShieldCheck size={15} aria-hidden="true" /> Verify & hand over
             </button>
           </div>
-          {pass && (
+          {pass && !d.client && (
             <p className="pk-demo-hint">
               Demo: the OTP is <code>{pass.otp}</code> and the pass code is{" "}
               <code>{pass.code}</code>.

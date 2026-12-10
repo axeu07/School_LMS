@@ -2,6 +2,20 @@
 
 import type { ReactNode } from "react";
 import type { DemoRole } from "@/types/demo";
+import {
+  AlumniCommunityPage,
+  AlumniDirectoryPage,
+  AlumniImportPage,
+} from "@/features/alumni/alumni-office";
+import {
+  AlumniEventsPage,
+  AlumniNetworkPage,
+  AlumniOpportunitiesPage,
+  AlumniPrivacyPage,
+  AlumniProfilePage,
+  GuardianAlumniPage,
+} from "@/features/alumni/alumni-portal";
+import { ExitsPage } from "@/features/alumni/exits";
 import { DailyDiaryPage } from "@/features/preschool/daily-diary";
 import { EmergencyPage } from "@/features/preschool/emergency";
 import { HealthPage } from "@/features/preschool/health";
@@ -12,6 +26,17 @@ import { AttendanceWorkspace } from "./attendance-workspace";
 import { useDemo } from "./demo-context";
 import { EmptyState } from "./dashboard-widgets";
 import { findNavItem } from "./navigation";
+import {
+  useClientPending,
+  useIsClientSchool,
+  useSectionAllowed,
+  useSectionPermitted,
+} from "./school-modules";
+import { RolesPage } from "./pages/roles-page";
+import { apiEnabled } from "@/services/api-client";
+import { useApiSession } from "./api-session-ui";
+import { PlatformAdminsPanel } from "./pages/platform-admins-api";
+import { ServerAuditTrail } from "./pages/server-audit";
 import { PageHeader } from "./page-header";
 import {
   AcademicPage,
@@ -83,6 +108,33 @@ function Attendance() {
   return <AttendanceWorkspace school={records} actor={actor} />;
 }
 
+/** Super Admins (API sign-in only) above the settings preview. */
+/**
+ * With an API sign-in, the server audit trail. Demo schools also show the
+ * workspace log kept in this browser; client schools never write one.
+ */
+function AuditPage() {
+  const { role } = useDemo();
+  const signedIn = useApiSession(role);
+  const client = useIsClientSchool();
+  return (
+    <>
+      {apiEnabled && signedIn && <ServerAuditTrail />}
+      {!client && <AuditLog />}
+    </>
+  );
+}
+
+function PlatformSettingsWithAdminsPreview() {
+  const signedIn = useApiSession("super-admin");
+  return (
+    <>
+      {apiEnabled && signedIn && <PlatformAdminsPanel />}
+      <PlatformSettingsPreview />
+    </>
+  );
+}
+
 function renderSection(role: DemoRole, slug: string): ReactNode {
   switch (role + "/" + slug) {
     case "super-admin/schools":
@@ -94,7 +146,7 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
     case "super-admin/branding":
       return <PlatformBranding />;
     case "super-admin/settings":
-      return <PlatformSettingsPreview />;
+      return <PlatformSettingsWithAdminsPreview />;
 
     case "school-admin/academic-years":
       return <AcademicPage tables={["years"]} />;
@@ -129,8 +181,10 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
       return <SchoolBrandingPage />;
     case "school-admin/privacy":
       return <PrivacyAdmin />;
+    case "school-admin/roles":
+      return <RolesPage />;
     case "school-admin/audit":
-      return <AuditLog />;
+      return <AuditPage />;
     case "parent/privacy":
       return <ParentPrivacy />;
     case "parent/fees":
@@ -228,15 +282,69 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
       return <TransportPage />;
     case "school-admin/messages":
       return <AdminCommunication />;
+
+    // Phase 4C alumni and community
+    case "school-admin/exits":
+      return <ExitsPage />;
+    case "school-admin/alumni":
+      return <AlumniDirectoryPage />;
+    case "school-admin/alumni-community":
+      return <AlumniCommunityPage />;
+    case "school-admin/alumni-import":
+      return <AlumniImportPage />;
+    case "parent/alumni-profile":
+      return <GuardianAlumniPage />;
+    case "alumni/alumni-profile":
+      return <AlumniProfilePage />;
+    case "alumni/alumni-events":
+      return <AlumniEventsPage />;
+    case "alumni/alumni-opportunities":
+      return <AlumniOpportunitiesPage />;
+    case "alumni/alumni-network":
+      return <AlumniNetworkPage />;
+    case "alumni/alumni-privacy":
+      return <AlumniPrivacyPage />;
   }
   return <EmptyState>This page is unavailable.</EmptyState>;
 }
 
 export function SectionPage({ slug }: { slug: string }) {
-  const { role, schoolId } = useDemo();
-  // Preschool-only pages don't exist at a K-12 school, and the other way round.
-  const entry = findNavItem(role, slug, schoolId);
+  const { role, preschool } = useDemo();
+  const allowed = useSectionAllowed(role);
+  const permitted = useSectionPermitted(role);
+  const pending = useClientPending(role);
+  // Which pages a school has follows its modules (checked below), never its
+  // name; the preschool experience only renames some pages.
+  const entry = findNavItem(role, slug, preschool);
   if (!entry) return <EmptyState>This page is unavailable.</EmptyState>;
+  if (!permitted(slug))
+    return (
+      <EmptyState>
+        Your role doesn&apos;t include {entry.title}. Ask your School Admin if
+        you need it.
+      </EmptyState>
+    );
+  if (!allowed(slug))
+    return (
+      <EmptyState>
+        {entry.title} isn&apos;t switched on for your school. Contact LessonBox
+        if you need it.
+      </EmptyState>
+    );
+  if (pending(slug))
+    return (
+      <>
+        <PageHeader
+          title={entry.title}
+          description={entry.description}
+          group={entry.group}
+        />
+        <EmptyState>
+          {entry.title} is being connected to your school&apos;s records on the
+          LessonBox server and will open here soon.
+        </EmptyState>
+      </>
+    );
   return (
     <>
       <PageHeader

@@ -74,8 +74,9 @@ export function Ready({
   return <>{children}</>;
 }
 
-const avatarTones = ["#dfe7d6", "#f1e3cf", "#dde6ec", "#efdfe3", "#e6e2f0"];
-const avatarInk = ["#2f4b33", "#7a5427", "#2f4d63", "#7b3a4a", "#4b3f72"];
+// LessonBox tints: Slate Blue and Sky only.
+const avatarTones = ["#eef4fa", "#e6e9ee", "#f3f4f6", "#b7d1ea", "#cbd2db"];
+const avatarInk = ["#2f4a6d", "#26405f", "#1f3047", "#1f3047", "#1f3047"];
 
 export function initialsOf(name: string) {
   return name
@@ -292,7 +293,7 @@ export function QrCode({ text, size = 168 }: { text: string; size?: number }) {
       type: "svg",
       margin: 1,
       errorCorrectionLevel: "M",
-      color: { dark: "#1f3d2e", light: "#ffffff" },
+      color: { dark: "#1f3047", light: "#ffffff" },
     })
       .then((value) => live && setSvg(value))
       .catch(() => live && setSvg(""));

@@ -19,10 +19,14 @@ import { currentEnrollment } from "@/services/academic-model";
 import {
   cancelInvoice,
   eligibleStudents,
+  feeReport,
+  feeReportCsv,
   feeTotals,
   generateInvoices,
+  invoiceFeeName,
   invoiceSummary,
   invoicesFor,
+  markRefunded,
   offlineMethods,
   payOnline,
   recordPayment,
@@ -31,8 +35,12 @@ import {
   saveFeeItem,
   saveGateway,
   sendReminders,
+  setConcession,
+  studentsToBill,
   type FeeItem,
   type FeeSchool,
+  type FeeState,
+  type Installment,
   type Invoice,
   type InvoiceStatus,
   type Payment,
@@ -43,7 +51,14 @@ import {
   useFeeState,
 } from "@/services/fee-store";
 import { useNow } from "@/services/learning-store";
+import { getClientSchool } from "@/services/local-store";
+import {
+  feeErrorMessage,
+  payServerInvoice,
+  saveServerGateway,
+} from "@/services/server-fees";
 import { useDemo } from "../demo-context";
+import { downloadFile } from "../download";
 import { EmptyState, Meter, StatCards } from "../dashboard-widgets";
 import { confirmAction, FormDialog, type FormConfig } from "../form-dialog";
 import { formatDate } from "../format";
@@ -55,6 +70,7 @@ const statusPill: Record<InvoiceStatus, string> = {
   Unpaid: "pill-muted",
   Overdue: "pill-danger",
   Cancelled: "pill-muted",
+  Waived: "pill-preview",
 };
 
 function useMessages() {
@@ -84,7 +100,30 @@ function useMessages() {
       )}
     </>
   );
-  return { run, messages, setNotice };
+  return { run, messages, setNotice, setError };
+}
+
+/** "Label, amount, YYYY-MM-DD" per line, as typed in the fee form. */
+function parseInstallments(text: string): Installment[] {
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => {
+      const [label = "", amount = "", due = ""] = line
+        .split(",")
+        .map((part) => part.trim());
+      return { label, amount: Number(amount), due };
+    });
+}
+
+/** The collection report (feeReport) as a spreadsheet. */
+function downloadReport(fees: FeeSchool, today: string, schoolName: string) {
+  downloadFile(
+    "fee-report-" + today + ".csv",
+    feeReportCsv(feeReport(fees, today), schoolName, today),
+    "text/csv",
+  );
 }
 
 function useToday() {
@@ -113,7 +152,9 @@ function ReceiptDialog({
     if (payment && !dialog.current?.open) dialog.current?.showModal();
   }, [payment]);
   const invoice = fees.invoices.find((item) => item.id === payment?.invoice);
-  const fee = fees.structure.find((item) => item.id === invoice?.fee);
+  const feeName = invoiceFeeName(fees, invoice);
+  const summary =
+    invoice && payment && invoiceSummary(fees, invoice, payment.paidOn);
   const student = records.students.find((item) => item.id === invoice?.student);
   const enrollment = student && currentEnrollment(records, student.id);
   const close = () => {
@@ -155,7 +196,7 @@ function ReceiptDialog({
               <div>
                 <dt>Fee</dt>
                 <dd>
-                  {fee?.name ?? "—"} · {invoice.number}
+                  {feeName ?? "—"} · {invoice.number}
                 </dd>
               </div>
               <div>
@@ -172,9 +213,43 @@ function ReceiptDialog({
                 <dt>Razorpay payment ID</dt>
                 <dd>{payment.gateway.razorpayPaymentId || "—"}</dd>
               </div>
+              <div>
+                <dt>Invoice amount</dt>
+                <dd>{formatRupees(invoice.amount)}</dd>
+              </div>
+              {invoice.concession && (
+                <div>
+                  <dt>Waived (concession)</dt>
+                  <dd>
+                    {formatRupees(invoice.concession.amount)} ·{" "}
+                    {invoice.concession.reason}
+                  </dd>
+                </div>
+              )}
               <div className="receipt-total">
                 <dt>Amount received</dt>
                 <dd>{formatRupees(payment.amount)}</dd>
+              </div>
+              {!!payment.refundDue && (
+                <div>
+                  <dt>{payment.refundedOn ? "Refunded" : "Refund due"}</dt>
+                  <dd>
+                    {formatRupees(payment.refundDue)}
+                    {payment.refundedOn &&
+                      " on " +
+                        formatDate(payment.refundedOn) +
+                        " · " +
+                        payment.refundReference}
+                  </dd>
+                </div>
+              )}
+              <div>
+                <dt>Collected on this invoice</dt>
+                <dd>{formatRupees(summary!.paid)}</dd>
+              </div>
+              <div>
+                <dt>Balance</dt>
+                <dd>{formatRupees(summary!.balance)}</dd>
               </div>
             </dl>
             {payment.status === "Simulated" && (
@@ -258,7 +333,7 @@ function studentLabel(
 }
 
 function FeeOverview({ onOpen }: { onOpen: (tab: AdminTab) => void }) {
-  const { records, actor } = useDemo();
+  const { records, actor, school } = useDemo();
   const fees = useFeeState().schools[actor.school];
   const today = useToday();
   const [channel, setChannel] = useState<string>("WhatsApp");
@@ -353,11 +428,8 @@ function FeeOverview({ onOpen }: { onOpen: (tab: AdminTab) => void }) {
                   <div>
                     <strong>{studentLabel(records, invoice.student)}</strong>
                     <span>
-                      {
-                        fees.structure.find((item) => item.id === invoice.fee)
-                          ?.name
-                      }{" "}
-                      · {invoice.number} · due {formatDate(invoice.due)}
+                      {invoiceFeeName(fees, invoice)} · {invoice.number} · due{" "}
+                      {formatDate(invoice.due)}
                     </span>
                   </div>
                   <span className="due-amount">{formatRupees(balance)}</span>
@@ -380,13 +452,22 @@ function FeeOverview({ onOpen }: { onOpen: (tab: AdminTab) => void }) {
           title="Collection"
           description="Collected against billed, by fee."
           actions={
-            <button
-              type="button"
-              className="text-button"
-              onClick={() => onOpen("structure")}
-            >
-              Fee structure
-            </button>
+            <span className="card-actions">
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => downloadReport(fees, today, school.name)}
+              >
+                Download report
+              </button>
+              <button
+                type="button"
+                className="text-button"
+                onClick={() => onOpen("structure")}
+              >
+                Fee structure
+              </button>
+            </span>
           }
         >
           <p className="usage-inline">
@@ -582,7 +663,7 @@ function FeeStructure() {
     description:
       "Each fee is billed to every enrolled student in the chosen class.",
     fields: [
-      { name: "name", label: "Fee name" },
+      { name: "name", label: "Fee name", section: "Fee" },
       {
         name: "grade",
         label: "Class",
@@ -598,8 +679,27 @@ function FeeStructure() {
         type: "select",
         options: years.map((year) => ({ value: year.id, label: year.name })),
       },
-      { name: "amount", label: "Amount (₹)", type: "number", min: 1 },
-      { name: "due", label: "Due date", type: "date" },
+      {
+        name: "amount",
+        label: "Amount (₹)",
+        type: "number",
+        min: 1,
+        section: "Amount and due dates",
+      },
+      {
+        name: "due",
+        label: "Due date",
+        type: "date",
+        required: false,
+        hint: "Not needed for a fee paid in installments.",
+      },
+      {
+        name: "installments",
+        label: "Installments",
+        type: "textarea",
+        required: false,
+        hint: "Optional: 2 to 12 lines of name, amount, due date (e.g. Term 1, 21000, 2026-07-10). Each installment is billed as its own invoice.",
+      },
     ],
     values: {
       name: item?.name ?? "",
@@ -607,8 +707,14 @@ function FeeStructure() {
       year: item?.year ?? activeYear?.id ?? "",
       amount: item ? String(item.amount) : "",
       due: item?.due ?? "",
+      installments: (item?.installments ?? [])
+        .map((part) => part.label + ", " + part.amount + ", " + part.due)
+        .join("\n"),
     },
     onSubmit: (fields) => {
+      const installments = parseInstallments(
+        String(fields.get("installments") ?? ""),
+      );
       updateFeeState((state) =>
         saveFeeItem(state, records, actor, {
           id: item?.id ?? crypto.randomUUID(),
@@ -616,7 +722,8 @@ function FeeStructure() {
           grade: String(fields.get("grade")),
           year: String(fields.get("year")),
           amount: Number(fields.get("amount")),
-          due: String(fields.get("due")),
+          due: String(fields.get("due") ?? ""),
+          ...(installments.length ? { installments } : {}),
         }),
       );
       setNotice("Fee saved.");
@@ -662,10 +769,14 @@ function FeeStructure() {
                   const billed = fees.invoices.filter(
                     (invoice) => invoice.fee === item.id && !invoice.cancelled,
                   );
-                  const pending = eligible.filter(
-                    (student) =>
-                      !billed.some((invoice) => invoice.student === student.id),
-                  ).length;
+                  const toBill = studentsToBill(fees, records, item);
+                  const pending = toBill.reduce(
+                    (sum, row) => sum + row.parts.length,
+                    0,
+                  );
+                  const studentsBilled = new Set(
+                    billed.map((invoice) => invoice.student),
+                  ).size;
                   return (
                     <tr key={item.id}>
                       <th scope="row">
@@ -678,10 +789,24 @@ function FeeStructure() {
                       <td>
                         {item.grade === "All" ? "All classes" : item.grade}
                       </td>
-                      <td>{formatRupees(item.amount)}</td>
-                      <td>{formatDate(item.due)}</td>
                       <td>
-                        {billed.length}/{eligible.length} students
+                        {formatRupees(item.amount)}
+                        {item.installments && (
+                          <small className="cell-note">
+                            {item.installments.length} installments
+                          </small>
+                        )}
+                      </td>
+                      <td>
+                        {formatDate(item.due)}
+                        {item.installments && (
+                          <small className="cell-note">
+                            last {formatDate(item.installments.at(-1)!.due)}
+                          </small>
+                        )}
+                      </td>
+                      <td>
+                        {studentsBilled}/{eligible.length} students
                       </td>
                       <td>
                         <span className="card-actions">
@@ -693,8 +818,10 @@ function FeeStructure() {
                                 confirmAction(
                                   "Create " +
                                     pending +
-                                    " invoices of " +
-                                    formatRupees(item.amount) +
+                                    (item.installments
+                                      ? " installment invoices"
+                                      : " invoices of " +
+                                        formatRupees(item.amount)) +
                                     " for " +
                                     item.name +
                                     "?",
@@ -845,6 +972,51 @@ function Invoices() {
     },
   });
 
+  const concessionForm = (invoice: Invoice, paid: number): FormConfig => ({
+    title: "Concession · " + invoice.number,
+    description:
+      studentLabel(records, invoice.student) +
+      " · " +
+      formatRupees(invoice.amount) +
+      (paid ? ", " + formatRupees(paid) + " paid" : "") +
+      ". Enter 0 to remove the concession.",
+    fields: [
+      {
+        name: "amount",
+        label: "Concession (₹)",
+        type: "number",
+        min: 0,
+        max: invoice.amount - paid,
+      },
+      {
+        name: "reason",
+        label: "Reason",
+        required: false,
+        hint: "For example sibling, staff ward or scholarship.",
+      },
+    ],
+    values: {
+      amount: String(invoice.concession?.amount ?? ""),
+      reason: invoice.concession?.reason ?? "",
+    },
+    submitLabel: "Save concession",
+    onSubmit: (fields) => {
+      updateFeeState((state) =>
+        setConcession(
+          state,
+          actor,
+          invoice.id,
+          {
+            amount: Number(fields.get("amount")),
+            reason: String(fields.get("reason") ?? ""),
+          },
+          today,
+        ),
+      );
+      setNotice("Concession saved for " + invoice.number + ".");
+    },
+  });
+
   return (
     <SectionCard
       title={rows.length + " invoices"}
@@ -912,15 +1084,20 @@ function Invoices() {
                   <tr key={invoice.id}>
                     <th scope="row">
                       {invoice.number}
-                      <small>
-                        {
-                          fees.structure.find((item) => item.id === invoice.fee)
-                            ?.name
-                        }
-                      </small>
+                      <small>{invoiceFeeName(fees, invoice)}</small>
                     </th>
                     <td>{studentLabel(records, invoice.student)}</td>
-                    <td>{formatRupees(invoice.amount)}</td>
+                    <td>
+                      {formatRupees(invoice.amount)}
+                      {invoice.concession && (
+                        <small
+                          className="cell-note"
+                          title={invoice.concession.reason}
+                        >
+                          − {formatRupees(invoice.concession.amount)} concession
+                        </small>
+                      )}
+                    </td>
                     <td>{formatRupees(paid)}</td>
                     <td>{formatRupees(balance)}</td>
                     <td>
@@ -949,6 +1126,15 @@ function Invoices() {
                               }
                             >
                               Record payment
+                            </button>
+                            <button
+                              type="button"
+                              className="text-button"
+                              onClick={() =>
+                                setForm(concessionForm(invoice, paid))
+                              }
+                            >
+                              Concession
                             </button>
                             <button
                               type="button"
@@ -1018,6 +1204,9 @@ function Payments() {
   const { records, actor } = useDemo();
   const fees = useFeeState().schools[actor.school];
   const [receipt, setReceipt] = useState<Payment>();
+  const today = useToday();
+  const [form, setForm] = useState<FormConfig>();
+  const { messages, setNotice } = useMessages();
   const payments = [...fees.payments].sort((a, b) =>
     b.receipt.localeCompare(a.receipt),
   );
@@ -1026,6 +1215,7 @@ function Payments() {
       title={payments.length + " payments"}
       description="Razorpay columns fill in automatically once online payments are connected."
     >
+      {messages}
       {payments.length ? (
         <div className="table-wrap">
           <table className="pro-table ax-pay-table">
@@ -1063,17 +1253,31 @@ function Payments() {
                       {payment.method}
                       <small className="cell-note">{payment.reference}</small>
                     </td>
-                    <td>{formatRupees(payment.amount)}</td>
+                    <td>
+                      {formatRupees(payment.amount)}
+                      {!!payment.refundDue && (
+                        <small className="cell-note">
+                          {payment.refundedOn
+                            ? formatRupees(payment.refundDue) + " refunded"
+                            : formatRupees(payment.refundDue) +
+                              " to refund in Razorpay"}
+                        </small>
+                      )}
+                    </td>
                     <td>
                       <span
                         className={
                           "pill " +
                           (payment.status === "Simulated"
                             ? "pill-preview"
-                            : "pill-success")
+                            : payment.refundDue && !payment.refundedOn
+                              ? "pill-warning"
+                              : "pill-success")
                         }
                       >
-                        {payment.status}
+                        {payment.refundDue && !payment.refundedOn
+                          ? "Refund due"
+                          : payment.status}
                       </span>
                     </td>
                     <td className="mono">
@@ -1083,13 +1287,73 @@ function Payments() {
                       {payment.gateway.razorpayPaymentId || "—"}
                     </td>
                     <td>
-                      <button
-                        type="button"
-                        className="text-button"
-                        onClick={() => setReceipt(payment)}
-                      >
-                        Receipt
-                      </button>
+                      <span className="card-actions">
+                        <button
+                          type="button"
+                          className="text-button"
+                          onClick={() => setReceipt(payment)}
+                        >
+                          Receipt
+                        </button>
+                        {!!payment.refundDue &&
+                          !payment.refundedOn &&
+                          today && (
+                            <button
+                              type="button"
+                              className="text-button"
+                              onClick={() =>
+                                setForm({
+                                  title: "Record refund · " + payment.receipt,
+                                  description:
+                                    "Refund the excess in Razorpay first, then record it here. " +
+                                    formatRupees(payment.refundDue!) +
+                                    " is due.",
+                                  fields: [
+                                    {
+                                      name: "amount",
+                                      label: "Amount refunded (₹)",
+                                      type: "number",
+                                      min: 1,
+                                    },
+                                    {
+                                      name: "reference",
+                                      label: "Refund reference",
+                                      hint: "The Razorpay refund ID (rfnd_…) or bank reference.",
+                                    },
+                                  ],
+                                  values: {
+                                    amount: String(payment.refundDue),
+                                    reference: "",
+                                  },
+                                  submitLabel: "Record refund",
+                                  onSubmit: (fields) => {
+                                    updateFeeState((state) =>
+                                      markRefunded(
+                                        state,
+                                        actor,
+                                        payment.id,
+                                        {
+                                          amount: Number(fields.get("amount")),
+                                          reference: String(
+                                            fields.get("reference") ?? "",
+                                          ),
+                                        },
+                                        today,
+                                      ),
+                                    );
+                                    setNotice(
+                                      "Refund recorded for " +
+                                        payment.receipt +
+                                        ".",
+                                    );
+                                  },
+                                })
+                              }
+                            >
+                              Mark refunded
+                            </button>
+                          )}
+                      </span>
                     </td>
                   </tr>
                 );
@@ -1105,15 +1369,55 @@ function Payments() {
         fees={fees}
         onClose={() => setReceipt(undefined)}
       />
+      <FormDialog config={form} onClose={() => setForm(undefined)} />
     </SectionCard>
   );
 }
 
 function GatewaySettingsPanel() {
   const { actor } = useDemo();
-  const gateway = useFeeState().schools[actor.school].gateway;
-  const { run, messages } = useMessages();
+  const fees = useFeeState().schools[actor.school];
+  const gateway = fees.gateway;
+  const { run, messages, setNotice, setError } = useMessages();
   const connected = gateway.enabled && gateway.keyId;
+  // A client school keeps its own Razorpay secrets, encrypted on the server.
+  const client = getClientSchool();
+  const server = gateway.server;
+  const [saving, setSaving] = useState(false);
+  const saveOnServer = (fields: FormData) => {
+    const value = {
+      enabled: fields.get("enabled") === "on",
+      mode: (fields.get("mode") === "live" ? "live" : "test") as
+        "test" | "live",
+      keyId: String(fields.get("keyId") ?? "").trim(),
+    };
+    const secret = (name: string) => {
+      const text = String(fields.get(name) ?? "").trim();
+      return text ? text : undefined;
+    };
+    // The LMS rules first (same messages), then the server.
+    const valid = run(
+      () =>
+        saveGateway(
+          { version: 1, schools: { [actor.school]: fees } } as FeeState,
+          actor,
+          { provider: "razorpay", ...value },
+        ),
+      "",
+    );
+    if (!valid || !client) return;
+    setSaving(true);
+    saveServerGateway(client, {
+      ...value,
+      keySecret: secret("keySecret"),
+      webhookSecret: secret("webhookSecret"),
+    })
+      .then(() => setNotice("Gateway settings saved."))
+      .catch((error: unknown) =>
+        setError(feeErrorMessage(error, "The settings couldn't be saved.")),
+      )
+      .finally(() => setSaving(false));
+  };
   return (
     <div className="dashboard-grid">
       <SectionCard
@@ -1135,6 +1439,7 @@ function GatewaySettingsPanel() {
           onSubmit={(event) => {
             event.preventDefault();
             const fields = new FormData(event.currentTarget);
+            if (client) return saveOnServer(fields);
             run(
               () =>
                 updateFeeState((state) =>
@@ -1170,6 +1475,43 @@ function GatewaySettingsPanel() {
               Leave blank until you have it.
             </span>
           </label>
+          {client && (
+            <>
+              <label>
+                Key secret
+                <input
+                  name="keySecret"
+                  type="password"
+                  placeholder={
+                    server?.keySecretSet ? "Saved · leave blank to keep" : ""
+                  }
+                  autoComplete="new-password"
+                  spellCheck={false}
+                />
+                <span className="field-hint">
+                  Shown once in Razorpay when you generate the key. Stored
+                  encrypted; it is never shown again here.
+                </span>
+              </label>
+              <label>
+                Webhook secret
+                <input
+                  name="webhookSecret"
+                  type="password"
+                  placeholder={
+                    server?.webhookSecretSet
+                      ? "Saved · leave blank to keep"
+                      : ""
+                  }
+                  autoComplete="new-password"
+                  spellCheck={false}
+                />
+                <span className="field-hint">
+                  The secret you choose when adding the webhook in Razorpay.
+                </span>
+              </label>
+            </>
+          )}
           <label className="check-row">
             <input
               type="checkbox"
@@ -1179,55 +1521,105 @@ function GatewaySettingsPanel() {
             Accept online payments
           </label>
           {messages}
-          <button type="submit" className="button button-primary">
+          <button
+            type="submit"
+            className="button button-primary"
+            disabled={saving}
+          >
             <KeyRound size={15} aria-hidden="true" />
             Save settings
           </button>
         </form>
       </SectionCard>
-      <SectionCard
-        title="Server-side credentials"
-        description="Secrets never go in the browser. Add them to the API's environment file."
-      >
-        <ul className="env-list">
-          {[
-            ["RAZORPAY_KEY_ID", "Public key ID (same value as above)"],
-            [
-              "RAZORPAY_KEY_SECRET",
-              "Secret key: used to create orders and verify signatures",
-            ],
-            ["RAZORPAY_WEBHOOK_SECRET", "Verifies webhook calls from Razorpay"],
-          ].map(([name, purpose]) => (
-            <li key={name}>
-              <code>{name}</code>
-              <span>{purpose}</span>
-              <span className="pill pill-muted">Not set</span>
+      {client ? (
+        <SectionCard
+          title="Connection"
+          description="This school's own Razorpay account. Payments settle to it directly."
+        >
+          <ul className="env-list">
+            {[
+              ["Key secret", server?.keySecretSet],
+              ["Webhook secret", server?.webhookSecretSet],
+            ].map(([name, set]) => (
+              <li key={String(name)}>
+                <span>{name}</span>
+                <span
+                  className={"pill " + (set ? "pill-success" : "pill-muted")}
+                >
+                  {set ? "Saved" : "Not set"}
+                </span>
+              </li>
+            ))}
+          </ul>
+          <h3 className="subheading">
+            <ShieldCheck size={16} aria-hidden="true" />
+            Webhook
+          </h3>
+          <p className="field-hint">
+            In Razorpay Dashboard → Settings → Webhooks, add this URL with the
+            events <code>payment.captured</code> and <code>order.paid</code>,
+            and the same webhook secret as above:
+          </p>
+          <p className="mono">{server?.webhookUrl || "—"}</p>
+          <ol className="steps">
+            <li>The server opens a Razorpay order for the invoice balance.</li>
+            <li>The parent pays in Razorpay Checkout.</li>
+            <li>
+              The server verifies the signature and records the payment once,
+              with a receipt.
             </li>
-          ))}
-        </ul>
-        <p className="field-hint">
-          File: <code>apps/api/.env.local</code> (template in{" "}
-          <code>apps/api/.env.example</code>).
-        </p>
-        <h3 className="subheading">
-          <ShieldCheck size={16} aria-hidden="true" />
-          Integration checklist
-        </h3>
-        <ol className="steps">
-          <li>The API creates a Razorpay order for the invoice balance.</li>
-          <li>
-            The parent pays in Razorpay Checkout using the Key ID and order ID.
-          </li>
-          <li>The API verifies the payment signature with the key secret.</li>
-          <li>
-            A <code>payment.captured</code> webhook marks the payment Captured
-            and fills the Razorpay columns.
-          </li>
-        </ol>
-        <p className="field-hint">
-          Until then, parent payments are simulated and marked as such.
-        </p>
-      </SectionCard>
+            <li>The webhook confirms it even if the parent closes the page.</li>
+          </ol>
+        </SectionCard>
+      ) : (
+        <SectionCard
+          title="Server-side credentials"
+          description="Secrets never go in the browser. Add them to the API's environment file."
+        >
+          <ul className="env-list">
+            {[
+              ["RAZORPAY_KEY_ID", "Public key ID (same value as above)"],
+              [
+                "RAZORPAY_KEY_SECRET",
+                "Secret key: used to create orders and verify signatures",
+              ],
+              [
+                "RAZORPAY_WEBHOOK_SECRET",
+                "Verifies webhook calls from Razorpay",
+              ],
+            ].map(([name, purpose]) => (
+              <li key={name}>
+                <code>{name}</code>
+                <span>{purpose}</span>
+                <span className="pill pill-muted">Not set</span>
+              </li>
+            ))}
+          </ul>
+          <p className="field-hint">
+            File: <code>apps/api/.env.local</code> (template in{" "}
+            <code>apps/api/.env.example</code>).
+          </p>
+          <h3 className="subheading">
+            <ShieldCheck size={16} aria-hidden="true" />
+            Integration checklist
+          </h3>
+          <ol className="steps">
+            <li>The API creates a Razorpay order for the invoice balance.</li>
+            <li>
+              The parent pays in Razorpay Checkout using the Key ID and order
+              ID.
+            </li>
+            <li>The API verifies the payment signature with the key secret.</li>
+            <li>
+              A <code>payment.captured</code> webhook marks the payment Captured
+              and fills the Razorpay columns.
+            </li>
+          </ol>
+          <p className="field-hint">
+            Until then, parent payments are simulated and marked as such.
+          </p>
+        </SectionCard>
+      )}
     </div>
   );
 }
@@ -1240,8 +1632,9 @@ export function ParentFees() {
   const today = useToday();
   const [receipt, setReceipt] = useState<Payment>();
   const [paying, setPaying] = useState<{ invoice: Invoice; balance: number }>();
+  const [payingNow, setPayingNow] = useState(false);
   const dialog = useRef<HTMLDialogElement>(null);
-  const { run, messages } = useMessages();
+  const { run, messages, setNotice, setError } = useMessages();
   if (!data.child)
     return (
       <EmptyState>
@@ -1262,9 +1655,36 @@ export function ParentFees() {
   const reminders = fees.reminders
     .filter((item) => invoices.some((invoice) => invoice.id === item.invoice))
     .sort((a, b) => b.sentOn.localeCompare(a.sentOn));
-  const feeName = (invoice?: Invoice) =>
-    fees.structure.find((item) => item.id === invoice?.fee)?.name ?? "Fee";
+  const feeName = (invoice?: Invoice) => invoiceFeeName(fees, invoice) ?? "Fee";
   const gatewayReady = fees.gateway.enabled && fees.gateway.keyId;
+  // A client school takes real payments through its own Razorpay account.
+  const client = getClientSchool();
+  const canPay = !client || gatewayReady;
+  const payLive = (invoice: Invoice) => {
+    setPayingNow(true);
+    payServerInvoice(client!, invoice.id)
+      .then((status) => {
+        if (status === "dismissed") return;
+        dialog.current?.close();
+        setNotice(
+          status === "captured"
+            ? "Payment received. Your receipt is ready below."
+            : "Payment made. Razorpay is confirming it; the receipt appears here shortly.",
+        );
+      })
+      .catch((error: unknown) => {
+        dialog.current?.close();
+        setError(
+          feeErrorMessage(
+            error,
+            error instanceof Error
+              ? error.message
+              : "The payment couldn't be completed.",
+          ),
+        );
+      })
+      .finally(() => setPayingNow(false));
+  };
 
   return (
     <>
@@ -1288,17 +1708,35 @@ export function ParentFees() {
           </strong>
         </div>
       </div>
-      <div className="preview-notice dash-card" role="note">
-        <CreditCard size={20} aria-hidden="true" />
-        <div>
-          <h2>Online payments are in demo mode</h2>
-          <p>
-            {gatewayReady
-              ? "The school has added its Razorpay key, but payments stay simulated until the payment server is connected. No money is charged."
-              : "Razorpay is not connected yet, so “Pay now” records a simulated payment. No money is charged."}
-          </p>
+      {client ? (
+        <div className="preview-notice dash-card" role="note">
+          <CreditCard size={20} aria-hidden="true" />
+          <div>
+            <h2>
+              {gatewayReady
+                ? "Pay online with Razorpay"
+                : "Online payment isn't available yet"}
+            </h2>
+            <p>
+              {gatewayReady
+                ? "Pay by card, UPI or net banking. The payment goes straight to the school, and your receipt appears here."
+                : "Please pay at the school office. Receipts for office payments appear here."}
+            </p>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className="preview-notice dash-card" role="note">
+          <CreditCard size={20} aria-hidden="true" />
+          <div>
+            <h2>Online payments are in demo mode</h2>
+            <p>
+              {gatewayReady
+                ? "The school has added its Razorpay key, but payments stay simulated until the payment server is connected. No money is charged."
+                : "Razorpay is not connected yet, so “Pay now” records a simulated payment. No money is charged."}
+            </p>
+          </div>
+        </div>
+      )}
       {messages}
       <SectionCard
         title={data.child.name + "'s fees"}
@@ -1321,7 +1759,11 @@ export function ParentFees() {
                     </span>
                   </div>
                   <span className={"pill " + statusPill[status]}>{status}</span>
-                  {balance > 0 ? (
+                  {balance > 0 && !canPay ? (
+                    <span className="score-chip">
+                      {formatRupees(balance)} due
+                    </span>
+                  ) : balance > 0 ? (
                     <button
                       type="button"
                       className="button button-primary"
@@ -1333,7 +1775,9 @@ export function ParentFees() {
                       Pay {formatRupees(balance)}
                     </button>
                   ) : (
-                    <span className="score-chip">Paid in full</span>
+                    <span className="score-chip">
+                      {status === "Waived" ? "Waived" : "Paid in full"}
+                    </span>
                   )}
                 </li>
               ))}
@@ -1432,12 +1876,13 @@ export function ParentFees() {
               </div>
               <div>
                 <dt>Payment method</dt>
-                <dd>Razorpay Checkout (demo)</dd>
+                <dd>Razorpay Checkout{client ? "" : " (demo)"}</dd>
               </div>
             </dl>
             <p className="field-hint">
-              This is a simulated payment for the demo. No card, UPI or bank
-              details are collected and no money is charged.
+              {client
+                ? "Razorpay opens to take the payment. Card, UPI and bank details go to Razorpay only, never to the school's app."
+                : "This is a simulated payment for the demo. No card, UPI or bank details are collected and no money is charged."}
             </p>
             <div className="academic-toolbar">
               <button
@@ -1450,8 +1895,10 @@ export function ParentFees() {
               <button
                 type="button"
                 className="button button-primary"
+                disabled={payingNow}
                 onClick={() => {
                   const invoice = paying.invoice;
+                  if (client) return payLive(invoice);
                   const ok = run(
                     () =>
                       updateFeeState((state) =>
@@ -1462,7 +1909,7 @@ export function ParentFees() {
                   if (ok) dialog.current?.close();
                 }}
               >
-                Confirm demo payment
+                {client ? "Continue to Razorpay" : "Confirm demo payment"}
               </button>
             </div>
           </>

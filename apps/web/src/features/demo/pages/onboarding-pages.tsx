@@ -16,6 +16,10 @@ import {
   getAcademicSnapshot,
   updateAcademicState,
 } from "@/services/academic-store";
+import type { AcademicSchool } from "@/services/academic-model";
+import { ApiError } from "@/services/api-client";
+import { getClientSchool } from "@/services/local-store";
+import { importServerAcademics } from "@/services/server-academics";
 import { localCalendarDate } from "@/services/assignment-model";
 import {
   auditAreas,
@@ -35,6 +39,11 @@ import {
   type ImportRow,
 } from "@/services/import-model";
 import { useLearningState, useNow } from "@/services/learning-store";
+import { useLeaveState } from "@/services/leave-store";
+import { useCommunicationState } from "@/services/communication-store";
+// 4B.2 daily diary
+import { usePreschoolSchool } from "@/services/preschool-store";
+import { diaryExportSection } from "@/services/server-diary";
 import { localDateTime } from "@/services/learning-model";
 import {
   anonymizeStudent,
@@ -61,6 +70,8 @@ import { downloadFile, notify } from "../download";
 import { confirmAction, FormDialog, type FormConfig } from "../form-dialog";
 import { formatDate, formatDateTime } from "../format";
 import { SectionCard } from "../page-header";
+// 4B.3-4B.6 care export sections (health, emergency, pickup, transport)
+import { careExport } from "@/services/care/privacy-care-export";
 
 const today = () => localCalendarDate(new Date());
 
@@ -195,8 +206,54 @@ export function BulkImport() {
     }
   }
 
+  const [importing, setImporting] = useState(false);
+
+  /** A client school: the server saves the valid rows together. */
+  async function commitToServer(client: string) {
+    if (!preview) return;
+    setError("");
+    setNotice("");
+    setImporting(true);
+    try {
+      const result = planImport(
+        getAcademicSnapshot(),
+        schoolId,
+        preview.kind,
+        preview.table,
+        () => crypto.randomUUID(),
+      );
+      if (!result.imported) throw new Error("No valid rows to import.");
+      await importServerAcademics(
+        client,
+        (result.next.schools as Record<string, AcademicSchool>)[client],
+      );
+      const skipped = result.rows.length - result.imported;
+      setNotice(
+        "Imported " +
+          result.imported +
+          " rows" +
+          (skipped ? ". " + skipped + " rows with errors were skipped" : "") +
+          ". New people are pending activation: invite them from Teachers, Students or Parents.",
+      );
+      setPreview(undefined);
+    } catch (failure) {
+      setError(
+        failure instanceof ApiError || failure instanceof Error
+          ? failure.message
+          : "The import couldn't be saved.",
+      );
+    } finally {
+      setImporting(false);
+    }
+  }
+
   function commit() {
     if (!preview) return;
+    const client = getClientSchool();
+    if (client) {
+      void commitToServer(client);
+      return;
+    }
     let result: ReturnType<typeof planImport> | undefined;
     const ok = run(() => {
       updateAcademicState((state) => {
@@ -415,7 +472,7 @@ export function BulkImport() {
               <button
                 type="button"
                 className="button button-primary"
-                disabled={!preview.imported}
+                disabled={!preview.imported || importing}
                 onClick={commit}
               >
                 Import {preview.imported}{" "}
@@ -484,7 +541,10 @@ export function PrivacyAdmin() {
   const [tab, setTab] = useState<"consent" | "requests">("consent");
   return (
     <>
-      <nav className="segmented-tabs ax-page-tabs" aria-label="Data and privacy">
+      <nav
+        className="segmented-tabs ax-page-tabs"
+        aria-label="Data and privacy"
+      >
         <button
           type="button"
           aria-pressed={tab === "consent"}
@@ -735,8 +795,11 @@ function RequestsAdmin() {
   const privacy = usePrivacyState().schools[schoolId];
   const learning = useLearningState().schools[schoolId];
   const fees = useFeeState().schools[schoolId];
+  const leave = useLeaveState().schools[schoolId];
+  const communication = useCommunicationState().schools[schoolId];
+  const diaries = usePreschoolSchool(schoolId).diaries;
   const [form, setForm] = useState<FormConfig>();
-  const { run, messages } = useMessages();
+  const { run, messages, setError } = useMessages();
   const requests = [...privacy.requests].sort((a, b) =>
     b.requestedOn.localeCompare(a.requestedOn),
   );
@@ -759,7 +822,8 @@ function RequestsAdmin() {
       },
     ]);
 
-  function exportData(request: DataRequest) {
+  async function exportData(request: DataRequest) {
+    const care = await careExport(schoolId, records, request.student);
     const data = buildExport(
       records,
       learning,
@@ -767,6 +831,10 @@ function RequestsAdmin() {
       privacy,
       request.student,
       new Date().toISOString(),
+      leave,
+      communication,
+      await diaryExportSection(diaries, request.student, { school: true }),
+      care,
     );
     downloadFile(
       "student-data-" +
@@ -792,9 +860,12 @@ function RequestsAdmin() {
         updatePrivacyState((state) =>
           resolveRequest(state, actor, request.id, "Completed", "", today()),
         );
-        updateAcademicState((state) =>
-          anonymizeStudent(state, schoolId, request.student),
-        );
+        // A client school's server erases the student when the request
+        // is completed, in the same transaction.
+        if (!getClientSchool())
+          updateAcademicState((state) =>
+            anonymizeStudent(state, schoolId, request.student),
+          );
       }, "Student data erased.");
       if (!ok) return;
       logAudit(
@@ -904,7 +975,11 @@ function RequestsAdmin() {
                         <button
                           type="button"
                           className="text-button"
-                          onClick={() => exportData(request)}
+                          onClick={() =>
+                            void exportData(request).catch((failure) =>
+                              setError((failure as Error).message),
+                            )
+                          }
                         >
                           Download
                         </button>
@@ -961,9 +1036,12 @@ export function ParentPrivacy() {
   const privacy = usePrivacyState().schools[schoolId];
   const learning = useLearningState().schools[schoolId];
   const fees = useFeeState().schools[schoolId];
+  const leave = useLeaveState().schools[schoolId];
+  const communication = useCommunicationState().schools[schoolId];
+  const diaries = usePreschoolSchool(schoolId).diaries;
   const [choices, setChoices] =
     useState<Partial<Record<PurposeKey, boolean>>>();
-  const { run, messages } = useMessages();
+  const { run, messages, setError } = useMessages();
   const child = data.child;
   if (!child)
     return (
@@ -1241,24 +1319,34 @@ export function ParentPrivacy() {
                     <button
                       type="button"
                       className="button button-primary"
-                      onClick={() =>
-                        downloadFile(
-                          "my-child-data.json",
-                          JSON.stringify(
-                            buildExport(
-                              records,
-                              learning,
-                              fees,
-                              privacy,
-                              child.id,
-                              new Date().toISOString(),
+                      onClick={async () => {
+                        try {
+                          downloadFile(
+                            "my-child-data.json",
+                            JSON.stringify(
+                              buildExport(
+                                records,
+                                learning,
+                                fees,
+                                privacy,
+                                child.id,
+                                new Date().toISOString(),
+                                leave,
+                                communication,
+                                await diaryExportSection(diaries, child.id, {
+                                  guardian: actor.person,
+                                }),
+                                await careExport(schoolId, records, child.id),
+                              ),
+                              null,
+                              2,
                             ),
-                            null,
-                            2,
-                          ),
-                          "application/json",
-                        )
-                      }
+                            "application/json",
+                          );
+                        } catch (failure) {
+                          setError((failure as Error).message);
+                        }
+                      }}
                     >
                       <Download size={15} aria-hidden="true" />
                       Download copy

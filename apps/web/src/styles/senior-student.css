@@ -7,72 +7,38 @@
    ========================================================================== */
 
 .app-shell:not([data-ui="ax"])[data-role="student"][data-stage="senior"] {
-  --t-1: #2e5a4c;
-  --t-1-strong: #21443a;
-  --t-1-light: #4f7d6d;
-  --t-ink: #1f3a32;
-  --t-soft: #e8efe9;
-  --t-soft-2: #f3f5f0;
-  --t-line: #d3ddd4;
-  --t-glow: 46 90 76;
-  --t-grad: linear-gradient(135deg, #3a6a5a, #2e5a4c 55%, #284f43);
-  --t-grad-hover: linear-gradient(135deg, #33604f, #264c40 55%, #20433a);
-  --t-nav-active: linear-gradient(100deg, #eaf0ea, #f4f5ef 70%, #f7f5ee00);
-  --t-meter: linear-gradient(90deg, #c9a66b, #7f9a85 50%, #2e5a4c);
-  --t-bar-1: #e3e8e0;
-  --t-bar-2: #c3d2c6;
-  --t-bg: #f7f4ec;
-  --t-a1: #e9e0cc66;
-  --t-a2: #dfe8e166;
-  --t-a3: #ece5d75c;
-  --t-a4: #e2e9e459;
-  --t-hero: linear-gradient(125deg, #fffdf7 0%, #f7f2e6 60%, #eef2ec 100%);
-  --t-drift: 90s;
-  --tilt-max: 1.5;
-  --brass: #a9813f;
-  --paper: #fffdf8;
-  --tint0-fg: #2e5a4c;
-  --tint0-bg: #e5eee8;
-  --tint1-fg: #3d5a80;
-  --tint1-bg: #e6ecf4;
-  --tint2-fg: #8a6a2f;
-  --tint2-bg: #f4ecdc;
-  --tint3-fg: #7a4b4b;
-  --tint3-bg: #f3e8e6;
-  --primary: var(--t-1);
-  --accent: var(--t-soft);
-  --border: #e5e0d3;
-  --muted: #59605a;
+  /* Colours come from theme.css; only the shape is the study desk's own. */
+  --brass: var(--lb-sky);
+  --paper: var(--lb-surface);
   --radius: 0.7rem;
-  color: #1f2724;
 }
 
 /* ---------- Typography: textbook serif headings, calm body ---------- */
 .app-shell:not([data-ui="ax"])[data-stage="senior"] h1,
 .app-shell:not([data-ui="ax"])[data-stage="senior"] h2,
 .app-shell:not([data-ui="ax"])[data-stage="senior"] h3 {
-  font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  font-family: var(--heading-font);
   font-weight: 560;
   letter-spacing: -0.012em;
-  color: #1b2b26;
+  color: #1f3047;
 }
 .app-shell:not([data-ui="ax"])[data-stage="senior"] .stat-card strong,
 .app-shell:not([data-ui="ax"])[data-stage="senior"] .chart-value strong {
-  font-family: var(--font-fraunces), Georgia, serif;
+  font-family: var(--heading-font);
   font-weight: 520;
   font-variant-numeric: lining-nums tabular-nums;
 }
 
 /* ---------- Surfaces: paper cards, quiet shadows, no tilt ---------- */
 .app-shell:not([data-ui="ax"])[data-stage="senior"] .app-sidebar {
-  background: #fffdf8e6;
+  background: #ffffffe6;
 }
 .app-shell:not([data-ui="ax"])[data-stage="senior"] [data-slot="card"],
 .app-shell:not([data-ui="ax"])[data-stage="senior"] .action-card {
   background: var(--paper);
   box-shadow:
-    0 1px 2px #2b241608,
-    0 4px 12px -6px #2b241614,
+    0 1px 2px #1f304708,
+    0 4px 12px -6px #1f304714,
     inset 0 1px 0 #ffffff;
   transition-duration: 0.5s;
 }
@@ -130,18 +96,18 @@
 
 /* ---------- Welcome banner: a ruled page with books on the shelf ---------- */
 .page-hero[data-stage="senior"] {
-  border-color: #e2dccb;
+  border-color: #b7d1ea;
   background:
     linear-gradient(
       90deg,
       transparent 2.6rem,
-      #c98b7a40 2.6rem 2.7rem,
+      #6fa3d640 2.6rem 2.7rem,
       transparent 2.7rem
     ),
     repeating-linear-gradient(
       180deg,
       transparent 0 1.9rem,
-      #9fb4c51f 1.9rem 1.95rem
+      #6fa3d61f 1.9rem 1.95rem
     ),
     var(--t-hero);
 }
@@ -149,10 +115,10 @@
   padding-left: clamp(0.4rem, 2vw, 1.6rem);
 }
 .page-hero[data-stage="senior"] .hero-greeting {
-  font-family: var(--font-fraunces), Georgia, serif;
+  font-family: var(--heading-font);
   font-style: italic;
   font-weight: 500;
-  color: #8a6a3a;
+  color: #2f4a6d;
 }
 .page-hero[data-stage="senior"] h1 {
   font-weight: 540;
@@ -168,7 +134,7 @@
   bottom: 18%;
   border-radius: 3px 3px 1px 1px;
   box-shadow:
-    inset -3px 0 0 #00000014,
+    inset -3px 0 0 #1f304714,
     inset 0 8px 0 -5px #ffffff30,
     inset 0 -10px 0 -7px #ffffff30;
   animation: none;
@@ -183,39 +149,39 @@
   width: 210px;
   height: 6px;
   border-radius: 2px;
-  background: linear-gradient(180deg, #b89466, #8f6d43);
-  box-shadow: 0 6px 12px -6px #5a412066;
+  background: #6fa3d6;
+  box-shadow: 0 6px 12px -6px #26405f66;
 }
 .page-hero[data-stage="senior"] .hero-art i:nth-child(1) {
   right: calc(4% + 172px);
   width: 24px;
   height: 92px;
-  background: #2e5a4c;
+  background: #26405f;
 }
 .page-hero[data-stage="senior"] .hero-art i:nth-child(2) {
   right: calc(4% + 144px);
   width: 26px;
   height: 108px;
-  background: #7a4b4b;
+  background: #2f4a6d;
 }
 .page-hero[data-stage="senior"] .hero-art i:nth-child(3) {
   right: calc(4% + 120px);
   width: 22px;
   height: 84px;
-  background: #3d5a80;
+  background: #2f4a6d;
 }
 .page-hero[data-stage="senior"] .hero-art i:nth-child(4) {
   right: calc(4% + 92px);
   width: 26px;
   height: 100px;
-  background: #c9a66b;
+  background: #6fa3d6;
 }
 .page-hero[data-stage="senior"] .hero-art i:nth-child(5) {
   /* one book leaning on the others */
   right: calc(4% + 40px);
   width: 24px;
   height: 96px;
-  background: #4f7d6d;
+  background: #6fa3d6;
   transform: rotate(-14deg);
   transform-origin: bottom left;
   animation: book-settle 1.2s var(--ease-out) both;
@@ -243,7 +209,7 @@
   z-index: -1;
   pointer-events: none;
   opacity: 0.35;
-  background-image: radial-gradient(#8c7a5a14 1px, transparent 1px);
+  background-image: radial-gradient(#6fa3d614 1px, transparent 1px);
   background-size: 4px 4px;
 }
 
@@ -264,11 +230,11 @@
 
 /* ---------- Profile picker: the Class 10 card hints at the calmer theme -- */
 .role-card[data-stage="senior"] .role-icon {
-  color: #2e5a4c;
-  background: #e5eee8;
+  color: #2f4a6d;
+  background: #eef4fa;
 }
 .role-card[data-stage="senior"] .role-title {
-  font-family: var(--font-fraunces), Georgia, serif;
+  font-family: var(--heading-font);
   font-weight: 600;
 }
 
@@ -278,12 +244,12 @@
   height: 6px;
   border: 0;
   border-radius: 999px;
-  background: #ebe6d9;
+  background: #eef4fa;
   overflow: hidden;
 }
 .app-shell:not([data-ui="ax"])[data-stage="senior"]
   progress::-webkit-progress-bar {
-  background: #ebe6d9;
+  background: #eef4fa;
 }
 .app-shell:not([data-ui="ax"])[data-stage="senior"]
   progress::-webkit-progress-value {

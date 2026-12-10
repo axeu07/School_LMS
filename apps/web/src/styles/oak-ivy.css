@@ -1,0 +1,784 @@
+/* ==========================================================================
+   Oak & Ivy look (data-theme="oak-ivy")
+   --------------------------------------------------------------------------
+   The school website's "A day at Oak & Ivy" theme: cobalt, sun, coral and
+   grass on a soft sky, Fredoka headings, Nunito Sans text, round chunky
+   buttons. A school wears it when its branding preset is "oak-ivy"
+   (services/branding-model.ts).
+
+   Three intensities:
+     school-admin, teacher → calm and clear: white surfaces on a pale wash,
+                             cobalt and sun as accents (serious, still warm)
+     parent                → the website itself: morning sky, clouds, hills
+   ========================================================================== */
+
+.app-shell[data-theme="oak-ivy"],
+.auth-page[data-theme="oak-ivy"] {
+  --oi-cobalt: #2447d8;
+  --oi-cobalt-2: #1b37b0;
+  --oi-deep: #12235f;
+  --oi-peri: #8fa5f5;
+  --oi-sky: #cfe1ff;
+  --oi-peach: #ffc9a8;
+  --oi-sun: #ffc53d;
+  --oi-sun-2: #d99400;
+  --oi-coral: #ff6b4a;
+  --oi-grass: #3fae6b;
+  --oi-ink: #101a3d;
+  --oi-mute: #46507a;
+  --oi-wash: #eef3ff;
+  --oi-line: #dde5fb;
+  --oi-shadow:
+    0 1.4rem 2.8rem -1.9rem rgb(18 35 95 / 0.35),
+    0 0.2rem 0.7rem -0.3rem rgb(18 35 95 / 0.12);
+
+  /* Fonts (next/font variables from app/layout.tsx) */
+  --heading-font:
+    var(--font-fredoka), "Baloo 2", ui-rounded, var(--font-nunito-sans),
+    sans-serif;
+  --ui-font:
+    var(--font-nunito-sans), "Nunito Sans", system-ui, -apple-system, sans-serif;
+  --pk-display: var(--heading-font);
+
+  /* LessonBox tokens, re-pointed at the Oak & Ivy palette */
+  --lb-slate: var(--oi-cobalt);
+  --lb-sky: var(--oi-peri);
+  --lb-slate-hover: var(--oi-cobalt-2);
+  --lb-text: var(--oi-ink);
+  --lb-text-muted: var(--oi-mute);
+  --lb-border: var(--oi-line);
+  --lb-background: #f5f8ff;
+  --lb-sky-soft: var(--oi-wash);
+  --lb-focus: var(--oi-cobalt);
+  --background: #f5f8ff;
+  --foreground: var(--oi-ink);
+  --primary: var(--oi-cobalt);
+  --primary-strong: var(--oi-cobalt-2);
+  --accent: var(--oi-wash);
+  --school-accent: var(--oi-cobalt);
+  --school-soft: var(--oi-wash);
+  --border: var(--oi-line);
+  --muted: var(--oi-mute);
+  --radius: 1rem;
+
+  /* Role-theme tokens (role-themes.css, dashboards) */
+  --t-1: var(--oi-cobalt);
+  --t-1-strong: var(--oi-cobalt-2);
+  --t-1-light: var(--oi-peri);
+  --t-ink: var(--oi-deep);
+  --t-soft: var(--oi-wash);
+  --t-soft-2: #f4f7ff;
+  --t-line: var(--oi-line);
+  --t-glow: 36 71 216;
+  --t-grad: linear-gradient(var(--oi-cobalt), var(--oi-cobalt));
+  --t-grad-hover: linear-gradient(var(--oi-cobalt-2), var(--oi-cobalt-2));
+  --t-nav-active: var(--oi-cobalt);
+  --t-meter: linear-gradient(90deg, var(--oi-peri), var(--oi-cobalt));
+  --t-bar-1: var(--oi-sky);
+  --t-bar-2: var(--oi-peri);
+  --t-bg: #f5f8ff;
+  --t-hero: #ffffff;
+  --tint0-fg: var(--oi-cobalt);
+  --tint0-bg: var(--oi-wash);
+  --tint1-fg: #8a5a00;
+  --tint1-bg: #fff1cc;
+  --tint2-fg: #1f7a45;
+  --tint2-bg: #e2f5e9;
+  --tint3-fg: #c2410c;
+  --tint3-bg: #ffe6df;
+
+  /* Care pages (preschool.css) */
+  --pk-ink: var(--oi-ink);
+  --pk-primary: var(--oi-cobalt);
+  --pk-primary-strong: var(--oi-cobalt-2);
+  --pk-accent: var(--oi-peri);
+  --pk-soft: var(--oi-wash);
+  --pk-line: #c9d6f5;
+  --pk-muted: var(--oi-mute);
+  --oak-forest: var(--oi-deep);
+  --oak-forest-2: var(--oi-cobalt-2);
+  --oak-sage: var(--oi-cobalt);
+  --oak-sage-light: var(--oi-peri);
+  --oak-sage-soft: var(--oi-wash);
+  --oak-cream: #fff8ea;
+  --oak-paper: #ffffff;
+  --oak-ink: var(--oi-ink);
+
+  /* Sidebar (brand-theme.css reads these for "brand"; set for safety) */
+  --brand-deep: var(--oi-cobalt);
+  --brand-deep-soft: var(--oi-sun);
+
+  font-family: var(--ui-font);
+  color: var(--oi-ink);
+}
+
+/* The school design system (admin-ui.css, [data-ui="ax"]) in Oak & Ivy
+   colours and fonts. More specific than its own token block, so it wins. */
+.app-shell[data-ui="ax"][data-theme="oak-ivy"] {
+  --primary: var(--oi-cobalt);
+  --brand: var(--oi-cobalt);
+  --brand-strong: var(--oi-cobalt-2);
+  --brand-text: var(--oi-cobalt);
+  --brand-soft: var(--oi-wash);
+  --brand-tint: #f4f7ff;
+  --ax-accent: var(--oi-sun);
+  --ax-accent-ink: var(--oi-ink);
+  --ax-bg: #f5f8ff;
+  --ax-surface-2: #f7f9ff;
+  --ax-ink: var(--oi-ink);
+  --ax-muted: var(--oi-mute);
+  --ax-faint: #8a93b8;
+  --ax-line: var(--oi-line);
+  --ax-line-strong: #c9d6f5;
+  --ax-ok: #1f7a45;
+  --ax-ok-bg: #e2f5e9;
+  --ax-warn: #8a5a00;
+  --ax-warn-bg: #fff1cc;
+  --ax-bad: #c2410c;
+  --ax-bad-bg: #ffe6df;
+  --ax-info: var(--oi-cobalt);
+  --ax-info-bg: var(--oi-wash);
+  --ax-shadow-1: 0 1px 2px rgb(18 35 95 / 0.06), 0 2px 8px rgb(18 35 95 / 0.05);
+  --ax-shadow-2: var(--oi-shadow);
+  --ax-font: var(--ui-font);
+  --ax-serif: var(--heading-font);
+  --radius: 1.15rem;
+  /* The older tokens (the design system points them at --brand). */
+  --t-1: var(--oi-cobalt);
+  --t-1-strong: var(--oi-cobalt-2);
+  --t-ink: var(--oi-deep);
+  --t-soft: var(--oi-wash);
+  --t-soft-2: #f4f7ff;
+  --t-line: var(--oi-line);
+  --t-grad: linear-gradient(var(--oi-cobalt), var(--oi-cobalt));
+  --t-meter: var(--oi-cobalt);
+  --t-bg: #f5f8ff;
+  --background: #f5f8ff;
+  --foreground: var(--oi-ink);
+  --border: var(--oi-line);
+  --muted: var(--oi-mute);
+  --accent: var(--oi-wash);
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"] .app-sidebar::after {
+  display: none;
+}
+
+/* ---------- Type ---------- */
+.app-shell[data-theme="oak-ivy"] :is(h1, h2, h3, h4),
+.auth-page[data-theme="oak-ivy"] :is(h1, h2, h3, h4) {
+  font-family: var(--heading-font);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--oi-ink);
+}
+.app-shell[data-theme="oak-ivy"] :is(.db-kpi strong, .stat-card strong),
+.app-shell[data-theme="oak-ivy"] .pk-overview-stat strong,
+.app-shell[data-theme="oak-ivy"] .pk-stat strong,
+.app-shell[data-theme="oak-ivy"] .pk-today h2,
+.app-shell[data-theme="oak-ivy"] .pk-eta strong {
+  font-family: var(--heading-font);
+  font-weight: 600;
+  color: var(--oi-deep);
+}
+.app-shell[data-theme="oak-ivy"] :focus-visible,
+.auth-page[data-theme="oak-ivy"] :focus-visible {
+  outline: 2px solid var(--oi-cobalt);
+  outline-offset: 2px;
+}
+
+/* ---------- Page ---------- */
+.app-shell[data-theme="oak-ivy"] {
+  background:
+    radial-gradient(120% 60% at 100% 0%, #e4ecff 0%, transparent 60%), #f5f8ff;
+}
+.app-shell[data-theme="oak-ivy"] .dashboard-header {
+  background: rgb(245 248 255 / 0.86);
+  border-bottom-color: var(--oi-line);
+}
+
+/* ---------- Surfaces ---------- */
+.app-shell[data-theme="oak-ivy"] [data-slot="card"],
+.app-shell[data-theme="oak-ivy"] .db-panel,
+.app-shell[data-theme="oak-ivy"] .db-kpi,
+.app-shell[data-theme="oak-ivy"] .pk-card,
+.app-shell[data-theme="oak-ivy"] .dash-card {
+  background: #ffffff;
+  border-color: var(--oi-line);
+  border-radius: 1.15rem;
+  box-shadow: var(--oi-shadow);
+}
+
+/* ---------- Buttons: round and chunky, like the website ---------- */
+.app-shell[data-theme="oak-ivy"] .button,
+.auth-page[data-theme="oak-ivy"] .button {
+  border-radius: 999px;
+  font-family: var(--heading-font);
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  transition:
+    transform 0.15s ease,
+    box-shadow 0.15s ease,
+    background-color 0.15s ease;
+}
+.app-shell[data-theme="oak-ivy"] .button-primary,
+.auth-page[data-theme="oak-ivy"] .button-primary {
+  background: var(--oi-cobalt);
+  color: #ffffff;
+  box-shadow: 0 0.22rem 0 var(--oi-cobalt-2);
+}
+.app-shell[data-theme="oak-ivy"] .button-primary:hover,
+.auth-page[data-theme="oak-ivy"] .button-primary:hover {
+  background: #2d50e6;
+  transform: translateY(-1px);
+  box-shadow: 0 0.3rem 0 var(--oi-cobalt-2);
+}
+.app-shell[data-theme="oak-ivy"] .button-primary:active,
+.auth-page[data-theme="oak-ivy"] .button-primary:active {
+  transform: translateY(2px);
+  box-shadow: 0 0.05rem 0 var(--oi-cobalt-2);
+}
+.app-shell[data-theme="oak-ivy"] .button-outline,
+.auth-page[data-theme="oak-ivy"] .button-outline {
+  background: #ffffff;
+  color: var(--oi-ink);
+  border-color: #c9d6f5;
+  box-shadow: 0 0.18rem 0 #c9d6f5;
+}
+.app-shell[data-theme="oak-ivy"] .button-outline:hover,
+.auth-page[data-theme="oak-ivy"] .button-outline:hover {
+  background: var(--oi-wash);
+}
+
+/* ---------- Sidebar: a white panel with a cobalt pill for the page ---------- */
+.app-shell[data-theme="oak-ivy"] :is(.app-sidebar, .mobile-dialog) {
+  background: #ffffff;
+  color: var(--oi-ink);
+  border-right: 1px solid var(--oi-line);
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.app-shell[data-theme="oak-ivy"] .mobile-dialog .dialog-close {
+  color: var(--oi-ink);
+  border-color: var(--oi-line);
+  background: #ffffff;
+}
+.app-shell[data-theme="oak-ivy"] .sidebar-top {
+  border-bottom-color: var(--oi-line);
+  padding-block: 0.75rem;
+}
+.app-shell[data-theme="oak-ivy"] .school-brand {
+  flex-direction: row;
+  align-items: center;
+  gap: 0.65rem;
+  text-align: left;
+}
+.app-shell[data-theme="oak-ivy"] .school-brand .school-logo,
+.app-shell[data-theme="oak-ivy"][data-collapsed="true"]
+  .school-brand
+  .school-logo {
+  width: 42px !important;
+  height: 42px !important;
+  border-radius: 50%;
+  box-shadow: none;
+}
+.app-shell[data-theme="oak-ivy"] .school-brand {
+  min-width: 0;
+}
+.app-shell[data-theme="oak-ivy"] .school-brand-text {
+  align-items: flex-start;
+  min-width: 0;
+}
+.app-shell[data-theme="oak-ivy"] .school-brand-text strong {
+  font-family: var(--heading-font);
+  font-weight: 600;
+  font-size: 1.02rem;
+  line-height: 1.1;
+  color: var(--oi-ink);
+  letter-spacing: -0.01em;
+  white-space: normal;
+}
+.app-shell[data-theme="oak-ivy"] .school-brand-text small {
+  color: var(--oi-mute);
+  font-size: 0.6rem;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  margin-top: 0.15rem;
+}
+.app-shell[data-theme="oak-ivy"] .collapse-toggle {
+  color: var(--oi-mute);
+  background: transparent;
+  border-color: transparent;
+}
+.app-shell[data-theme="oak-ivy"] .collapse-toggle:hover {
+  background: var(--oi-wash);
+  color: var(--oi-ink);
+}
+.app-shell[data-theme="oak-ivy"] .nav-group-toggle {
+  color: var(--oi-mute);
+  font-weight: 700;
+}
+.app-shell[data-theme="oak-ivy"] .nav-group-toggle:hover,
+.app-shell[data-theme="oak-ivy"] .nav-group-toggle[aria-expanded="true"],
+.app-shell[data-theme="oak-ivy"] .nav-group-toggle[data-has-active] {
+  color: var(--oi-ink);
+  background: var(--oi-wash);
+}
+.app-shell[data-theme="oak-ivy"] .nav-group-count {
+  background: var(--oi-wash);
+  color: var(--oi-cobalt);
+}
+.app-shell[data-theme="oak-ivy"] .nav-divider {
+  border-top-color: var(--oi-line);
+}
+.app-shell[data-theme="oak-ivy"] .nav-link {
+  color: #2b3566;
+  font-weight: 600;
+  border-radius: 999px;
+}
+.app-shell[data-theme="oak-ivy"] .nav-link svg {
+  color: inherit;
+}
+.app-shell[data-theme="oak-ivy"] .nav-link:hover {
+  background: var(--oi-wash);
+  color: var(--oi-ink);
+}
+.app-shell[data-theme="oak-ivy"] .nav-link[aria-current="page"] {
+  background: var(--oi-cobalt);
+  color: #ffffff;
+  box-shadow: 0 0.18rem 0 var(--oi-cobalt-2);
+  font-weight: 700;
+}
+.app-shell[data-theme="oak-ivy"] .nav-link[aria-current="page"]::before {
+  display: none;
+}
+.app-shell[data-theme="oak-ivy"] .sidebar-footer {
+  border-top-color: var(--oi-line);
+}
+.app-shell[data-theme="oak-ivy"] .sidebar-person strong {
+  color: var(--oi-ink);
+}
+.app-shell[data-theme="oak-ivy"] .sidebar-person small {
+  color: var(--oi-mute);
+}
+.app-shell[data-theme="oak-ivy"] .person-avatar {
+  background: var(--oi-cobalt);
+  color: #ffffff;
+  box-shadow: none;
+}
+.app-shell[data-theme="oak-ivy"] .sidebar-person .person-avatar {
+  background: var(--oi-sun);
+  color: var(--oi-ink);
+}
+.app-shell[data-theme="oak-ivy"] .sidebar-signout {
+  color: var(--oi-mute);
+}
+.app-shell[data-theme="oak-ivy"] .sidebar-signout:hover {
+  color: #c2410c;
+  background: #ffe6df;
+}
+.app-shell[data-theme="oak-ivy"] .sidebar-nav {
+  scrollbar-color: var(--oi-line) transparent;
+}
+.app-shell[data-theme="oak-ivy"] .nav-tooltip {
+  background: var(--oi-ink);
+}
+
+/* ---------- A sun highlight on the page title (a small website touch) ---------- */
+.app-shell[data-theme="oak-ivy"] .hero-greeting {
+  color: var(--oi-cobalt);
+}
+
+/* ---------- Dashboard touches (all roles) ---------- */
+.app-shell[data-theme="oak-ivy"] .db {
+  --db-c1: var(--oi-cobalt);
+  --db-c2: var(--oi-sun-2);
+  --db-c3: var(--oi-grass);
+  --db-track: var(--oi-wash);
+  --db-shadow: var(--oi-shadow);
+}
+/* The date line reads like the website's "8:15 am · Good morning". */
+.app-shell[data-theme="oak-ivy"] .db-eyebrow {
+  justify-self: start;
+  width: fit-content;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: #ffffff;
+  box-shadow: 0 0.15rem 0.6rem -0.3rem rgb(18 35 95 / 0.3);
+  color: var(--oi-ink);
+  font-family: var(--font-dm-mono), ui-monospace, Menlo, monospace;
+  font-size: 0.74rem;
+  font-weight: 500;
+}
+.app-shell[data-theme="oak-ivy"] .db-eyebrow svg {
+  color: var(--oi-coral);
+}
+.app-shell[data-theme="oak-ivy"] .db-intro h1 {
+  margin-top: 0.4rem;
+  font-size: clamp(1.75rem, 2.6vw, 2.25rem);
+}
+.app-shell[data-theme="oak-ivy"] .db-action {
+  border-color: #c9d6f5;
+  box-shadow: 0 0.16rem 0 #c9d6f5;
+  font-weight: 700;
+  color: var(--oi-ink);
+}
+.app-shell[data-theme="oak-ivy"] .db-action:hover {
+  background: var(--oi-wash);
+  transform: translateY(-1px);
+}
+/* Four stat cards: white, each with its own website colour. */
+.app-shell[data-theme="oak-ivy"] .pk-overview-stat {
+  background: #ffffff;
+  border-color: var(--oi-line);
+  border-radius: 1.15rem;
+  box-shadow: var(--oi-shadow);
+}
+.app-shell[data-theme="oak-ivy"] .pk-overview-icon {
+  width: 58px;
+  height: 58px;
+  border-radius: 1rem;
+  background: var(--oi-wash);
+  color: var(--oi-cobalt);
+}
+.app-shell[data-theme="oak-ivy"]
+  .pk-overview-stat:nth-child(4n + 2)
+  .pk-overview-icon {
+  background: #fff1cc;
+  color: #a86b00;
+}
+.app-shell[data-theme="oak-ivy"]
+  .pk-overview-stat:nth-child(4n + 3)
+  .pk-overview-icon {
+  background: #e2f5e9;
+  color: #1f7a45;
+}
+.app-shell[data-theme="oak-ivy"]
+  .pk-overview-stat:nth-child(4n + 4)
+  .pk-overview-icon {
+  background: #ffe6df;
+  color: #d4472a;
+}
+.app-shell[data-theme="oak-ivy"] .db-column-bar {
+  border-radius: 0.7rem 0.7rem 0.3rem 0.3rem;
+  background: var(--oi-peri);
+  opacity: 1;
+}
+.app-shell[data-theme="oak-ivy"] .db-column:last-child .db-column-bar {
+  background: var(--oi-cobalt);
+}
+.app-shell[data-theme="oak-ivy"] .db-column-bar[data-low] {
+  background: var(--oi-coral);
+}
+.app-shell[data-theme="oak-ivy"] .db-date {
+  border-radius: 0.7rem;
+  background: #fff1cc;
+}
+.app-shell[data-theme="oak-ivy"] .db-date small {
+  color: #a86b00;
+}
+.app-shell[data-theme="oak-ivy"] .db-alert {
+  border-radius: 1rem;
+}
+
+/* ==========================================================================
+   Parent: the website's morning — sky, clouds and hills, bigger and rounder
+   ========================================================================== */
+.app-shell[data-theme="oak-ivy"][data-role="parent"] {
+  background-color: #b9c8f7;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 200' preserveAspectRatio='none'%3E%3Cpath d='M0 92 C220 40 420 60 640 88 S1080 128 1440 70 V200 H0Z' fill='%239BB2EC'/%3E%3Cpath d='M0 128 C260 92 520 104 760 126 S1160 150 1440 112 V200 H0Z' fill='%236FAFA6'/%3E%3Cpath d='M0 158 C300 132 640 146 900 160 S1260 170 1440 150 V200 H0Z' fill='%2355B37C'/%3E%3Cpath d='M0 184 C400 170 900 178 1440 172 V200 H0Z' fill='%233A9F63'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 120'%3E%3Cpath d='M58 104 C24 104 12 78 34 64 C30 36 66 24 86 42 C96 14 146 8 162 40 C186 26 222 40 216 66 C248 66 258 104 222 104 Z' fill='%23ffffff' fill-opacity='.85'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 120'%3E%3Cpath d='M58 104 C24 104 12 78 34 64 C30 36 66 24 86 42 C96 14 146 8 162 40 C186 26 222 40 216 66 C248 66 258 104 222 104 Z' fill='%23ffffff' fill-opacity='.7'/%3E%3C/svg%3E"),
+    linear-gradient(180deg, #8ea3ef 0%, #aebcf2 30%, #d9cbe8 70%, #f4cdbb 100%);
+  background-repeat: no-repeat;
+  background-size:
+    100% 170px,
+    300px auto,
+    210px auto,
+    100% 100%;
+  background-position:
+    bottom center,
+    92% 14%,
+    38% 30%,
+    center;
+  background-attachment: fixed;
+}
+.app-shell[data-theme="oak-ivy"][data-role="parent"] .dashboard-main {
+  padding-bottom: 7rem;
+}
+.app-shell[data-theme="oak-ivy"][data-role="parent"] .dashboard-header {
+  background: rgb(255 255 255 / 0.72);
+  border-bottom-color: rgb(255 255 255 / 0.6);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+/* The sidebar floats as a white card, like the website's menu bar. */
+.app-shell[data-theme="oak-ivy"][data-role="parent"] .app-sidebar {
+  background: rgb(255 255 255 / 0.9);
+  border-right: 0;
+  box-shadow: 0.4rem 0 2.4rem -1.6rem rgb(18 35 95 / 0.45);
+}
+.app-shell[data-theme="oak-ivy"][data-role="parent"] :is(h1, h2, h3) {
+  font-weight: 600;
+}
+.app-shell[data-theme="oak-ivy"][data-role="parent"] h1 {
+  font-size: clamp(1.9rem, 3.2vw, 2.7rem);
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+.app-shell[data-theme="oak-ivy"][data-role="parent"] [data-slot="card"],
+.app-shell[data-theme="oak-ivy"][data-role="parent"] .db-panel,
+.app-shell[data-theme="oak-ivy"][data-role="parent"] .db-kpi,
+.app-shell[data-theme="oak-ivy"][data-role="parent"] .pk-card,
+.app-shell[data-theme="oak-ivy"][data-role="parent"] .dash-card {
+  background: rgb(255 255 255 / 0.94);
+  border-color: rgb(255 255 255 / 0.96);
+  border-radius: 1.75rem;
+  box-shadow:
+    0 1.75rem 3.5rem -1.75rem rgb(18 35 95 / 0.38),
+    0 0.25rem 0.9rem -0.3rem rgb(18 35 95 / 0.14);
+}
+.app-shell[data-theme="oak-ivy"][data-role="parent"] .button {
+  min-height: 2.75rem;
+  padding-inline: 1.25rem;
+}
+.app-shell[data-theme="oak-ivy"][data-role="parent"]
+  .nav-link[aria-current="page"] {
+  background: var(--oi-sun);
+  color: var(--oi-ink);
+  box-shadow: 0 0.2rem 0 var(--oi-sun-2);
+}
+.app-shell[data-theme="oak-ivy"][data-role="parent"]
+  .sidebar-person
+  .person-avatar {
+  background: var(--oi-coral);
+  color: #ffffff;
+}
+.app-shell[data-theme="oak-ivy"][data-role="parent"] .hero-greeting {
+  display: inline-block;
+  padding: 0.1rem 0.6rem;
+  border-radius: 0.6rem;
+  background: var(--oi-sun);
+  color: var(--oi-ink);
+  transform: rotate(-2deg);
+  box-shadow: 0 0.2rem 0 var(--oi-sun-2);
+}
+
+/* ==========================================================================
+   Sign-in page: the website's morning sky
+   ========================================================================== */
+.auth-page[data-theme="oak-ivy"] {
+  min-height: 100dvh;
+  background-color: #b9c8f7;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 200' preserveAspectRatio='none'%3E%3Cpath d='M0 92 C220 40 420 60 640 88 S1080 128 1440 70 V200 H0Z' fill='%239BB2EC'/%3E%3Cpath d='M0 128 C260 92 520 104 760 126 S1160 150 1440 112 V200 H0Z' fill='%236FAFA6'/%3E%3Cpath d='M0 158 C300 132 640 146 900 160 S1260 170 1440 150 V200 H0Z' fill='%2355B37C'/%3E%3Cpath d='M0 184 C400 170 900 178 1440 172 V200 H0Z' fill='%233A9F63'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 120'%3E%3Cpath d='M58 104 C24 104 12 78 34 64 C30 36 66 24 86 42 C96 14 146 8 162 40 C186 26 222 40 216 66 C248 66 258 104 222 104 Z' fill='%23ffffff' fill-opacity='.9'/%3E%3C/svg%3E"),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 320 120'%3E%3Cpath d='M58 104 C24 104 12 78 34 64 C30 36 66 24 86 42 C96 14 146 8 162 40 C186 26 222 40 216 66 C248 66 258 104 222 104 Z' fill='%23ffffff' fill-opacity='.75'/%3E%3C/svg%3E"),
+    radial-gradient(
+      circle at 12% 88%,
+      #ffd77a 0,
+      #ffc53d 4.5rem,
+      rgb(255 197 61 / 0.35) 4.6rem,
+      transparent 11rem
+    ),
+    linear-gradient(180deg, #8ea3ef 0%, #aebcf2 35%, #d9cbe8 72%, #f4cdbb 100%);
+  background-repeat: no-repeat;
+  background-size:
+    100% 200px,
+    340px auto,
+    230px auto,
+    100% 100%,
+    100% 100%;
+  background-position:
+    bottom center,
+    4% 12%,
+    86% 34%,
+    center,
+    center;
+  background-attachment: fixed;
+}
+.auth-page[data-theme="oak-ivy"] .site-nav {
+  margin-top: 0.75rem;
+  padding: 0.6rem 1rem;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.9);
+  box-shadow: var(--oi-shadow);
+}
+.auth-page[data-theme="oak-ivy"] .text-link {
+  color: var(--oi-ink);
+  font-weight: 700;
+}
+.auth-page[data-theme="oak-ivy"] .dash-card {
+  background: rgb(255 255 255 / 0.95);
+  border: 1px solid rgb(255 255 255 / 0.96);
+  border-radius: 1.75rem;
+  box-shadow:
+    0 1.75rem 3.5rem -1.75rem rgb(18 35 95 / 0.38),
+    0 0.25rem 0.9rem -0.3rem rgb(18 35 95 / 0.14);
+}
+.auth-page[data-theme="oak-ivy"] .auth-school-head h1 {
+  font-size: clamp(1.6rem, 2.6vw, 2.1rem);
+}
+.auth-page[data-theme="oak-ivy"] .auth-school-head .school-logo {
+  border-radius: 50%;
+}
+.auth-page[data-theme="oak-ivy"] .auth-school-head p {
+  font-family: var(--font-dm-mono), ui-monospace, Menlo, monospace;
+  font-size: 0.72rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--oi-mute);
+}
+.auth-page[data-theme="oak-ivy"] .auth-welcome {
+  color: var(--oi-mute);
+}
+.auth-page[data-theme="oak-ivy"] :is(input, select) {
+  border-radius: 0.85rem;
+  border-color: #c9d6f5;
+}
+.auth-page[data-theme="oak-ivy"] .segmented-tabs {
+  border-radius: 999px;
+  background: var(--oi-wash);
+}
+.auth-page[data-theme="oak-ivy"] .segmented-tabs [aria-selected="true"],
+.auth-page[data-theme="oak-ivy"] .segmented-tabs [aria-pressed="true"] {
+  border-radius: 999px;
+  background: #ffffff;
+  color: var(--oi-cobalt);
+}
+.auth-page[data-theme="oak-ivy"] .demo-accounts strong {
+  font-family: var(--heading-font);
+  font-weight: 500;
+}
+.auth-page[data-theme="oak-ivy"] .text-button {
+  color: var(--oi-cobalt);
+  font-weight: 700;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-shell[data-theme="oak-ivy"] .button,
+  .auth-page[data-theme="oak-ivy"] .button {
+    transition: none;
+  }
+}
+
+/* On the design system's blue welcome banner the date pill is glass, and
+   the title is the website's rounded face. */
+.app-shell[data-theme="oak-ivy"] .db-hero .db-eyebrow {
+  background: rgb(255 255 255 / 0.16);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.35);
+  color: #ffffff;
+}
+.app-shell[data-theme="oak-ivy"] .db-hero .db-eyebrow svg {
+  color: var(--oi-sun);
+}
+.app-shell[data-theme="oak-ivy"] .db-hero h1 {
+  font-family: var(--heading-font);
+  font-weight: 600;
+  color: #ffffff;
+}
+
+/* Parent on the design system: the sky shows through the page, and the
+   welcome banner is the website's sunrise rather than a solid blue. */
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"] {
+  --ax-bg: transparent;
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  :is(.dashboard-main, .dashboard-stage) {
+  background: transparent;
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"] .db-hero {
+  color: var(--oi-ink);
+  background: rgb(255 255 255 / 0.55);
+  border: 1px solid rgb(255 255 255 / 0.85);
+  border-radius: 1.75rem;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero-art {
+  display: none;
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db
+  .db-hero
+  h1 {
+  color: var(--oi-ink);
+  font-size: clamp(2rem, 3.4vw, 2.9rem);
+  letter-spacing: -0.02em;
+}
+/* The child's name in a tilted sun badge, like "a day" on the website. */
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  h1
+  em {
+  display: inline-block;
+  padding: 0 0.35em 0.05em;
+  border-radius: 0.5em;
+  background: var(--oi-sun);
+  box-shadow: 0 0.18em 0 var(--oi-sun-2);
+  transform: rotate(-2deg);
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  :is(.db-context, .db-select) {
+  color: var(--oi-mute);
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-eyebrow {
+  background: #ffffff;
+  box-shadow: 0 0.15rem 0.6rem -0.3rem rgb(18 35 95 / 0.3);
+  color: var(--oi-ink);
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-eyebrow
+  svg {
+  color: var(--oi-coral);
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-action,
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-child {
+  border-color: #ffffff;
+  background: #ffffff;
+  color: var(--oi-ink);
+  box-shadow: 0 0.2rem 0 #c9d6f5;
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-action:hover {
+  background: #ffffff;
+  transform: translateY(-2px);
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-action:nth-child(4n + 2)
+  .db-action-icon {
+  background: var(--oi-coral);
+  color: #ffffff;
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-action:nth-child(4n + 3)
+  .db-action-icon {
+  background: var(--oi-grass);
+  color: #ffffff;
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-action:nth-child(4n + 4)
+  .db-action-icon {
+  background: var(--oi-cobalt);
+  color: #ffffff;
+}
+.app-shell[data-ui="ax"][data-theme="oak-ivy"][data-role="parent"]
+  .db-hero
+  .db-action-icon
+  svg {
+  color: inherit;
+}

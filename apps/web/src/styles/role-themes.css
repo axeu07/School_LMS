@@ -12,39 +12,8 @@
    the student and parent themes apply only to a shell without it.
    ========================================================================== */
 
-/* ---------- Default tokens (indigo brand, also used on marketing pages) --- */
-:root {
-  --t-1: #4c3bd2;
-  --t-1-strong: #3929af;
-  --t-1-light: #7a69f0;
-  --t-ink: #2f2390;
-  --t-soft: #eeebff;
-  --t-soft-2: #f5f3ff;
-  --t-line: #d6cdfc;
-  --t-glow: 76 59 210;
-  --t-grad: linear-gradient(135deg, #6152e6, #4232c4 55%, #3a29b0);
-  --t-grad-hover: linear-gradient(135deg, #5545de, #3a2ab6 55%, #31219f);
-  --t-nav-active: linear-gradient(100deg, #ebe7ff, #f4f1ff 70%, #f8f6ff00);
-  --t-meter: linear-gradient(90deg, #8b7cf6, #5b49e0 60%, #4532c8);
-  --t-bar-1: #d6cefe;
-  --t-bar-2: #b9adfb;
-  --t-bg: #f6f7fc;
-  --t-a1: #c9bfff59;
-  --t-a2: #b7dcff55;
-  --t-a3: #c4f1e64d;
-  --t-a4: #ffe3c447;
-  --t-hero: linear-gradient(120deg, #ffffff 0%, #f3f0ff 55%, #e9f1ff 100%);
-  --t-drift: 38s;
-  --tilt-max: 7;
-  --tint0-fg: #503cc8;
-  --tint0-bg: #eeeaff;
-  --tint1-fg: #2054a0;
-  --tint1-bg: #e7f0ff;
-  --tint2-fg: #11665c;
-  --tint2-bg: #ddf5ef;
-  --tint3-fg: #9a4c14;
-  --tint3-bg: #fff0de;
-}
+/* Colours: every workspace uses the LessonBox tokens in theme.css (or the
+   school's own brand colour). The per-role colour sets were removed. */
 
 /* ---------- Student: playful & bright ---------- */
 .app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"]) {
@@ -90,114 +59,11 @@
     var(--ui-font);
 }
 
-/* ---------- Teacher & school admin: calm, soothing, professional ---------- */
-.app-shell[data-role="teacher"],
-.app-shell[data-ui="ax"] {
-  --t-1: #0f766e;
-  --t-1-strong: #115e59;
-  --t-1-light: #2a9d92;
-  --t-ink: #134e4a;
-  --t-soft: #e3f3ef;
-  --t-soft-2: #f0f8f6;
-  --t-line: #bfe0d9;
-  --t-glow: 15 118 110;
-  --t-grad: linear-gradient(135deg, #1b8f85, #0f766e 55%, #0e6a63);
-  --t-grad-hover: linear-gradient(135deg, #15807a, #0d6861 55%, #0b5b55);
-  --t-nav-active: linear-gradient(100deg, #dff1ed, #eef8f5 70%, #f4faf800);
-  --t-meter: linear-gradient(90deg, #7cc9bd, #2a9d92 60%, #0f766e);
-  --t-bar-1: #d3ece6;
-  --t-bar-2: #a9d9cf;
-  --t-bg: #f3f7f6;
-  --t-a1: #cfe9e266;
-  --t-a2: #d6e5f266;
-  --t-a3: #e2efe55c;
-  --t-a4: #e5eef459;
-  --t-hero: linear-gradient(125deg, #ffffff 0%, #eef8f5 55%, #e6f1f5 100%);
-  --t-drift: 60s;
-  --tilt-max: 3.5;
-  --tint0-fg: #0f766e;
-  --tint0-bg: #e0f2ee;
-  --tint1-fg: #33658a;
-  --tint1-bg: #e4eef6;
-  --tint2-fg: #4d7c5a;
-  --tint2-bg: #e7f1e9;
-  --tint3-fg: #8f6229;
-  --tint3-bg: #f6eee1;
-  --primary: var(--t-1);
-  --accent: var(--t-soft);
-  --border: #dfe9e6;
-  --muted: #4d5f5c;
-  --radius: 0.9rem;
-}
-/* School admin: same calm family, a touch deeper (ocean) for authority. */
-.app-shell[data-ui="ax"] {
-  --t-1: #1f6383;
-  --t-1-strong: #174d67;
-  --t-1-light: #3a87a8;
-  --t-ink: #173f54;
-  --t-soft: #e3eff5;
-  --t-soft-2: #f0f6f9;
-  --t-line: #c3dbe6;
-  --t-glow: 31 99 131;
-  --t-grad: linear-gradient(135deg, #2c7a9c, #1f6383 55%, #1a5874);
-  --t-grad-hover: linear-gradient(135deg, #256c8b, #195571 55%, #154a62);
-  --t-nav-active: linear-gradient(100deg, #e0edf4, #eef5f9 70%, #f4f8fb00);
-  --t-meter: linear-gradient(90deg, #8ec3d6, #3a87a8 60%, #1f6383);
-  --t-bar-1: #d6e7ef;
-  --t-bar-2: #aecfdf;
-  --tint0-fg: #1f6383;
-  --tint0-bg: #e2eef5;
-  --tint1-fg: #0f766e;
-  --tint1-bg: #e0f2ee;
-}
-
-/* ---------- Parent: mature & calm ---------- */
-.app-shell:not([data-ui="ax"])[data-role="parent"] {
-  --t-1: #2f4a6d;
-  --t-1-strong: #22384f;
-  --t-1-light: #4f6f96;
-  --t-ink: #1f3048;
-  --t-soft: #eaeef4;
-  --t-soft-2: #f4f5f7;
-  --t-line: #d3dbe6;
-  --t-glow: 47 74 109;
-  --t-grad: linear-gradient(135deg, #3b5a80, #2f4a6d 55%, #283f5d);
-  --t-grad-hover: linear-gradient(135deg, #324f73, #263d5a 55%, #20344f);
-  --t-nav-active: linear-gradient(100deg, #e8ecf2, #f3f4f6 70%, #f7f6f300);
-  --t-meter: linear-gradient(90deg, #c7a77c, #8d8a83 50%, #2f4a6d);
-  --t-bar-1: #e4e8ee;
-  --t-bar-2: #c6d0dd;
-  --t-bg: #f7f5f0;
-  --t-a1: #eadfcd66;
-  --t-a2: #dfe6ef66;
-  --t-a3: #e6e2d85c;
-  --t-a4: #e3e9e159;
-  --t-hero: linear-gradient(125deg, #fffdf8 0%, #f6f1e7 60%, #eef1f4 100%);
-  --t-drift: 75s;
-  --tilt-max: 2;
-  --tint0-fg: #2f4a6d;
-  --tint0-bg: #e7ecf2;
-  --tint1-fg: #5f6b3a;
-  --tint1-bg: #eef0e1;
-  --tint2-fg: #9a5b3c;
-  --tint2-bg: #f5e9e0;
-  --tint3-fg: #6b4a6b;
-  --tint3-bg: #f1e7f0;
-  --primary: var(--t-1);
-  --accent: var(--t-soft);
-  --border: #e6e0d4;
-  --muted: #5a5d63;
-  --radius: 0.75rem;
-}
-
 /* ==========================================================================
    Components read the tokens (replaces hard-coded brand purples)
    ========================================================================== */
 .app-shell :focus-visible {
   outline-color: var(--t-1);
-}
-.app-shell .brand-mark {
-  background: var(--t-grad);
 }
 .app-shell .nav-link:hover {
   background: var(--t-soft-2);
@@ -219,7 +85,7 @@
   background: var(--t-1);
 }
 .app-shell .person-avatar {
-  color: #fff;
+  color: #ffffff;
   background: var(--t-grad);
   box-shadow: 0 4px 10px -4px rgb(var(--t-glow) / 0.6);
 }
@@ -514,10 +380,10 @@
   pointer-events: none;
   opacity: 0.55;
   background-image:
-    radial-gradient(circle, #f472b6 1.6px, transparent 2.2px),
-    radial-gradient(circle, #60a5fa 1.6px, transparent 2.2px),
-    radial-gradient(circle, #facc15 1.8px, transparent 2.4px),
-    radial-gradient(circle, #34d399 1.4px, transparent 2px);
+    radial-gradient(circle, #6fa3d6 1.6px, transparent 2.2px),
+    radial-gradient(circle, #6fa3d6 1.6px, transparent 2.2px),
+    radial-gradient(circle, #6fa3d6 1.8px, transparent 2.4px),
+    radial-gradient(circle, #6fa3d6 1.4px, transparent 2px);
   background-size:
     190px 170px,
     230px 210px,
@@ -546,35 +412,35 @@
   li:nth-child(5n + 1)
   .nav-link
   svg {
-  color: #8b5cf6;
+  color: #cbd2db;
 }
 .app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-group
   li:nth-child(5n + 2)
   .nav-link
   svg {
-  color: #0ea5e9;
+  color: #596e8a;
 }
 .app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-group
   li:nth-child(5n + 3)
   .nav-link
   svg {
-  color: #10b981;
+  color: #2f4a6d;
 }
 .app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-group
   li:nth-child(5n + 4)
   .nav-link
   svg {
-  color: #f97316;
+  color: #596e8a;
 }
 .app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-group
   li:nth-child(5n + 5)
   .nav-link
   svg {
-  color: #ec4899;
+  color: #596e8a;
 }
 .app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-link {
@@ -588,7 +454,7 @@
 }
 .app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-link[aria-current="page"] {
-  color: #fff;
+  color: #ffffff;
   box-shadow:
     0 6px 14px -6px rgb(var(--t-glow) / 0.7),
     inset 0 1px 0 #ffffff55;
@@ -596,7 +462,7 @@
 .app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-link[aria-current="page"]
   svg {
-  color: #fff;
+  color: #ffffff;
 }
 .app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .nav-link[aria-current="page"]::before {
@@ -628,7 +494,7 @@
 .app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .button-primary {
   box-shadow:
-    0 4px 0 #5b21b6,
+    0 4px 0 #6fa3d6,
     0 10px 20px -8px rgb(var(--t-glow) / 0.6),
     inset 0 1px 0 #ffffff55;
 }
@@ -636,7 +502,7 @@
   .button-primary:hover {
   transform: translateY(-2px);
   box-shadow:
-    0 6px 0 #5b21b6,
+    0 6px 0 #6fa3d6,
     0 14px 24px -8px rgb(var(--t-glow) / 0.65),
     inset 0 1px 0 #ffffff55;
 }
@@ -644,7 +510,7 @@
   .button-primary:active {
   transform: translateY(3px);
   box-shadow:
-    0 1px 0 #5b21b6,
+    0 1px 0 #6fa3d6,
     0 4px 8px -4px rgb(var(--t-glow) / 0.5);
 }
 .app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
@@ -666,26 +532,26 @@
 .app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .stat-grid
   > :nth-child(4n + 1) {
-  background: linear-gradient(160deg, #ffffff 30%, #f3e8ff);
-  border-color: #e9d5ff;
+  background: #ffffff;
+  border-color: #eef4fa;
 }
 .app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .stat-grid
   > :nth-child(4n + 2) {
-  background: linear-gradient(160deg, #ffffff 30%, #e0f2fe);
-  border-color: #bae6fd;
+  background: #ffffff;
+  border-color: #b7d1ea;
 }
 .app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .stat-grid
   > :nth-child(4n + 3) {
-  background: linear-gradient(160deg, #ffffff 30%, #dcfce7);
-  border-color: #bbf7d0;
+  background: #ffffff;
+  border-color: #b7d1ea;
 }
 .app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .stat-grid
   > :nth-child(4n + 4) {
-  background: linear-gradient(160deg, #ffffff 30%, #ffedd5);
-  border-color: #fed7aa;
+  background: #ffffff;
+  border-color: #b7d1ea;
 }
 .app-shell:not([data-ui="ax"])[data-role="student"]:not([data-stage="senior"])
   .stat-icon {
@@ -730,7 +596,7 @@
 
 /* Student welcome banner: floating sticker shapes */
 .page-hero[data-role="student"]:not([data-stage="senior"]) h1 {
-  background: linear-gradient(90deg, #7c3aed, #db2777 50%, #ea580c);
+  background: #6fa3d6;
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -739,7 +605,7 @@
 .page-hero[data-role="student"]:not([data-stage="senior"]) .hero-greeting {
   font-size: 1.05rem;
   font-weight: 800;
-  color: #6d28d9;
+  color: #596e8a;
 }
 .hero-wave {
   display: inline-block;
@@ -779,7 +645,7 @@
   top: 14%;
   width: 54px;
   height: 54px;
-  background: linear-gradient(135deg, #fde047, #f59e0b);
+  background: #6fa3d6;
   clip-path: polygon(
     50% 0%,
     61% 35%,
@@ -792,7 +658,7 @@
     2% 35%,
     39% 35%
   );
-  filter: drop-shadow(0 4px 6px #f59e0b66);
+  filter: drop-shadow(0 4px 6px #6fa3d666);
   animation: spin-float 9s ease-in-out infinite;
 }
 .page-hero[data-role="student"]:not([data-stage="senior"])
@@ -804,7 +670,7 @@
   width: 150px;
   height: 150px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #fbcfe8, #f472b6);
+  background: radial-gradient(circle at 35% 30%, #eef4fa, #6fa3d6);
   opacity: 0.85;
   animation: bob 6s ease-in-out infinite;
 }
@@ -817,7 +683,7 @@
   width: 34px;
   height: 34px;
   border-radius: 50%;
-  background: radial-gradient(circle at 35% 30%, #bae6fd, #38bdf8);
+  background: radial-gradient(circle at 35% 30%, #b7d1ea, #6fa3d6);
   animation: bounce 2.8s var(--ease-spring) infinite;
 }
 .page-hero[data-role="student"]:not([data-stage="senior"])
@@ -829,7 +695,7 @@
   width: 30px;
   height: 30px;
   border-radius: 9px;
-  background: linear-gradient(135deg, #6ee7b7, #10b981);
+  background: #2f4a6d;
   animation: spin-float 7s ease-in-out infinite reverse;
 }
 .page-hero[data-role="student"]:not([data-stage="senior"])
@@ -840,7 +706,7 @@
   top: 16%;
   width: 22px;
   height: 22px;
-  background: #a855f7;
+  background: #6fa3d6;
   clip-path: polygon(
     50% 0%,
     61% 35%,
@@ -925,7 +791,7 @@
   background:
     linear-gradient(90deg, var(--t-1-light), transparent 70%) top / 100% 2px
       no-repeat,
-    #fff;
+    #ffffff;
 }
 
 /* ==========================================================================
@@ -934,19 +800,19 @@
 .app-shell:not([data-ui="ax"])[data-role="parent"] h1,
 .app-shell:not([data-ui="ax"])[data-role="parent"] h2,
 .app-shell:not([data-ui="ax"])[data-role="parent"] h3 {
-  font-family: var(--font-fraunces), Georgia, "Times New Roman", serif;
+  font-family: var(--heading-font);
   font-weight: 600;
   letter-spacing: -0.015em;
-  color: #1c2a3d;
+  color: #1f3047;
 }
 .app-shell:not([data-ui="ax"])[data-role="parent"] .page-hero h1 {
   font-weight: 560;
 }
 .app-shell:not([data-ui="ax"])[data-role="parent"] .hero-greeting {
-  font-family: var(--font-fraunces), Georgia, serif;
+  font-family: var(--heading-font);
   font-style: italic;
   font-weight: 500;
-  color: #8a6a43;
+  color: #2f4a6d;
 }
 .app-shell:not([data-ui="ax"])[data-role="parent"]
   .nav-link[aria-current="page"] {
@@ -960,8 +826,8 @@
 }
 .app-shell:not([data-ui="ax"])[data-role="parent"] [data-slot="card"] {
   box-shadow:
-    0 1px 2px #3b2f1d0a,
-    0 3px 10px -4px #3b2f1d12,
+    0 1px 2px #1f30470a,
+    0 3px 10px -4px #1f304712,
     inset 0 1px 0 #ffffff;
 }
 .app-shell:not([data-ui="ax"])[data-role="parent"] .stat-card:hover,
@@ -973,10 +839,10 @@
     rotateY(var(--ry, 0deg)) translateY(-2px);
 }
 .page-hero[data-role="parent"] {
-  border-color: #e4dccd;
+  border-color: #b7d1ea;
 }
 .page-hero[data-role="parent"] .hero-art i:nth-child(-n + 3) {
-  border-color: #c7a77c40;
+  border-color: #6fa3d640;
   animation-duration: 14s;
 }
 
@@ -1016,5 +882,5 @@
 /* Selected/hovered chart bar follows the role colour. */
 .app-shell .chart-bar:hover,
 .app-shell .chart-bar[aria-pressed="true"] {
-  background: linear-gradient(180deg, var(--t-1-light), var(--t-1));
+  background: var(--t-1);
 }

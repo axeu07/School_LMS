@@ -1,0 +1,111 @@
+/* ==========================================================================
+   School brand theme
+   Every school workspace follows the colour its admin picks in School
+   Branding. The colours come from brandPalette() (services/branding-model.ts)
+   as inline variables; this file adds the deep brand-coloured sidebar.
+   ========================================================================== */
+
+.app-shell[data-theme="brand"] .person-avatar {
+  background: var(--t-1);
+}
+.app-shell[data-theme="brand"] .button-primary {
+  background: var(--t-grad);
+}
+.app-shell[data-theme="brand"] .button-primary:hover {
+  background: var(--t-grad-hover);
+}
+
+/* ---------- Deep brand sidebar ---------- */
+.app-shell[data-theme="brand"] :is(.app-sidebar, .mobile-dialog) {
+  background: var(--brand-deep);
+  color: #ffffffe6;
+  border-right: 0;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+.app-shell[data-theme="brand"] .mobile-dialog .dialog-close {
+  color: #ffffffe6;
+  border-color: #ffffff26;
+  background: transparent;
+}
+.app-shell[data-theme="brand"] .sidebar-top {
+  border-bottom-color: #ffffff14;
+}
+.app-shell[data-theme="brand"] .school-brand-text strong {
+  color: #fff;
+}
+.app-shell[data-theme="brand"] .school-brand-text small {
+  color: #ffffffb3;
+}
+.app-shell[data-theme="brand"] .collapse-toggle {
+  color: #ffffffb3;
+  background: transparent;
+  border-color: #ffffff26;
+}
+.app-shell[data-theme="brand"] .collapse-toggle:hover {
+  background: #ffffff14;
+  color: #fff;
+}
+.app-shell[data-theme="brand"] .nav-group-toggle {
+  color: #ffffffa6;
+}
+.app-shell[data-theme="brand"] .nav-group-toggle:hover,
+.app-shell[data-theme="brand"] .nav-group-toggle[aria-expanded="true"],
+.app-shell[data-theme="brand"] .nav-group-toggle[data-has-active] {
+  color: #fff;
+  background: #ffffff0d;
+}
+.app-shell[data-theme="brand"] .nav-group-count {
+  background: #ffffff1f;
+  color: #fff;
+}
+.app-shell[data-theme="brand"] .nav-divider {
+  border-top-color: #ffffff1a;
+}
+.app-shell[data-theme="brand"] .nav-link {
+  color: #ffffffd9;
+}
+.app-shell[data-theme="brand"] .nav-link svg {
+  color: inherit;
+}
+.app-shell[data-theme="brand"] .nav-link:hover {
+  background: #ffffff14;
+  color: #fff;
+}
+.app-shell[data-theme="brand"] .nav-link[aria-current="page"] {
+  background: #ffffff24;
+  color: #fff;
+  box-shadow: inset 0 0 0 1px #ffffff1a;
+  font-weight: 650;
+}
+.app-shell[data-theme="brand"] .nav-link[aria-current="page"]::before {
+  background: var(--brand-deep-soft);
+  box-shadow: none;
+}
+.app-shell[data-theme="brand"] .sidebar-footer {
+  border-top-color: #ffffff14;
+}
+.app-shell[data-theme="brand"] .sidebar-person strong {
+  color: #fff;
+}
+.app-shell[data-theme="brand"] .sidebar-person small {
+  color: #ffffffa6;
+}
+.app-shell[data-theme="brand"] .sidebar-person .person-avatar {
+  background: #fff;
+  color: var(--brand-deep);
+  box-shadow: none;
+}
+.app-shell[data-theme="brand"] .sidebar-signout {
+  color: #ffffffb3;
+}
+.app-shell[data-theme="brand"] .sidebar-signout:hover {
+  color: #fff;
+  background: #ffffff14;
+}
+.app-shell[data-theme="brand"] .sidebar-nav {
+  scrollbar-color: #ffffff2e transparent;
+}
+.app-shell[data-theme="brand"] .nav-tooltip {
+  background: var(--brand-deep);
+}

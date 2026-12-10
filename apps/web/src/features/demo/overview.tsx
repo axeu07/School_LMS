@@ -2,6 +2,8 @@
 
 import type { ComponentType } from "react";
 import type { DemoRole } from "@/types/demo";
+import { AlumniHome } from "@/features/alumni/alumni-portal";
+import { useDemo } from "./demo-context";
 import { Dashboard, DashboardSkeleton } from "./dashboard/kit";
 import { ParentDashboard } from "./dashboard/parent-dashboard";
 import { SchoolAdminDashboard } from "./dashboard/school-admin-dashboard";
@@ -31,16 +33,28 @@ const dashboards: Record<
   teacher: TeacherDashboard,
   student: StudentDashboard,
   parent: ParentDashboard,
+  // Never used: alumni get their own home (below), not the shared sources.
+  alumni: () => <AlumniHome />,
 };
 
-/** A preschool gets day-care dashboards; K-12 schools keep the ones above. */
+/**
+ * The preschool experience gets day-care dashboards. They read the care
+ * modules' records: this browser's for a demo school, the server's for a
+ * client school (4B.7, features/preschool/care-school.ts).
+ */
 const preschoolDashboards: Partial<typeof dashboards> = {
   "school-admin": PreschoolAdminDashboard,
   teacher: PreschoolTeacherDashboard,
   parent: PreschoolParentDashboard,
 };
 
+/** Phase 4C: an Alumni profile's home reads only its own portal. */
 export function RoleOverview() {
+  const { role } = useDemo();
+  return role === "alumni" ? <AlumniHome /> : <MemberOverview />;
+}
+
+function MemberOverview() {
   const sources = useDashboardSources();
   // Time-based figures need the client clock; show the layout until then.
   if (!sources.now || !sources.today) return <DashboardSkeleton />;

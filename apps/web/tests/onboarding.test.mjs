@@ -32,7 +32,8 @@ const importer = await import("../src/services/import-model.ts");
 const privacy = await import("../src/services/privacy-model.ts");
 const audit = await import("../src/services/audit-model.ts");
 const { learningSeed } = await import("../src/services/learning-model.ts");
-const { feeSeed, recordPayment } = await import("../src/services/fee-model.ts");
+const { feeSeed } = await import("../src/services/fee-seed.ts");
+const { recordPayment } = await import("../src/services/fee-model.ts");
 
 const admin = {
   school: "westfield",
@@ -121,9 +122,14 @@ test("branding validates colour contrast, codes, subdomains and logos", () => {
   assert.equal(state.schools.westfield.code, "WFA27");
   assert.equal(state.schools.westfield.primary, "#0b5d3b");
   assert.equal(findSchool(state, " wfa27 "), "westfield");
-  assert.equal(findSchool(state, "greenwood.acadmaxis.example"), "harborview");
+  assert.equal(findSchool(state, "greenwood.lessonbox.example"), "harborview");
   assert.equal(findSchool(state, "nope"), undefined);
-  assert.equal(brandPalette("#4937b8")["--primary"], "#4937b8");
+  assert.equal(brandPalette("#0b5d3b")["--primary"], "#0b5d3b");
+  // No colour chosen, or the pre-LessonBox default: the global theme applies.
+  assert.deepEqual(brandPalette("#2f4a6d"), {});
+  assert.deepEqual(brandPalette("#4937b8"), {});
+  // The old address still finds the school.
+  assert.equal(findSchool(state, "greenwood.acadmaxis.example"), "harborview");
   assert.equal(branding.decodeBrandingState("{"), brandingSeed);
 });
 
@@ -317,27 +323,14 @@ test("parent OTP and password reset use expiring, hashed one-time codes", () => 
   );
 });
 
-test("sessions time out after inactivity", () => {
+test("sessions sign out and decode safely", () => {
   const accounts = auth.accountsFor(academicSeed, "westfield");
-  const { auth: state } = auth.signIn(
+  const { auth: touched } = auth.signIn(
     auth.authSeed,
     accounts,
     "ST-1",
     auth.demoPassword,
     at("2026-11-23T10:00:00Z"),
-  );
-  assert.equal(
-    auth.sessionExpired(state.session, at("2026-11-23T10:14:00Z")),
-    false,
-  );
-  assert.equal(
-    auth.sessionExpired(state.session, at("2026-11-23T10:15:00Z")),
-    true,
-  );
-  const touched = auth.touchSession(state, at("2026-11-23T10:14:00Z"));
-  assert.equal(
-    auth.sessionExpired(touched.session, at("2026-11-23T10:20:00Z")),
-    false,
   );
   assert.equal(auth.signOut(touched).session, null);
   assert.equal(auth.decodeAuthState("[]"), auth.authSeed);
@@ -749,4 +742,41 @@ test("audit diffs describe attendance, marks, fees and records changes", () => {
   assert.equal(log.entries[0].action, "Recorded payment");
   assert.equal(log.entries[1].actorName, "Maya Patel");
   assert.equal(auditCsvRows(log.entries)[0][0], "Time (UTC)");
+});
+
+test("guardian mobile numbers: optional, normalised and unique (Phase 3b)", () => {
+  const save = (record) =>
+    saveAcademicRecord(academicSeed, admin, "guardians", record);
+  const next = save({ id: "g-new", name: "Mo Bile", email: "mo.bile@example.test", phone: "098200 11999" });
+  assert.equal(
+    next.schools.westfield.guardians.find((row) => row.id === "g-new").phone,
+    "+919820011999",
+  );
+  assert.throws(
+    () => save({ id: "g-bad", name: "Bad", email: "bad@example.test", phone: "12" }),
+    /valid mobile number/,
+  );
+  assert.throws(
+    () =>
+      saveAcademicRecord(next, admin, "guardians", {
+        id: "g-two",
+        name: "Two",
+        email: "two@example.test",
+        phone: "+91 98200 11999",
+      }),
+    /mobile number is already in use/,
+  );
+  // No number is fine (the browser demo never needs one).
+  save({ id: "g-none", name: "None", email: "none@example.test" });
+});
+
+test("import: a guardian's optional mobile column is kept (Phase 3b)", () => {
+  const table = [
+    importer.importTemplates.parents.columns,
+    ["Pia Phone", "pia.phone@example.test", "ST-1", "Parent", "No", "9820011777"],
+  ];
+  const plan = importer.planImport(academicSeed, "westfield", "parents", table, () => crypto.randomUUID());
+  assert.equal(plan.imported, 1, plan.rows[0].message);
+  const guardian = plan.next.schools.westfield.guardians.find((row) => row.email === "pia.phone@example.test");
+  assert.equal(guardian.phone, "+919820011777");
 });

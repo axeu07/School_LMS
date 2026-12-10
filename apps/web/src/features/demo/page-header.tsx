@@ -38,6 +38,7 @@ export function PageHeader({
     teacher: "Good to see you, " + data.person.name,
     "school-admin": "Welcome back, " + firstName,
     parent: "Welcome, " + firstName,
+    alumni: "Welcome back, " + firstName + ". Good to have you with us.",
     "super-admin": "",
   }[role];
   // Design-system workspaces: one line, "Group / Title", no help sentence

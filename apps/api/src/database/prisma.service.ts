@@ -2,6 +2,7 @@ import { Injectable, type OnApplicationShutdown } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { PrismaPg } from "@prisma/adapter-pg";
 import { PrismaClient } from "../generated/prisma/client";
+import { forSchool, type SchoolDb } from "../common/tenant/tenant-scope";
 
 @Injectable()
 export class PrismaService implements OnApplicationShutdown {
@@ -30,6 +31,20 @@ export class PrismaService implements OnApplicationShutdown {
       });
     }
     return this.client;
+  }
+
+  /** A client limited to one school (see common/tenant/tenant-scope.ts). */
+  forSchool(schoolId: string): SchoolDb {
+    return forSchool(this.db, schoolId);
+  }
+
+  /**
+   * The school-scoped client for a request. Throws for a platform session,
+   * which has no school to act in.
+   */
+  forRequest(auth: { schoolId: string | null }): SchoolDb {
+    if (!auth.schoolId) throw new Error("This request has no school.");
+    return this.forSchool(auth.schoolId);
   }
 
   async checkConnection(): Promise<void> {

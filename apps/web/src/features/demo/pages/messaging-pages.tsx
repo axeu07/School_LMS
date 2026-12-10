@@ -40,6 +40,7 @@ import {
   type MessageTopic,
 } from "@/services/messaging-model";
 import { useDemo } from "../demo-context";
+import { useIsClientSchool } from "../school-modules";
 import { EmptyState, StatCards } from "../dashboard-widgets";
 import { FormDialog, type FormConfig } from "../form-dialog";
 import { formatDate, newId } from "../format";
@@ -86,6 +87,9 @@ function Loading() {
 }
 
 function LocalDemoNote() {
+  // A client school's messages are saved on the server.
+  const client = useIsClientSchool();
+  if (client) return null;
   return (
     <p className="msg-demo-note" role="note">
       <Info size={16} aria-hidden="true" />
@@ -946,7 +950,9 @@ export function AdminCommunication() {
             <ul className="comm-notices">
               {notices.map((item) => (
                 <li key={item.id}>
-                  <span className="comm-tile"><Megaphone size={15} aria-hidden="true" /></span>
+                  <span className="comm-tile">
+                    <Megaphone size={15} aria-hidden="true" />
+                  </span>
                   <strong>{item.name}</strong>
                   <span className="comm-chip">
                     {item.audience === "All" ? "Everyone" : item.audience + "s"}
@@ -954,7 +960,9 @@ export function AdminCommunication() {
                       ? " · " + sectionName(records, item.section)
                       : ""}
                   </span>
-                  <span className="comm-chip comm-chip-status">{item.status}</span>
+                  <span className="comm-chip comm-chip-status">
+                    {item.status}
+                  </span>
                 </li>
               ))}
             </ul>
@@ -974,16 +982,37 @@ export function AdminCommunication() {
         >
           <ul className="msg-policy comm-rules">
             <li>
-              <span className="comm-tile"><ShieldCheck size={16} aria-hidden="true" /></span>
-              <span><strong>Counts only</strong><small>Admins never see subjects or message text.</small></span>
+              <span className="comm-tile">
+                <ShieldCheck size={16} aria-hidden="true" />
+              </span>
+              <span>
+                <strong>Counts only</strong>
+                <small>Admins never see subjects or message text.</small>
+              </span>
             </li>
             <li>
-              <span className="comm-tile"><Lock size={16} aria-hidden="true" /></span>
-              <span><strong>Access needs two approvals</strong><small>Documented request, second approver, time limit, audit log. Server-side only.</small></span>
+              <span className="comm-tile">
+                <Lock size={16} aria-hidden="true" />
+              </span>
+              <span>
+                <strong>Access needs two approvals</strong>
+                <small>
+                  Documented request, second approver, time limit, audit log.
+                  Server-side only.
+                </small>
+              </span>
             </li>
             <li>
-              <span className="comm-tile"><Info size={16} aria-hidden="true" /></span>
-              <span><strong>Role-limited views</strong><small>Parents see their children, teachers their students. Students see none.</small></span>
+              <span className="comm-tile">
+                <Info size={16} aria-hidden="true" />
+              </span>
+              <span>
+                <strong>Role-limited views</strong>
+                <small>
+                  Parents see their children, teachers their students. Students
+                  see none.
+                </small>
+              </span>
             </li>
           </ul>
         </SectionCard>

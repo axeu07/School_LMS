@@ -7,7 +7,11 @@ import {
 } from "@nestjs/common";
 import { PrismaService } from "../database/prisma.service";
 import type { AuthContext } from "../modules/auth/auth.types";
-import { CurrentAuth, RequirePermissions } from "../modules/auth/decorators";
+import {
+  AllowPlatform,
+  CurrentAuth,
+  RequirePermissions,
+} from "../modules/auth/decorators";
 
 @Controller("audit-events")
 export class AuditController {
@@ -18,6 +22,7 @@ export class AuditController {
    * school's events and platform events.
    */
   @RequirePermissions("audit.read")
+  @AllowPlatform()
   @Get()
   async list(
     @CurrentAuth() auth: AuthContext,

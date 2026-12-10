@@ -118,3 +118,25 @@ test("role permissions keep each role to its own side", () => {
   assert.equal(primaryRole(["parent", "teacher"]), "teacher");
   assert.equal(primaryRole(["unknown"]), undefined);
 });
+
+test("rate-limit keys: sign-ins per account, refreshes per session", () => {
+  const {
+    accountTracker,
+  } = require("../dist/common/security/request-tracking.js");
+  const track = accountTracker("x".repeat(32));
+  const request = (body, cookie) => ({
+    ip: "10.0.0.1",
+    headers: cookie ? { cookie } : {},
+    body,
+  });
+  const a = track(request({}, "acadmaxis_rt=first"));
+  const b = track(request({}, "theme=dark; acadmaxis_rt=second"));
+  assert.match(a, /^session:/);
+  assert.notEqual(a, b, "two sessions behind one address don't share a limit");
+  assert.equal(track(request({})), "ip:10.0.0.1");
+  // A sign-in attempt is keyed by its account even with a cookie attached.
+  assert.match(
+    track(request({ identifier: "a@example.test" }, "acadmaxis_rt=x")),
+    /^ip:10\.0\.0\.1:account:/,
+  );
+});

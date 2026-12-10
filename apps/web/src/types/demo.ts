@@ -4,6 +4,8 @@ export const demoRoles = [
   "teacher",
   "student",
   "parent",
+  // Phase 4C: former students and staff (client schools; a sample in the demo).
+  "alumni",
 ] as const;
 
 export type DemoRole = (typeof demoRoles)[number];

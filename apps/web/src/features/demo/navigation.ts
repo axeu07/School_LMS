@@ -41,16 +41,12 @@ import {
   TrendingUp,
   Users,
   UsersRound,
+  UserCog,
   Zap,
   type LucideIcon,
 } from "lucide-react";
-import type { DemoRole, SchoolId } from "@/types/demo";
-import {
-  demoSchools,
-  isPreschool,
-  preschool,
-  sectionHidden,
-} from "@/features/preschool/config";
+import type { DemoRole } from "@/types/demo";
+import { preschoolPageNames } from "@/features/preschool/config";
 
 /**
  * "live" pages use the shared demo records and working actions.
@@ -92,7 +88,7 @@ const doubtBoard = (description: string) => ({
   ],
 });
 
-/** The complete K-12 menu. Preschool mode hides parts of it (see below). */
+/** The K-12 menu. The care pages are added below. */
 export const fullNavigation: Record<DemoRole, NavGroup[]> = {
   "super-admin": [
     dashboard("Platform health, schools and subscriptions at a glance."),
@@ -203,6 +199,35 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
           FileUp,
           "Upload students, teachers and parents from an Excel or CSV template.",
         ),
+        item(
+          "exits",
+          "Exits & Graduation",
+          DoorOpen,
+          "Graduate final-year classes, record exits and rejoining.",
+        ),
+      ],
+    },
+    {
+      label: "Alumni",
+      items: [
+        item(
+          "alumni",
+          "Alumni Directory",
+          UsersRound,
+          "Former students and staff, their self-reported profiles and statistics.",
+        ),
+        item(
+          "alumni-community",
+          "Alumni Events & Mentoring",
+          HeartHandshake,
+          "Announcements, events, reunions and requests for help.",
+        ),
+        item(
+          "alumni-import",
+          "Import Alumni",
+          FileUp,
+          "Add historical alumni from a checked CSV file.",
+        ),
       ],
     },
     {
@@ -309,6 +334,12 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
           "School Branding",
           Palette,
           "Logo, colours, school code and the sign-in page.",
+        ),
+        item(
+          "roles",
+          "Roles & Permissions",
+          UserCog,
+          "Built-in roles, custom roles and who holds them.",
         ),
         item(
           "privacy",
@@ -510,6 +541,19 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
       ],
     },
   ],
+  alumni: [
+    dashboard("News, events and ways to stay in touch with your school."),
+    {
+      label: "Alumni",
+      items: [
+        item("alumni-profile", "My Profile", UsersRound, "What you do now, and how you can help."),
+        item("alumni-events", "Events & News", CalendarDays, "Reunions, events and school announcements."),
+        item("alumni-opportunities", "Mentoring & Opportunities", BriefcaseBusiness, "Requests from the school you can help with."),
+        item("alumni-network", "Fellow Alumni", Network, "Alumni who chose to be listed."),
+        item("alumni-privacy", "Privacy & Sign-in", ShieldCheck, "Visibility, consent, your data and long-term sign-in."),
+      ],
+    },
+  ],
   parent: [
     dashboard("Your child's attendance, homework and results."),
     {
@@ -568,6 +612,12 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
           "Consent & Privacy",
           ShieldCheck,
           "Your consent choices, and copies or deletion of your child's data.",
+        ),
+        item(
+          "alumni-profile",
+          "Alumni Profile",
+          GraduationCap,
+          "Manage a former student's alumni profile until they turn 18.",
         ),
       ],
     },
@@ -702,29 +752,26 @@ const preschoolGroups: Partial<Record<DemoRole, NavGroup>> = {
   },
 };
 
-function preschoolNavigation(role: DemoRole, school: SchoolId): NavGroup[] {
-  const groups = fullNavigation[role]
-    .map((group) => ({
-      ...group,
-      items: group.items
-        .filter((entry) => !sectionHidden(role, entry.slug, school))
-        .map((entry) => ({
+/**
+ * A role's menu: every page, including the care pages, which are modules
+ * like any other. Which of them a school gets is decided by its modules (see
+ * school-modules.ts), never by naming the school. In the preschool
+ * experience the care pages sit right below the dashboard (they are what
+ * families use most) and some pages get friendlier names.
+ */
+export function navigationFor(role: DemoRole, preschool = false): NavGroup[] {
+  const groups = fullNavigation[role].map((group) => ({
+    ...group,
+    items: preschool
+      ? group.items.map((entry) => ({
           ...entry,
-          ...preschool.renamed[role + "/" + entry.slug],
-        })),
-    }))
-    .filter((group) => group.items.length);
-  const extra = preschoolGroups[role];
-  if (!extra || !groups.length) return groups;
-  // Care pages sit right below the dashboard: they are what families use most.
-  return [groups[0], extra, ...groups.slice(1)];
-}
-
-/** The menu a role sees in one school: preschool menus or the full K-12 LMS. */
-export function navigationFor(role: DemoRole, school: SchoolId): NavGroup[] {
-  return isPreschool(school)
-    ? preschoolNavigation(role, school)
-    : fullNavigation[role];
+          ...preschoolPageNames[role + "/" + entry.slug],
+        }))
+      : group.items,
+  }));
+  const care = preschoolGroups[role];
+  if (!care) return groups;
+  return preschool ? [groups[0], care, ...groups.slice(1)] : [...groups, care];
 }
 
 export function roleHref(role: DemoRole, slug = "") {
@@ -733,22 +780,13 @@ export function roleHref(role: DemoRole, slug = "") {
 
 type NavEntry = NavItem & { group: string };
 
-/**
- * A role's pages in one school. Without a school: every page the role has in
- * any demo school, so each one gets a static route.
- */
-export function navItems(role: DemoRole, school?: SchoolId): NavEntry[] {
-  const flat = (groups: NavGroup[]) =>
-    groups.flatMap((group) =>
-      group.items.map((entry) => ({ ...entry, group: group.label })),
-    );
-  if (school) return flat(navigationFor(role, school));
-  const seen = new Set<string>();
-  return demoSchools
-    .flatMap((id) => flat(navigationFor(role, id)))
-    .filter((entry) => !seen.has(entry.slug) && !!seen.add(entry.slug));
+/** A role's pages (every page, so each one gets a static route). */
+export function navItems(role: DemoRole, preschool = false): NavEntry[] {
+  return navigationFor(role, preschool).flatMap((group) =>
+    group.items.map((entry) => ({ ...entry, group: group.label })),
+  );
 }
 
-export function findNavItem(role: DemoRole, slug: string, school?: SchoolId) {
-  return navItems(role, school).find((entry) => entry.slug === slug);
+export function findNavItem(role: DemoRole, slug: string, preschool = false) {
+  return navItems(role, preschool).find((entry) => entry.slug === slug);
 }

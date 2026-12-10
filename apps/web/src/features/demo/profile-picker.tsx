@@ -5,11 +5,8 @@ import { useRouter } from "next/navigation";
 import { BookOpenText } from "lucide-react";
 import { Brand } from "@/components/common/brand";
 import { roleProfiles } from "@/mocks/academics";
-import {
-  demoSchools,
-  isPreschool,
-  roleHidden,
-} from "@/features/preschool/config";
+import { demoSchools, demoView, roleHidden } from "@/features/preschool/config";
+import { productCatalog } from "@/services/product-model";
 import { schools } from "@/mocks/schools";
 import { demoRoles, type DemoRole, type SchoolId } from "@/types/demo";
 import { DemoBanner, roleIcons } from "./demo-ui";
@@ -39,9 +36,13 @@ const groups: { id: string; title: string; note: string; cards: Card[] }[] = [
     return {
       id: school,
       title: info.name,
-      note: isPreschool(school)
-        ? info.location + " · Preschool: parents, teachers and the office"
-        : info.location + " · Nursery to Class 12: the full school LMS",
+      note:
+        info.location +
+        " · " +
+        productCatalog[demoView(school).product].label +
+        (demoView(school).preschool
+          ? ": parents, teachers and the office"
+          : ": Nursery to Class 12"),
       cards: demoRoles
         .filter((role) => role !== "super-admin" && !roleHidden(role, school))
         .flatMap<Card>((role) =>
@@ -56,7 +57,7 @@ const groups: { id: string; title: string; note: string; cards: Card[] }[] = [
   }),
   {
     id: "platform",
-    title: "ACADMAXIS platform",
+    title: "LessonBox platform",
     note: "Every school on the platform",
     cards: [{ role: "super-admin", senior: false }],
   },
@@ -88,7 +89,7 @@ export function ProfilePicker() {
         <DemoBanner />
         <h1>Choose your demo profile.</h1>
         <p>
-          Step into a fictional workspace and see ACADMAXIS from a different
+          Step into a fictional workspace and see LessonBox from a different
           perspective.
         </p>
         {groups.map((group) => (
@@ -125,7 +126,7 @@ export function ProfilePicker() {
                         ? "A calm, book-like study space for board-exam years (Class 9 and above)."
                         : student
                           ? "A bright, playful space for younger learners (up to Class 8)."
-                          : (isPreschool(card.school) &&
+                          : (demoView(card.school).preschool &&
                               preschoolDescriptions[role]) ||
                             profile.description}
                     </span>

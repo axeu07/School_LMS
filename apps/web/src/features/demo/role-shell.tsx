@@ -12,11 +12,18 @@ import { syncReminders } from "@/services/calendar-model";
 import { updateCommunicationState } from "@/services/communication-store";
 import { setAuditActor } from "@/services/audit-store";
 import { useSchoolBranding } from "@/services/branding-store";
+import { presetOf } from "@/services/branding-model";
 import { isPlayfulWorkspace } from "@/services/student-stage";
 import { brandStyle } from "../brand/school-brand";
 import { SessionGuard } from "./session-guard";
-import { preschool } from "@/features/preschool/config";
+import {
+  ClientSchoolGate,
+  SupportBanner,
+  SyncErrorNotice,
+  useApiSession,
+} from "./api-session-ui";
 import { UrgentBanner } from "@/features/preschool/emergency";
+import { useModuleOn } from "./school-modules";
 
 /** Persistent layout: stays mounted while nested role routes change. */
 export function RoleShell({
@@ -27,16 +34,18 @@ export function RoleShell({
   children: ReactNode;
 }) {
   return (
-    <DemoProvider
-      role={role}
-      fallback={
-        <main className="route-message">
-          <EmptyState>This demo workspace is unavailable.</EmptyState>
-        </main>
-      }
-    >
-      <Shell role={role}>{children}</Shell>
-    </DemoProvider>
+    <ClientSchoolGate role={role}>
+      <DemoProvider
+        role={role}
+        fallback={
+          <main className="route-message">
+            <EmptyState>This demo workspace is unavailable.</EmptyState>
+          </main>
+        }
+      >
+        <Shell role={role}>{children}</Shell>
+      </DemoProvider>
+    </ClientSchoolGate>
   );
 }
 
@@ -47,9 +56,26 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
     records,
     data,
     stage,
-    preschool: care,
+    preschool,
+    browserRecords,
   } = useDemo();
+  // Urgent alerts come from the Emergency module (4B.5): the browser demo's
+  // records for demo schools, the server's for client schools.
+  // An Alumni profile has no current-member alerts (Phase 4C).
+  const emergency = useModuleOn(role, "emergency") && role !== "alumni";
   const branding = useSchoolBranding(schoolId);
+  // A school with a ready-made look (branding.preset, set by the platform
+  // team) wears it: "oak-ivy" is the Oak & Ivy website theme. The browser
+  // demo's preschool wears it too. Every other school workspace follows the
+  // school's own brand colour. The platform console always uses the
+  // LessonBox theme.
+  const theme =
+    role !== "super-admin" &&
+    (presetOf(branding) === "oak-ivy" || (preschool && browserRecords))
+      ? "oak-ivy"
+      : "brand";
+  const designSystem = !isPlayfulWorkspace(stage);
+  const apiSession = useApiSession(role);
   const personName = data.person.name;
   // Every saved change is attributed to whoever is using this workspace.
   useEffect(() => {
@@ -78,13 +104,16 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
       // Every workspace uses the ACADMAXIS design system (admin-ui.css,
       // docs/ui-redesign/design-system.md) except students up to Class 8,
       // who keep the playful theme in role-themes.css.
-      data-ui={isPlayfulWorkspace(stage) ? undefined : "ax"}
-      data-theme={care && role !== "super-admin" ? "oak-ivy" : undefined}
+      data-ui={designSystem ? "ax" : undefined}
+      data-theme={
+        theme === "oak-ivy" ? theme : designSystem ? undefined : theme
+      }
       data-collapsed={collapsed ? "true" : undefined}
-      // School colours (from the logo) everywhere except the platform and the
-      // playful workspace, which keeps its own theme colours.
+      // School colours (from the logo) everywhere except the platform, the
+      // playful workspace (its own theme colours) and a ready-made look
+      // (oak-ivy.css sets its own colours).
       style={
-        role === "super-admin" || isPlayfulWorkspace(stage)
+        role === "super-admin" || !designSystem || theme === "oak-ivy"
           ? undefined
           : brandStyle(branding)
       }
@@ -102,7 +131,9 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
       </aside>
       <div className="dashboard-stage">
         <DashboardHeader onOpenMenu={() => menu.current?.showModal()} />
-        {care && <UrgentBanner />}
+        {apiSession?.api?.support && <SupportBanner session={apiSession} />}
+        <SyncErrorNotice />
+        {emergency && <UrgentBanner />}
         <main
           id="main-content"
           className="dashboard-main"
@@ -130,7 +161,8 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
         </button>
         <Sidebar role={role} onNavigate={() => menu.current?.close()} />
       </dialog>
-      {(!care || preschool.showAssistant) && <ChatAssistant key={scopeKey} />}
+      {/* The assistant answers K-12 questions (homework, doubts, leads). */}
+      {!preschool && <ChatAssistant key={scopeKey} />}
     </div>
   );
 }

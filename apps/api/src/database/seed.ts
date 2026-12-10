@@ -2,7 +2,7 @@ import "reflect-metadata";
 import { resolve } from "node:path";
 import { config } from "dotenv";
 import { PrismaPg } from "@prisma/adapter-pg";
-import { PrismaClient } from "../generated/prisma/client";
+import { Prisma, PrismaClient } from "../generated/prisma/client";
 import { hashPassword } from "../modules/auth/password";
 import {
   permissionCatalog,
@@ -77,7 +77,9 @@ async function main() {
         email: data.email ?? null,
         phone: data.phone ?? null,
         displayName: data.name,
-        platformRole: data.platform ? ("SUPER_ADMIN" as const) : null,
+        // The seeded platform owner is the Platform Owner, who alone may add
+        // or remove Super Admins.
+        platformRole: data.platform ? ("PLATFORM_OWNER" as const) : null,
         isActive: true,
         ...password,
       };
@@ -89,23 +91,43 @@ async function main() {
     await upsertUser({ ...platformOwner, canSignIn: true, platform: true });
 
     for (const source of seedSchools) {
+      // Restores the demo school as the web demo shows it (name, branding,
+      // plan and status), like the rest of this seed.
+      const account = {
+        code: source.code,
+        name: source.name,
+        theme: source.theme,
+        subdomain: source.theme.subdomain,
+        location: source.location,
+        plan: source.plan,
+        status: source.status,
+        featureOverrides: source.featureOverrides ?? {},
+        // The demo school's product, with its defaults (no stored module
+        // or experience choices), as the browser demo shows it.
+        productType: source.productType,
+        moduleSwitches: Prisma.DbNull,
+        experience: Prisma.DbNull,
+        // Demo schools keep their records in the browser demo only.
+        isDemo: true,
+        isActive: true,
+      };
       const school = await db.school.upsert({
         where: { slug: source.slug },
-        create: {
-          slug: source.slug,
-          code: source.code,
-          name: source.name,
-          theme: source.theme,
-        },
-        update: { code: source.code, name: source.name, theme: source.theme },
+        create: { slug: source.slug, ...account },
+        update: account,
       });
 
       const roleIds = new Map<string, string>();
       for (const code of schoolRoles) {
         const role = await db.role.upsert({
           where: { schoolId_code: { schoolId: school.id, code } },
-          create: { schoolId: school.id, code, name: roleNames[code] },
-          update: { name: roleNames[code], isActive: true },
+          create: {
+            schoolId: school.id,
+            code,
+            name: roleNames[code],
+            baseRole: code,
+          },
+          update: { name: roleNames[code], baseRole: code, isActive: true },
         });
         roleIds.set(code, role.id);
         const wanted = rolePermissions[code].map((p) => permissionIds.get(p)!);
@@ -125,6 +147,32 @@ async function main() {
           skipDuplicates: true,
         });
       }
+
+      // Demo accounts from an earlier build (e.g. westfield.teacher@…) are
+      // renamed to the current prefix, not duplicated. Only an account that
+      // belongs to this demo school is renamed, and never onto an address
+      // that is already taken.
+      if (source.legacyEmailPrefix)
+        for (const person of source.people) {
+          if (!person.email) continue;
+          const legacy = person.email.replace(
+            /^[^.]+\./,
+            source.legacyEmailPrefix + ".",
+          );
+          const old = await db.user.findUnique({ where: { email: legacy } });
+          if (!old) continue;
+          const member = await db.schoolMembership.findUnique({
+            where: { schoolId_userId: { schoolId: school.id, userId: old.id } },
+          });
+          const taken = await db.user.findUnique({
+            where: { email: person.email },
+          });
+          if (member && !taken)
+            await db.user.update({
+              where: { id: old.id },
+              data: { email: person.email },
+            });
+        }
 
       const memberships = new Map<string, string>();
       for (const person of source.people) {

@@ -2,15 +2,24 @@
 
 import { createContext, useContext, type ReactNode } from "react";
 import { academicRecords, roleProfiles } from "@/mocks/academics";
-import { getAcademicDashboard } from "@/services/academic-dashboard";
+import {
+  getAcademicDashboard,
+  type ClientWorkspace,
+} from "@/services/academic-dashboard";
+import { useAuthState } from "@/services/auth-store";
+import { useSchoolBranding } from "@/services/branding-store";
+import { initials } from "@/services/branding-model";
+import { getClientSchool } from "@/services/local-store";
 import type { AcademicSchool } from "@/services/academic-model";
 import { useAcademicState } from "@/services/academic-store";
+import { useServerChildren } from "@/services/server-children";
 import type { AssignmentActor } from "@/services/assignment-model";
 import { listDemoSchools } from "@/services/demo-service";
 import {
   demoSchools,
-  isPreschool,
   roleHidden,
+  workspaceView,
+  type ProductView,
 } from "@/features/preschool/config";
 import { studentStage, type StudentStage } from "@/services/student-stage";
 import type { DemoRole, School, SchoolId } from "@/types/demo";
@@ -21,6 +30,7 @@ import {
   usePreference,
 } from "./preferences";
 import { useWorkspaceSession } from "./session-guard";
+import { pageModules, ProductViewContext } from "./school-modules";
 
 /**
  * The demo schools a role can open: the preschool and Greenwood Public School,
@@ -40,8 +50,15 @@ export type DemoContextValue = {
   schools: readonly School[];
   school: School;
   schoolId: SchoolId;
-  /** The selected school runs as a preschool (care pages, no K-12 tools). */
+  /** The school's product, modules and experience (never its name). */
+  view: ProductView;
+  /** The preschool experience (care dashboards, preschool page names). */
   preschool: boolean;
+  /**
+   * The school's records live in this browser (a demo school). The care
+   * modules exist only here, so a client school never sees their demo data.
+   */
+  browserRecords: boolean;
   /** Shared academic records for the selected school. */
   records: AcademicSchool;
   data: DashboardData;
@@ -82,10 +99,30 @@ export function DemoProvider({
     schoolPreferenceKey,
     defaultSchool,
   );
+  // A client school (records on the server) signed in for this role.
+  const { session: signedIn } = useAuthState();
+  const clientSlug =
+    signedIn?.api?.client &&
+    signedIn.role === role &&
+    getClientSchool() === signedIn.school
+      ? (signedIn.school as SchoolId)
+      : null;
   const schoolId: SchoolId =
-    schools.find(({ id }) => id === schoolPreference)?.id ?? defaultSchool;
+    clientSlug ??
+    schools.find(({ id }) => id === schoolPreference)?.id ??
+    defaultSchool;
+  const clientBranding = useSchoolBranding(schoolId);
   const [childId, setChild] = usePreference(childPreferenceKey(schoolId), "");
   const records = useAcademicState().schools[schoolId];
+  // A client school's parent: the switcher offers the children the server
+  // links to this profile (GET /me/children), and a remembered choice that
+  // isn't one of them falls back to the first.
+  const serverChildren = useServerChildren(!!clientSlug && role === "parent");
+  const shownChild = serverChildren
+    ? serverChildren.some((item) => item.id === childId)
+      ? childId
+      : (serverChildren[0]?.id ?? "")
+    : childId;
   // A signed-in student sees their own records; in demo mode the profile
   // picker chooses between the Class 8 and Class 10 demo students.
   const session = useWorkspaceSession(role, schoolId);
@@ -94,20 +131,59 @@ export function DemoProvider({
     ?.senior.id;
   const studentId =
     session?.person ?? (studentChoice === "senior" ? (senior ?? "") : "");
-  const data = getAcademicDashboard(
-    role,
-    schoolId,
-    records,
-    role === "student" ? studentId : childId,
-  );
+  const client: ClientWorkspace | undefined =
+    clientSlug && records && signedIn
+      ? {
+          school: {
+            id: clientSlug,
+            name: clientBranding?.displayName ?? signedIn.name,
+            initials: initials(clientBranding?.displayName ?? ""),
+            location: "",
+            students: records.students.length,
+            teachers: records.teachers.filter((t) => t.status === "Active")
+              .length,
+            classes: records.sections.filter((s) => s.status === "Active")
+              .length,
+            attendance: 0,
+            plan: "",
+            status: "Active",
+          },
+          person: {
+            id: signedIn.person,
+            schoolId: clientSlug,
+            name: signedIn.name,
+          },
+        }
+      : undefined;
+  const dashboard = records
+    ? getAcademicDashboard(
+        role,
+        schoolId,
+        records,
+        role === "student" ? studentId : shownChild,
+        client,
+      )
+    : undefined;
+  const data =
+    dashboard && serverChildren
+      ? {
+          ...dashboard,
+          children: serverChildren.flatMap((item) =>
+            dashboard.children.filter((child) => child.id === item.id),
+          ),
+        }
+      : dashboard;
   if (!data) return fallback;
+  const view = workspaceView(role, schoolId, signedIn);
   const value: DemoContextValue = {
     role,
     profile: roleProfiles[role],
-    schools,
+    schools: client ? [client.school] : schools,
     school: data.school,
     schoolId,
-    preschool: isPreschool(schoolId),
+    view,
+    preschool: view.preschool,
+    browserRecords: !client,
     records,
     data,
     actor: {
@@ -115,6 +191,7 @@ export function DemoProvider({
       school: schoolId,
       person: data.person.id,
       child: data.child?.id,
+      modulesOff: pageModules.filter((key) => !view.moduleOn(key)),
     },
     scopeKey:
       schoolId +
@@ -129,5 +206,11 @@ export function DemoProvider({
     setSchool,
     setChild,
   };
-  return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;
+  return (
+    <DemoContext.Provider value={value}>
+      <ProductViewContext.Provider value={view}>
+        {children}
+      </ProductViewContext.Provider>
+    </DemoContext.Provider>
+  );
 }

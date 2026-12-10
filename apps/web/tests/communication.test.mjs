@@ -163,8 +163,16 @@ test("parents see only their selected linked child's calendar", () => {
   // Linked records keep stable keys and never duplicate.
   const list = keys(parent0);
   assert.equal(new Set(list).size, list.length);
-  // Preschool mode hides homework, so its deadlines leave the calendar too.
-  assert.ok(!list.includes("assignment:westfield-class-0-practice"));
+  // With Assignments switched off for the school (the preschool's product
+  // default), its deadlines leave the calendar too; with it on, they show.
+  const preschoolParent = {
+    ...parent0,
+    modulesOff: ["assignments", "results"],
+  };
+  assert.ok(
+    !keys(preschoolParent).includes("assignment:westfield-class-0-practice"),
+  );
+  assert.ok(list.includes("assignment:westfield-class-0-practice"));
   assert.ok(list.includes("ptm:westfield-booking-0"));
   assert.ok(!keys(parent1).includes("ptm:westfield-booking-0"));
 });

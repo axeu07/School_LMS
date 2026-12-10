@@ -10,7 +10,6 @@ import { sha256 } from "./hash";
  */
 
 export const demoPassword = "Demo@1234";
-export const sessionTimeoutMinutes = 15;
 export const lockAfterFailures = 5;
 export const lockMinutes = 5;
 export const codeMinutes = 10;
@@ -38,6 +37,38 @@ export type Session = {
   method: SignInMethod;
   signedInAt: string;
   lastActive: string;
+  /** Signed in through the API (see services/api-session.ts). */
+  api?: {
+    userId: string;
+    schoolCode: string;
+    /** May switch to the platform console. */
+    canUsePlatform: boolean;
+    /** May add and remove Super Admins. */
+    isPlatformOwner?: boolean;
+    /** Modules switched on for the school; others are hidden and blocked. */
+    modules?: string[];
+    /** The school's product (it sets defaults only). */
+    product?: "school" | "preschool" | "custom" | null;
+    /** Who signs in at the school and its dashboard. */
+    experience?: {
+      signInRoles: ("teacher" | "student" | "parent")[];
+      dashboard: "standard" | "preschool";
+    } | null;
+    /** A client school: its records live on the server. */
+    client?: boolean;
+    /** The person's record ID in the school's people lists. */
+    membershipId?: string | null;
+    /** The profile (one of the person's roles) this session acts as. */
+    profileId?: string | null;
+    /** The role's name, e.g. "Teacher" or a custom role's name. */
+    roleName?: string;
+    /** School permissions (custom roles may hold fewer than the defaults). */
+    permissions?: string[];
+    /** A custom role: only the pages its permissions allow are shown. */
+    customRole?: boolean;
+    /** A Super Admin supporting this school. */
+    support?: { reason: string; endsAt: string };
+  };
 };
 type CodeEntry = {
   hash: string;
@@ -334,12 +365,12 @@ export function requestCode(
     text:
       purpose === "otp"
         ? code +
-          " is your ACADMAXIS sign-in code. It expires in " +
+          " is your LessonBox sign-in code. It expires in " +
           codeMinutes +
           " minutes. Don't share it with anyone."
         : "Use code " +
           code +
-          " to reset your ACADMAXIS password. It expires in " +
+          " to reset your LessonBox password. It expires in " +
           codeMinutes +
           " minutes.",
     at: iso(now),
@@ -447,20 +478,13 @@ export function resetPassword(
           school: account!.school,
           channel: "Email" as const,
           to: account!.email,
-          text: "Your ACADMAXIS password was changed. If this wasn't you, contact your school office.",
+          text: "Your LessonBox password was changed. If this wasn't you, contact your school office.",
           at: iso(now),
         },
         ...result.auth.outbox,
       ].slice(0, 30),
     },
   };
-}
-
-export function sessionExpired(session: Session, now: Date) {
-  return (
-    now.getTime() - new Date(session.lastActive).getTime() >=
-    sessionTimeoutMinutes * 60_000
-  );
 }
 
 export function touchSession(auth: AuthState, now: Date): AuthState {

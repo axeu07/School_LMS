@@ -559,8 +559,8 @@ function schoolSeed(
           phone: "+91 98370 11245",
           time: "13:30",
           note: "Robin's aunt is picking up today; we're travelling.",
-          otp: "4826",
-          code: "OI-7KQ2MX",
+          otp: "482613",
+          code: "PK-7KQ2MX",
           status: "Active",
           createdAt: day + "T02:10:00.000Z",
         },
@@ -610,6 +610,9 @@ function schoolSeed(
               until: addDays(day, 4),
               notes:
                 "After lunch, for the dust allergy. Prescribed by Dr Mehra.",
+              // 4B.3: the parent authorised staff to give it.
+              authorisedAt: past[2] + "T10:00:00.000Z",
+              authorisedBy: guardianOf(child.id)?.name ?? "Parent",
             },
           ]
         : [],

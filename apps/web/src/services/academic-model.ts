@@ -20,7 +20,8 @@ export type AcademicTables = {
   allocations: { teacher: string; subject: string; section: string };
   students: { name: string; code: string };
   enrollments: { student: string; section: string; status: string };
-  guardians: { name: string; email: string };
+  /** phone: the mobile number a parent signs in with (client schools). */
+  guardians: { name: string; email: string; phone?: string };
   links: {
     guardian: string;
     student: string;
@@ -162,6 +163,19 @@ export function validDate(value: string) {
   );
 }
 
+/**
+ * A mobile number in E.164 form; ten digits are an Indian mobile number
+ * (as apps/api/src/modules/auth/phone.ts).
+ */
+export function normalizePhone(input: string): string | null {
+  const digits = input.replace(/\D/g, "");
+  if (digits.length === 10) return "+91" + digits;
+  if (digits.length === 11 && digits.startsWith("0"))
+    return "+91" + digits.slice(1);
+  if (digits.length >= 11 && digits.length <= 15) return "+" + digits;
+  return null;
+}
+
 export function saveAcademicRecord<K extends AcademicTable>(
   state: AcademicState,
   actor: Actor,
@@ -287,6 +301,15 @@ export function saveAcademicRecord<K extends AcademicTable>(
       );
       requireRule(unique(table, ["email"]), "This email is already in use.");
       if (table === "teachers") allowed("status", ["Active", "Inactive"]);
+      if (table === "guardians" && fields.phone) {
+        const phone = normalizePhone(fields.phone);
+        requireRule(phone, "Enter a valid mobile number, e.g. 98200 11001.");
+        fields.phone = phone;
+        requireRule(
+          unique(table, ["phone"]),
+          "This mobile number is already in use.",
+        );
+      }
       break;
     case "allocations":
       get("subjects", fields.subject);
@@ -318,10 +341,10 @@ export function saveAcademicRecord<K extends AcademicTable>(
       break;
     case "enrollments": {
       get("students", fields.student);
-      allowed("status", ["Enrolled", "Withdrawn"]);
+      allowed("status", ["Enrolled", "Withdrawn", "Graduated"]);
       const section = get("sections", fields.section);
       requireRule(
-        fields.status === "Withdrawn" ||
+        fields.status !== "Enrolled" ||
           (section.status === "Active" &&
             get("years", section.year).status !== "Archived"),
         "Choose an open section and year.",
@@ -337,7 +360,7 @@ export function saveAcademicRecord<K extends AcademicTable>(
         "This student already has an enrollment in that academic year.",
       );
       requireRule(
-        fields.status === "Withdrawn" ||
+        fields.status !== "Enrolled" ||
           school.enrollments.filter(
             (item) =>
               item.id !== value.id &&

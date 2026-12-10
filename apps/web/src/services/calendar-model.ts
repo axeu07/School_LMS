@@ -1,6 +1,5 @@
 import { academicRecords } from "@/mocks/academics";
 import type { DemoRole, SchoolId } from "@/types/demo";
-import { isPreschool } from "@/features/preschool/config";
 import {
   currentEnrollment,
   linkedStudents,
@@ -265,7 +264,8 @@ export function eventVisible(
   }
   const student = viewerStudent(records, actor);
   if (!student || !announced(event)) return false;
-  if (!event.audience.includes(actor.role)) return false;
+  // An event's audience never includes alumni (Phase 4C), so they never match.
+  if (!(event.audience as readonly string[]).includes(actor.role)) return false;
   const section = currentEnrollment(records, student)?.section;
   return (
     !event.sections.length || (!!section && event.sections.includes(section))
@@ -284,8 +284,12 @@ export function eventsFor(
 
 export type Recipient = { person: string; role: DemoRole; child?: string };
 
+/** The School Admin's inbox: the demo admin, or "<school>-admin" for a client school. */
 export function adminId(school: SchoolId) {
-  return academicRecords.find((item) => item.schoolId === school)!.admin.id;
+  return (
+    academicRecords.find((item) => item.schoolId === school)?.admin.id ??
+    school + "-admin"
+  );
 }
 
 /** Everyone (teachers, students, guardians) who can see a published event. */
@@ -1400,12 +1404,12 @@ export function calendarEntries(
         records.allocations.find((entry) => entry.id === allocation)?.subject,
     )?.name;
 
-  // A preschool hides assignments, exams and online tests, so its calendar
-  // leaves out their deadlines too.
-  const academics = !isPreschool(actor.school);
+  // A school with Assignments or Exams and results switched off (e.g. a
+  // preschool) gets no deadlines or exam dates from them.
+  const off = new Set(actor.modulesOff ?? []);
   for (const item of records.assignments)
     if (
-      academics &&
+      !off.has("assignments") &&
       item.published &&
       allocationIds.has(item.allocation) &&
       validDate(item.due)
@@ -1431,7 +1435,9 @@ export function calendarEntries(
         sections: [sectionOf(item.allocation) ?? ""].filter(Boolean),
       });
 
-  const learningSchool = academics ? learning.schools[actor.school] : undefined;
+  const learningSchool = off.has("results")
+    ? undefined
+    : learning.schools[actor.school];
   if (learningSchool) {
     const student = viewerStudent(records, actor);
     const exams =

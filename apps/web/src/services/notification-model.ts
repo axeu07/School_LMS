@@ -2,12 +2,27 @@ import type { DemoRole, SchoolId } from "@/types/demo";
 import type { AssignmentActor } from "./assignment-model";
 
 /**
- * In-app notifications for the calendar and messaging modules. They are
+ * In-app notifications for the calendar, messaging and fees modules. They are
  * stored per school and addressed to one person in one role. Nothing here
  * sends email, SMS or WhatsApp.
  */
 export type NotificationKind =
-  "event" | "approval" | "ptm" | "message" | "reminder";
+  | "event"
+  | "approval"
+  | "ptm"
+  | "message"
+  | "reminder"
+  | "fee"
+  // 4B.2 daily diary
+  | "diary"
+  // 4B.3 health and 4B.5 emergency (sent by the server for client schools)
+  | "health"
+  | "emergency"
+  // 4B.4 pickup, 4B.6 transport
+  | "pickup"
+  | "transport"
+  // Phase 4C alumni and community
+  | "alumni";
 
 export type AppNotification = {
   id: string;

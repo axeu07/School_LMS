@@ -5,19 +5,26 @@ import Link from "next/link";
 import { ImageUp, RotateCcw, Save } from "lucide-react";
 import type { DemoRole, SchoolId } from "@/types/demo";
 import { schools } from "@/mocks/schools";
+import { ColourChoice } from "@/features/brand/colour-choice";
 import {
+  brandColourName,
   brandPalette,
   contrastRatio,
   initials,
+  lessonBoxPrimary,
   maxLogoLength,
   saveBranding,
   type SchoolBranding,
 } from "@/services/branding-model";
 import {
   updateBrandingState,
+  useBrandingState,
   useSchoolBranding,
 } from "@/services/branding-store";
 import { logAudit } from "@/services/audit-store";
+import * as remote from "@/services/api-client";
+import { useAuthState } from "@/services/auth-store";
+import { syncBranding } from "@/services/api-session";
 
 /** CSS variables that recolour a container in the school's brand. */
 export function brandStyle(branding: SchoolBranding) {
@@ -67,7 +74,7 @@ export function SchoolBrand({
         <strong>{branding.displayName}</strong>
         <small>
           {schools.find((item) => item.id === school)?.location ??
-            "Powered by ACADMAXIS"}
+            "Powered by LessonBox"}
         </small>
       </span>
     </Link>
@@ -94,7 +101,10 @@ export function BrandingEditor({
   actorSchool: SchoolId;
 }) {
   const saved = useSchoolBranding(school);
+  const { session } = useAuthState();
+  const allBranding = useBrandingState();
   const [draft, setDraft] = useState<SchoolBranding>(saved);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const set = (patch: Partial<SchoolBranding>) => {
@@ -124,10 +134,40 @@ export function BrandingEditor({
     set({ logo: data });
   }
 
-  function submit(event: FormEvent) {
+  /**
+   * Signed in through the API, the server saves (and audits) the branding
+   * first; the browser copy is then updated to match.
+   */
+  async function saveOnServer() {
+    if (role === "super-admin") {
+      const { schools } = await remote.platformSchools();
+      const target = schools.find((item) => item.branding.slug === school);
+      if (!target) throw new Error("This school isn't on the server yet.");
+      return remote.savePlatformBranding(target.id, draft);
+    }
+    return remote.saveSchoolBranding(draft);
+  }
+
+  async function submit(event: FormEvent) {
     event.preventDefault();
     setError("");
     try {
+      // The browser rules run first so the editor's messages stay the same.
+      saveBranding(allBranding, role, actorSchool, school, draft);
+      if (session?.api) {
+        setSaving(true);
+        try {
+          syncBranding(await saveOnServer());
+        } catch (failure) {
+          throw new Error(
+            failure instanceof remote.ApiError
+              ? failure.message
+              : (failure as Error).message,
+          );
+        } finally {
+          setSaving(false);
+        }
+      }
       updateBrandingState((state) =>
         saveBranding(state, role, actorSchool, school, draft),
       );
@@ -169,34 +209,31 @@ export function BrandingEditor({
             maxLength={120}
           />
         </label>
-        <div className="field-row">
-          <label>
-            Brand colour
-            <span className="colour-field">
-              <input
-                type="color"
-                value={validColour ? draft.primary : "#4937b8"}
-                onChange={(event) => set({ primary: event.target.value })}
-                aria-label="Pick brand colour"
-              />
-              <input
-                value={draft.primary}
-                onChange={(event) => set({ primary: event.target.value })}
-                pattern="#[0-9a-fA-F]{6}"
-                aria-label="Brand colour hex code"
-              />
-            </span>
-            <span
-              className={"field-hint" + (ratio && ratio < 4.5 ? " is-bad" : "")}
-            >
-              {validColour
-                ? "Contrast with white text " +
-                  ratio +
-                  ":1 " +
-                  (ratio >= 4.5 ? "✓ readable" : "✗ too light (needs 4.5:1)")
-                : "Enter a colour like #4937b8."}
-            </span>
+        <div>
+          <ColourChoice
+            name="primary"
+            label="Brand colour"
+            value={draft.primary}
+            onChange={(primary) => set({ primary })}
+          />
+          <label className="colour-custom">
+            <input
+              type="color"
+              value={validColour ? draft.primary : lessonBoxPrimary}
+              onChange={(event) => set({ primary: event.target.value })}
+            />
+            Or pick another colour
           </label>
+          {/* Every named colour is readable; only a custom one needs a check. */}
+          {validColour && !brandColourName(draft.primary) && (
+            <span className={"field-hint" + (ratio < 4.5 ? " is-bad" : "")}>
+              {ratio >= 4.5
+                ? "✓ Readable with white text."
+                : "✗ Too light for white text. Choose a darker colour."}
+            </span>
+          )}
+        </div>
+        <div className="field-row">
           <label>
             School code
             <input
@@ -223,7 +260,7 @@ export function BrandingEditor({
               maxLength={32}
               required
             />
-            <span>.acadmaxis.example</span>
+            <span>.lessonbox.example</span>
           </span>
           <span className="field-hint">
             Planned for production; the demo uses the school code.
@@ -279,7 +316,7 @@ export function BrandingEditor({
           <button
             type="submit"
             className="button button-primary"
-            disabled={!changed}
+            disabled={!changed || saving}
           >
             <Save size={15} aria-hidden="true" />
             Save branding

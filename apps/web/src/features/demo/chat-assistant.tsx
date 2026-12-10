@@ -124,6 +124,7 @@ const suggestions: Record<DemoRole, string[]> = {
     "Upcoming exams",
     "Announcements",
   ],
+  alumni: ["What can you do?"],
 };
 
 const studyTips = [

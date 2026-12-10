@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { FormSteps } from "@/features/demo/form-steps";
 import {
   Baby,
   CheckCheck,
@@ -15,21 +16,43 @@ import {
   Utensils,
 } from "lucide-react";
 import {
+  activeYearStart,
   activityOptions,
-  diaryFor,
+  deadlineLabel,
+  deleteDiaryDraft,
+  diaryDefaults,
+  earliestDiaryDay,
   healthOf,
   markDiaryRead,
   mealLevels,
   meals,
   moods,
+  receiptOf,
   replyToDiary,
   saveDiary,
   visibleDiaries,
   type Diary,
   type DiaryInput,
   type MealLevel,
+  type PreschoolState,
 } from "@/services/preschool-model";
 import { updatePreschoolState } from "@/services/preschool-store";
+import {
+  useIsClientSchool,
+  useSectionAllowed,
+} from "@/features/demo/school-modules";
+// 4B.7: allergies on the roster come from Health (4B.3) on the server.
+import { getClientSchool } from "@/services/local-store";
+import { useServerHealth } from "@/services/server-health";
+import {
+  deleteServerDraft,
+  markServerDiaryRead,
+  replyToServerDiary,
+  saveServerDiary,
+  saveServerDiaryDeadline,
+  sendServerDrafts,
+  useServerDiary,
+} from "@/services/server-diary";
 import {
   Avatar,
   Card,
@@ -54,6 +77,125 @@ export function DailyDiaryPage() {
       {p.role === "parent" ? <ParentDiary p={p} /> : <StaffDiary p={p} />}
       {p.toast.element}
     </Ready>
+  );
+}
+
+/* ---------- Where the diaries come from ---------- */
+
+/**
+ * Demo schools: the browser model (preschool-store). A signed-in client
+ * school: the server (services/server-diary.ts), never stored here. Both
+ * run the same rules (services/care/diary-model.ts).
+ */
+type DiarySource = {
+  server: boolean;
+  /** False while a client school's diaries load. */
+  ready: boolean;
+  error?: string;
+  today: string;
+  deadline: string;
+  /** The earliest day staff may write for. */
+  earliest: string;
+  diaries: Diary[];
+  absent: Set<string>;
+  save: (input: DiaryInput, send: boolean, success: string) => Promise<boolean>;
+  sendDrafts: (rows: Diary[], success: string) => Promise<boolean>;
+  remove: (id: string, success: string) => Promise<boolean>;
+  markRead: (id: string) => void;
+  reply: (id: string, text: string, success: string) => Promise<boolean>;
+  setDeadline: (value: string) => Promise<boolean>;
+};
+
+function useDiarySource(p: Preschool, date?: string): DiarySource {
+  const server = useIsClientSchool();
+  const { view, error } = useServerDiary(server, date);
+  const settle = async (pending: Promise<string | null>, success: string) => {
+    const failure = await pending;
+    p.toast.show(failure ?? success, failure ? "error" : "success");
+    return !failure;
+  };
+  if (server)
+    return {
+      server,
+      ready: !!view,
+      error,
+      today: view?.today ?? p.today,
+      deadline: view?.deadline ?? diaryDefaults.deadline,
+      earliest: view?.earliest ?? view?.today ?? p.today,
+      diaries: view?.diaries ?? [],
+      absent: new Set(view?.absent ?? []),
+      save: (input, send, success) =>
+        settle(saveServerDiary(input, send), success),
+      sendDrafts: (rows, success) =>
+        settle(sendServerDrafts(rows.map((row) => row.id)), success),
+      remove: (id, success) => settle(deleteServerDraft(id), success),
+      markRead: (id) => void markServerDiaryRead(id),
+      reply: (id, text, success) =>
+        settle(replyToServerDiary(id, text), success),
+      setDeadline: (value) =>
+        settle(saveServerDiaryDeadline(value), "Diary deadline saved."),
+    };
+  const act = (
+    change: (state: PreschoolState) => PreschoolState,
+    success: string,
+  ) => Promise.resolve(p.act(change, success));
+  const { records, actor, iso, today } = p;
+  return {
+    server,
+    ready: true,
+    today,
+    deadline: diaryDefaults.deadline,
+    earliest: earliestDiaryDay(
+      actor.role === "teacher" ? "teacher" : "school-admin",
+      today,
+      activeYearStart(records),
+    ),
+    diaries: visibleDiaries(p.school, records, actor),
+    absent: new Set(
+      records.attendance.flatMap((item) =>
+        item.date === (date ?? today)
+          ? Object.entries(item.marks)
+              .filter(([, status]) => status === "Absent")
+              .map(([student]) => student)
+          : [],
+      ),
+    ),
+    save: (input, send, success) =>
+      act(
+        (state) => saveDiary(state, records, actor, input, send, iso, today),
+        success,
+      ),
+    sendDrafts: (rows, success) =>
+      act((state) => {
+        let next = state;
+        for (const diary of rows)
+          next = saveDiary(next, records, actor, diary, true, iso, today);
+        return next;
+      }, success),
+    remove: (id, success) =>
+      act((state) => deleteDiaryDraft(state, records, actor, id), success),
+    markRead: (id) =>
+      updatePreschoolState((state) =>
+        markDiaryRead(state, records, actor, id, iso),
+      ),
+    reply: (id, text, success) =>
+      act(
+        (state) => replyToDiary(state, records, actor, id, text, iso),
+        success,
+      ),
+    setDeadline: () => Promise.resolve(false),
+  };
+}
+
+function Loading({ source }: { source: DiarySource }) {
+  return source.error ? (
+    <Empty>{source.error}</Empty>
+  ) : (
+    <div className="pk-loading" aria-busy="true">
+      <span />
+      <span />
+      <span />
+    </div>
   );
 }
 
@@ -182,9 +324,11 @@ const quickReplies = [
 ];
 
 function ParentDiary({ p }: { p: Preschool }) {
+  const source = useDiarySource(p);
+  const today = source.today;
   const child = p.data.child;
   const diaries = child
-    ? visibleDiaries(p.school, p.records, p.actor)
+    ? source.diaries
         .filter((item) => item.student === child.id)
         .sort((a, b) => b.date.localeCompare(a.date))
     : [];
@@ -192,30 +336,32 @@ function ParentDiary({ p }: { p: Preschool }) {
   const [reply, setReply] = useState("");
   const selected =
     diaries.find((item) => item.id === chosen) ??
-    diaries.find((item) => item.date === p.today) ??
+    diaries.find((item) => item.date === today) ??
     diaries[0];
-  const unread = selected && !selected.readAt;
+  // Each guardian has their own read receipt and reply.
+  const mine = selected ? receiptOf(selected, p.actor.person) : undefined;
+  const unread = !!selected && !mine?.readAt;
   const selectedId = selected?.id;
-  const { records, actor, iso } = p;
+  const { markRead } = source;
 
   // Opening a diary marks it as read for the teacher.
   useEffect(() => {
-    if (!unread || !selectedId) return;
-    updatePreschoolState((state) =>
-      markDiaryRead(state, records, actor, selectedId, iso),
-    );
-  }, [unread, selectedId, records, actor, iso]);
+    if (unread && selectedId) markRead(selectedId);
+    // markRead changes identity each render; the diary decides.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [unread, selectedId]);
 
   if (!child) return <Empty>No children are linked to your account.</Empty>;
+  if (!source.ready) return <Loading source={source} />;
   const first = child.name.split(" ")[0];
-  const todaySent = diaries.some((item) => item.date === p.today);
+  const todaySent = diaries.some((item) => item.date === today);
 
   return (
     <div className="pk-stack">
       {!todaySent && (
         <Note>
-          {first}&apos;s diary for today is on its way. Teachers send it by 2:30
-          pm, and you&apos;ll get a notification.
+          {first}&apos;s diary for today is on its way. Teachers send it by{" "}
+          {deadlineLabel(source.deadline)}, and you&apos;ll get a notification.
         </Note>
       )}
       <div className="pk-day-strip" role="tablist" aria-label="Diary days">
@@ -233,14 +379,14 @@ function ParentDiary({ p }: { p: Preschool }) {
           >
             <small>{weekday(item.date)}</small>
             <span aria-hidden="true">{moodOf(item.mood).emoji}</span>
-            <strong>{dayLabel(item.date, p.today)}</strong>
+            <strong>{dayLabel(item.date, today)}</strong>
           </button>
         ))}
       </div>
       {selected ? (
         <Card
           icon={NotebookText}
-          title={first + "'s day · " + dayLabel(selected.date, p.today)}
+          title={first + "'s day · " + dayLabel(selected.date, today)}
           subtitle={
             "From " +
             selected.author +
@@ -252,7 +398,7 @@ function ParentDiary({ p }: { p: Preschool }) {
               : "")
           }
           actions={
-            selected.reply ? (
+            mine?.reply ? (
               <Pill tone="good" icon={Heart}>
                 You replied
               </Pill>
@@ -261,25 +407,19 @@ function ParentDiary({ p }: { p: Preschool }) {
         >
           <DiarySheet diary={selected} />
           <div className="pk-reply">
-            {selected.reply ? (
+            {mine?.reply ? (
               <p className="pk-reply-sent">
                 <Heart size={14} aria-hidden="true" />
-                Your reply: “{selected.reply}”
+                Your reply: “{mine.reply}”
               </p>
             ) : (
               <form
-                onSubmit={(event) => {
+                onSubmit={async (event) => {
                   event.preventDefault();
                   if (
-                    p.act(
-                      (state) =>
-                        replyToDiary(
-                          state,
-                          p.records,
-                          p.actor,
-                          selected.id,
-                          reply,
-                        ),
+                    await source.reply(
+                      selected.id,
+                      reply,
                       "Reply sent to " + selected.author + ".",
                     )
                   )
@@ -359,16 +499,35 @@ function blankDiary(student: string, date: string): DiaryInput {
 
 function StaffDiary({ p }: { p: Preschool }) {
   const [section, setSection] = useState(p.sections[0]?.id ?? "all");
-  const [date, setDate] = useState(p.today);
+  const [picked, setDate] = useState<string>();
   const [editing, setEditing] = useState<string>();
+  // The school's day on the server; the browser's day in the demo.
+  const source = useDiarySource(p, picked);
+  const date = picked ?? source.today;
+  // Allergies show only while Health is on and this profile may read it.
+  const healthOpen = useSectionAllowed(p.role)("health");
+  const serverHealth = useServerHealth(
+    source.server && healthOpen ? getClientSchool() : null,
+  );
+  const allergiesOf = (child: string) =>
+    !healthOpen
+      ? []
+      : source.server
+        ? (serverHealth?.health.find((item) => item.student === child)
+            ?.allergies ?? [])
+        : healthOf(p.school, child).allergies;
   const roster = p.children.filter(
     (child) => section === "all" || child.section === section,
   );
   const rows = roster.map((child) => ({
     child,
-    diary: diaryFor(p.school, child.id, date),
-    allergies: healthOf(p.school, child.id).allergies,
+    diary: source.diaries.find(
+      (item) => item.student === child.id && item.date === date,
+    ),
+    absent: source.absent.has(child.id),
+    allergies: allergiesOf(child.id),
   }));
+  const today = source.today;
   const sent = rows.filter((row) => row.diary?.status === "Sent").length;
   const read = rows.filter((row) => row.diary?.readAt).length;
   const drafts = rows.filter(
@@ -390,34 +549,22 @@ function StaffDiary({ p }: { p: Preschool }) {
           <input
             type="date"
             value={date}
-            max={p.today}
-            onChange={(event) => setDate(event.target.value || p.today)}
+            min={source.earliest}
+            max={today}
+            onChange={(event) => setDate(event.target.value || undefined)}
           />
         </label>
         <span className="pk-spacer" />
+        {source.server && p.role === "school-admin" && (
+          <DeadlineSetting source={source} />
+        )}
         {drafts.length > 0 && (
           <button
             type="button"
             className="button button-primary"
             onClick={() =>
-              p.act(
-                (state) => {
-                  let next = state;
-                  for (const row of drafts) {
-                    const { diary } = row;
-                    if (diary)
-                      next = saveDiary(
-                        next,
-                        p.records,
-                        p.actor,
-                        diary,
-                        true,
-                        p.iso,
-                        p.today,
-                      );
-                  }
-                  return next;
-                },
+              void source.sendDrafts(
+                drafts.flatMap((row) => (row.diary ? [row.diary] : [])),
                 "Sent " + drafts.length + " diaries to parents.",
               )
             }
@@ -427,12 +574,13 @@ function StaffDiary({ p }: { p: Preschool }) {
           </button>
         )}
       </div>
+      {!source.ready && <Loading source={source} />}
       <div className="pk-stats">
         <Stat
           icon={NotebookText}
           label="Diaries sent"
           value={sent + " / " + rows.length}
-          hint={dayLabel(date, p.today)}
+          hint={dayLabel(date, today)}
           tone={sent === rows.length && rows.length ? "good" : undefined}
         />
         <Stat
@@ -445,13 +593,13 @@ function StaffDiary({ p }: { p: Preschool }) {
           icon={Clock}
           label="Still to write"
           value={rows.length - sent}
-          hint="Send by 2:30 pm"
-          tone={rows.length - sent > 0 && date === p.today ? "warn" : undefined}
+          hint={"Send by " + deadlineLabel(source.deadline)}
+          tone={rows.length - sent > 0 && date === today ? "warn" : undefined}
         />
       </div>
       {rows.length ? (
         <ul className="pk-roster">
-          {rows.map(({ child, diary, allergies }) => (
+          {rows.map(({ child, diary, absent, allergies }) => (
             <li key={child.id}>
               <button
                 type="button"
@@ -480,17 +628,18 @@ function StaffDiary({ p }: { p: Preschool }) {
                   ) : (
                     <Pill>Not started</Pill>
                   )}
+                  {absent && <Pill tone="muted">Absent</Pill>}
                   {allergies.length > 0 && (
                     <Pill tone="danger" icon={ShieldAlert}>
                       {allergies.map((item) => item.name).join(", ")}
                     </Pill>
                   )}
                 </span>
-                {diary?.reply && (
-                  <span className="pk-roster-reply">
-                    <Heart size={12} aria-hidden="true" /> “{diary.reply}”
+                {repliesOf(diary).map((text) => (
+                  <span key={text} className="pk-roster-reply">
+                    <Heart size={12} aria-hidden="true" /> “{text}”
                   </span>
-                )}
+                ))}
               </button>
             </li>
           ))}
@@ -502,7 +651,7 @@ function StaffDiary({ p }: { p: Preschool }) {
         open={!!editingRow}
         title={
           editingRow
-            ? editingRow.child.name + " · " + dayLabel(date, p.today)
+            ? editingRow.child.name + " · " + dayLabel(date, today)
             : ""
         }
         onClose={() => setEditing(undefined)}
@@ -513,20 +662,13 @@ function StaffDiary({ p }: { p: Preschool }) {
             key={editingRow.child.id + date}
             initial={editingRow.diary ?? blankDiary(editingRow.child.id, date)}
             sent={editingRow.diary?.status === "Sent"}
-            onSave={(input, send) => {
+            onSave={async (input, send) => {
+              const sent = editingRow.diary?.status === "Sent";
               if (
-                p.act(
-                  (state) =>
-                    saveDiary(
-                      state,
-                      p.records,
-                      p.actor,
-                      input,
-                      send,
-                      p.iso,
-                      p.today,
-                    ),
-                  send
+                await source.save(
+                  input,
+                  send,
+                  send || sent
                     ? "Diary sent to " +
                         editingRow.child.name.split(" ")[0] +
                         "'s parents."
@@ -535,6 +677,19 @@ function StaffDiary({ p }: { p: Preschool }) {
               )
                 setEditing(undefined);
             }}
+            onDelete={
+              editingRow.diary?.status === "Draft"
+                ? async () => {
+                    if (
+                      await source.remove(
+                        editingRow.diary!.id,
+                        "Draft deleted.",
+                      )
+                    )
+                      setEditing(undefined);
+                  }
+                : undefined
+            }
           />
         )}
       </Modal>
@@ -542,14 +697,52 @@ function StaffDiary({ p }: { p: Preschool }) {
   );
 }
 
+/** Every guardian's reply (older demo diaries: the one shared reply). */
+function repliesOf(diary: Diary | undefined) {
+  if (!diary) return [];
+  if (!diary.receipts) return diary.reply ? [diary.reply] : [];
+  return diary.receipts.flatMap((item) => (item.reply ? [item.reply] : []));
+}
+
+/** The School Admin sets when diaries are due (client schools). */
+function DeadlineSetting({ source }: { source: DiarySource }) {
+  const [value, setValue] = useState(source.deadline);
+  return (
+    <form
+      className="pk-select"
+      onSubmit={(event) => {
+        event.preventDefault();
+        void source.setDeadline(value);
+      }}
+    >
+      <label>
+        <span className="sr-only">Diaries due by</span>
+        <input
+          type="time"
+          value={value}
+          onChange={(event) => setValue(event.target.value)}
+          aria-label="Diaries due by"
+        />
+      </label>
+      {value !== source.deadline && (
+        <button type="submit" className="button button-outline">
+          Save time
+        </button>
+      )}
+    </form>
+  );
+}
+
 function DiaryEditor({
   initial,
   sent,
   onSave,
+  onDelete,
 }: {
   initial: DiaryInput;
   sent: boolean;
   onSave: (input: DiaryInput, send: boolean) => void;
+  onDelete?: () => void;
 }) {
   const [draft, setDraft] = useState<DiaryInput>({
     student: initial.student,
@@ -576,146 +769,194 @@ function DiaryEditor({
         onSave(draft, submitter?.value === "send");
       }}
     >
-      <fieldset>
-        <legend>Mood</legend>
-        <div className="pk-mood-picker">
-          {moods.map((mood) => (
-            <button
-              key={mood.key}
-              type="button"
-              aria-pressed={draft.mood === mood.key}
-              onClick={() => set({ mood: mood.key })}
-            >
-              <span aria-hidden="true">{mood.emoji}</span>
-              {mood.label}
-            </button>
-          ))}
-        </div>
-      </fieldset>
-      <fieldset>
-        <legend>Meals</legend>
-        {meals.map((meal) => (
-          <div className="pk-meal-row" key={meal}>
-            <span>{mealNames[meal]}</span>
-            <div
-              className="pk-segment"
-              role="group"
-              aria-label={mealNames[meal]}
-            >
-              {mealLevels.map((level) => (
-                <button
-                  key={level}
-                  type="button"
-                  aria-pressed={draft.meals[meal] === level}
-                  onClick={() =>
-                    set({ meals: { ...draft.meals, [meal]: level } })
-                  }
-                >
-                  {level}
-                </button>
-              ))}
-            </div>
-          </div>
-        ))}
-      </fieldset>
-      <div className="pk-editor-row">
-        <fieldset>
-          <legend>Nap</legend>
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={!napped}
-              onChange={(event) =>
-                set(
-                  event.target.checked
-                    ? { napStart: "", napEnd: "" }
-                    : { napStart: "12:15", napEnd: "13:00" },
-                )
-              }
-            />
-            Didn&apos;t nap today
-          </label>
-          {napped && (
-            <span className="pk-time-pair">
-              <label>
-                From
-                <input
-                  type="time"
-                  value={draft.napStart}
-                  onChange={(event) => set({ napStart: event.target.value })}
-                />
-              </label>
-              <label>
-                To
-                <input
-                  type="time"
-                  value={draft.napEnd}
-                  onChange={(event) => set({ napEnd: event.target.value })}
-                />
-              </label>
-            </span>
-          )}
-        </fieldset>
-        <fieldset>
-          <legend>Toilet</legend>
-          <Stepper
-            label="Potty visits"
-            value={draft.potty}
-            onChange={(potty) => set({ potty })}
-          />
-          <Stepper
-            label="Diaper changes"
-            value={draft.diaper}
-            onChange={(diaper) => set({ diaper })}
-          />
-        </fieldset>
-      </div>
-      <fieldset>
-        <legend>Activities</legend>
-        <div className="pk-chips">
-          {activityOptions.map((item) => {
-            const on = draft.activities.includes(item);
-            return (
+      <FormSteps
+        steps={[
+          {
+            title: "Mood and meals",
+            content: (
+              <>
+                <fieldset>
+                  <legend>Mood</legend>
+                  <div className="pk-mood-picker">
+                    {moods.map((mood) => (
+                      <button
+                        key={mood.key}
+                        type="button"
+                        aria-pressed={draft.mood === mood.key}
+                        onClick={() => set({ mood: mood.key })}
+                      >
+                        <span aria-hidden="true">{mood.emoji}</span>
+                        {mood.label}
+                      </button>
+                    ))}
+                  </div>
+                </fieldset>
+                <fieldset>
+                  <legend>Meals</legend>
+                  {meals.map((meal) => (
+                    <div className="pk-meal-row" key={meal}>
+                      <span>{mealNames[meal]}</span>
+                      <div
+                        className="pk-segment"
+                        role="group"
+                        aria-label={mealNames[meal]}
+                      >
+                        {mealLevels.map((level) => (
+                          <button
+                            key={level}
+                            type="button"
+                            aria-pressed={draft.meals[meal] === level}
+                            onClick={() =>
+                              set({ meals: { ...draft.meals, [meal]: level } })
+                            }
+                          >
+                            {level}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  ))}
+                </fieldset>
+              </>
+            ),
+          },
+          {
+            title: "Nap and toilet",
+            content: (
+              <div className="pk-editor-row">
+                <fieldset>
+                  <legend>Nap</legend>
+                  <label className="check-row">
+                    <input
+                      type="checkbox"
+                      checked={!napped}
+                      onChange={(event) =>
+                        set(
+                          event.target.checked
+                            ? { napStart: "", napEnd: "" }
+                            : { napStart: "12:15", napEnd: "13:00" },
+                        )
+                      }
+                    />
+                    Didn&apos;t nap today
+                  </label>
+                  {napped && (
+                    <span className="pk-time-pair">
+                      <label>
+                        From
+                        <input
+                          type="time"
+                          value={draft.napStart}
+                          onChange={(event) =>
+                            set({ napStart: event.target.value })
+                          }
+                        />
+                      </label>
+                      <label>
+                        To
+                        <input
+                          type="time"
+                          value={draft.napEnd}
+                          onChange={(event) =>
+                            set({ napEnd: event.target.value })
+                          }
+                        />
+                      </label>
+                    </span>
+                  )}
+                </fieldset>
+                <fieldset>
+                  <legend>Toilet</legend>
+                  <Stepper
+                    label="Potty visits"
+                    value={draft.potty}
+                    onChange={(potty) => set({ potty })}
+                  />
+                  <Stepper
+                    label="Diaper changes"
+                    value={draft.diaper}
+                    onChange={(diaper) => set({ diaper })}
+                  />
+                </fieldset>
+              </div>
+            ),
+          },
+          {
+            title: "Activities and note",
+            content: (
+              <>
+                <fieldset>
+                  <legend>Activities</legend>
+                  <div className="pk-chips">
+                    {activityOptions.map((item) => {
+                      const on = draft.activities.includes(item);
+                      return (
+                        <button
+                          key={item}
+                          type="button"
+                          className="pk-chip pk-chip-button"
+                          aria-pressed={on}
+                          onClick={() =>
+                            set({
+                              activities: on
+                                ? draft.activities.filter(
+                                    (value) => value !== item,
+                                  )
+                                : [...draft.activities, item],
+                            })
+                          }
+                        >
+                          {item}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
+                <label>
+                  Note for parents
+                  <textarea
+                    value={draft.note}
+                    maxLength={600}
+                    onChange={(event) => set({ note: event.target.value })}
+                    placeholder="A highlight from the day, anything parents should know…"
+                  />
+                  <span className="field-hint">{draft.note.length}/600</span>
+                </label>
+              </>
+            ),
+          },
+        ]}
+        actions={
+          <>
+            {onDelete && (
               <button
-                key={item}
                 type="button"
-                className="pk-chip pk-chip-button"
-                aria-pressed={on}
-                onClick={() =>
-                  set({
-                    activities: on
-                      ? draft.activities.filter((value) => value !== item)
-                      : [...draft.activities, item],
-                  })
-                }
+                className="button button-outline"
+                onClick={onDelete}
               >
-                {item}
+                Delete draft
               </button>
-            );
-          })}
-        </div>
-      </fieldset>
-      <label>
-        Note for parents
-        <textarea
-          value={draft.note}
-          maxLength={600}
-          onChange={(event) => set({ note: event.target.value })}
-          placeholder="A highlight from the day, anything parents should know…"
-        />
-        <span className="field-hint">{draft.note.length}/600</span>
-      </label>
-      <div className="academic-toolbar">
-        {!sent && (
-          <button type="submit" value="draft" className="button button-outline">
-            Save draft
-          </button>
-        )}
-        <button type="submit" value="send" className="button button-primary">
-          <Send size={15} aria-hidden="true" />
-          {sent ? "Update & resend" : "Send to parents"}
-        </button>
-      </div>
+            )}
+            {!sent && (
+              <button
+                type="submit"
+                value="draft"
+                className="button button-outline"
+              >
+                Save draft
+              </button>
+            )}
+            <button
+              type="submit"
+              value="send"
+              className="button button-primary"
+            >
+              <Send size={15} aria-hidden="true" />
+              {sent ? "Update & resend" : "Send to parents"}
+            </button>
+          </>
+        }
+      />
     </form>
   );
 }

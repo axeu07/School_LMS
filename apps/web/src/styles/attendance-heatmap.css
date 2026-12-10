@@ -15,7 +15,7 @@
   color: var(--muted);
 }
 .heatmap-summary strong {
-  color: var(--foreground, #111827);
+  color: var(--foreground, #1f3047);
   font-size: 1.05rem;
 }
 .heatmap-scroll {
@@ -66,7 +66,7 @@
   background: #dc2626;
 }
 .heat-none {
-  background: #e5e7eb;
+  background: #e6e9ee;
 }
 .heat-upcoming {
   background: #f3f4f6;
@@ -74,11 +74,11 @@
 /* Holidays stay blank: no fill, only a faint outline to keep the grid. */
 .heat-holiday {
   background: transparent;
-  outline: 1px solid rgba(148, 163, 184, 0.25);
+  outline: 1px solid #6fa3d640;
   outline-offset: -1px;
 }
 .heat-cell:hover {
-  outline: 2px solid rgba(17, 24, 39, 0.55);
+  outline: 2px solid #1f30478c;
   outline-offset: -1px;
 }
 .heatmap-legend {

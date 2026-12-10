@@ -14,6 +14,7 @@ import {
 } from "./messaging-model";
 import type { AssignmentActor } from "./assignment-model";
 import { markRead, type AppNotification } from "./notification-model";
+import { demoSchoolProducts } from "./product-model";
 
 /**
  * Shared, versioned demo records for the School Calendar, PTM booking and
@@ -194,8 +195,8 @@ function seedSchool(schoolId: SchoolId): CommunicationSchool {
       description: "Students read and discuss a short story in small groups.",
     }),
   ];
-  // The preschool demo: same dates, preschool-friendly events.
-  if (source.schoolId === "westfield") {
+  // A preschool demo school: same dates, preschool-friendly events.
+  if (demoSchoolProducts[source.schoolId] === "preschool") {
     const preschool: Record<string, Partial<SchoolEvent>> = {
       midterms: {
         title: "Winter carnival week",

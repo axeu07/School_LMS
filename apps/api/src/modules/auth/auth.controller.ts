@@ -4,6 +4,8 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Param,
+  ParseUUIDPipe,
   Post,
   Req,
   Res,
@@ -20,14 +22,22 @@ import {
   OtpRequestDto,
   OtpVerifyDto,
   ResetPasswordDto,
+  SelectSchoolDto,
+  SwitchSchoolDto,
 } from "./auth.dto";
 import { messages, refreshCookieName, refreshCookiePath } from "./auth.policy";
 import { AuthService, type SignedIn } from "./auth.service";
 import { requestMeta, type AuthContext } from "./auth.types";
 import { CurrentAuth, Public } from "./decorators";
 
-/** Stricter limit for endpoints that check passwords or codes. */
-const sensitive = { default: { limit: 10, ttl: 60_000 } };
+/**
+ * Endpoints that check passwords or codes: 10 a minute for each account
+ * from one address, and 300 a minute per address across accounts.
+ */
+const sensitive = {
+  default: { limit: 10, ttl: 60_000 },
+  ip: { limit: 300, ttl: 60_000 },
+};
 
 /**
  * Access tokens go in the response body (keep them in memory, send as
@@ -55,9 +65,105 @@ export class AuthController {
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,
   ) {
+    const result = await this.auth.login(dto, requestMeta(request));
+    if ("chooseSchool" in result) {
+      response.setHeader("Cache-Control", "no-store");
+      return result;
+    }
+    return this.signedIn(response, result);
+  }
+
+  /** Step two of an email sign-in that opened several schools. */
+  @Public()
+  @Throttle(sensitive)
+  @Post("select")
+  @HttpCode(HttpStatus.OK)
+  async select(
+    @Body() dto: SelectSchoolDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
     return this.signedIn(
       response,
-      await this.auth.login(dto, requestMeta(request)),
+      await this.auth.select(
+        dto.selectionToken,
+        { school: dto.school, profile: dto.profile },
+        requestMeta(request),
+      ),
+    );
+  }
+
+  /**
+   * Profiles the signed-in user can switch to: their roles in each school,
+   * and the platform console for Super Admins.
+   */
+  @Get(["schools", "profiles"])
+  async profiles(@CurrentAuth() auth: AuthContext) {
+    return {
+      current: auth.profileId,
+      options: await this.auth.switchOptions(auth),
+    };
+  }
+
+  /** Profiles schools linked to this account, waiting for the owner. */
+  @Get("invitations")
+  invitations(@CurrentAuth() auth: AuthContext) {
+    return this.auth.invitations(auth);
+  }
+
+  @Throttle(sensitive)
+  @Post("invitations/:id/accept")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async acceptInvitation(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id", ParseUUIDPipe) id: string,
+    @Req() request: Request,
+  ) {
+    await this.auth.acceptInvitation(auth, id, requestMeta(request));
+  }
+
+  @Throttle(sensitive)
+  @Post("switch")
+  @HttpCode(HttpStatus.OK)
+  async switchSchool(
+    @CurrentAuth() auth: AuthContext,
+    @Body() dto: SwitchSchoolDto,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return this.signedIn(
+      response,
+      await this.auth.switchProfile(
+        auth,
+        { school: dto.school, profile: dto.profile },
+        requestMeta(request),
+      ),
+    );
+  }
+
+  /**
+   * First password with a setup code: staff from their invite email,
+   * students with their student number and the school's activation code.
+   */
+  @Public()
+  @Throttle(sensitive)
+  @Post("account/setup")
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async setupAccount(@Body() dto: ResetPasswordDto, @Req() request: Request) {
+    await this.auth.setupAccount(dto, requestMeta(request));
+  }
+
+  /** Ends a Super Admin support session and returns to the platform. */
+  @Post("support/end")
+  @HttpCode(HttpStatus.OK)
+  async endSupport(
+    @CurrentAuth() auth: AuthContext,
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ) {
+    return accessTokenResponse(
+      response,
+      await this.auth.endSupport(auth, requestMeta(request)),
     );
   }
 
@@ -175,4 +281,17 @@ export class AuthController {
     const value = cookies?.[refreshCookieName];
     return typeof value === "string" && value ? value : undefined;
   }
+}
+
+/** A new access token for the same session (the refresh cookie stays). */
+export function accessTokenResponse(
+  response: Response,
+  result: { accessToken: string; profile: SignedIn["profile"] },
+) {
+  response.setHeader("Cache-Control", "no-store");
+  return {
+    accessToken: result.accessToken,
+    expiresIn: result.profile.session.accessTokenExpiresIn,
+    ...result.profile,
+  };
 }

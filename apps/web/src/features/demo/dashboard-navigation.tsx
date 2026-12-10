@@ -27,12 +27,14 @@ import { Icon as AxIcon } from "@/components/icons/icon";
 import { groupIcon, pageIcon } from "./nav-icons";
 import { SchoolBrand } from "../brand/school-brand";
 import { signOutTo, useWorkspaceSession } from "./session-guard";
+import { ProfileInvitations, ProfileSwitcher } from "./api-session-ui";
+import { useNavigation, useSectionAllowed } from "./school-modules";
 import type { DemoRole, DemoRow } from "@/types/demo";
 import { useDemo } from "./demo-context";
 import { isPlayfulWorkspace } from "@/services/student-stage";
 import { DemoBanner, PersonIcon, SchoolSelector, roleIcons } from "./demo-ui";
 import { EmptyState } from "./dashboard-widgets";
-import { findNavItem, navItems, navigationFor, roleHref } from "./navigation";
+import { findNavItem, navItems, roleHref } from "./navigation";
 import { formatDateTime } from "./format";
 import { leaveSlug } from "./leave/leave-widgets";
 import {
@@ -73,11 +75,11 @@ export function Sidebar({
   const session = useWorkspaceSession(role, schoolId);
   const router = useRouter();
   const active = useActiveSlug(role);
+  const groups = useNavigation(role);
   // Accordion: only one group is open at a time. By default that is the group
   // holding the current page; a header click overrides it until the user
   // navigates again, at which point the new page's group takes over.
-  const menu = navigationFor(role, schoolId);
-  const activeGroup = menu.find((group) =>
+  const activeGroup = groups.find((group) =>
     group.items.some((entry) => entry.slug === active),
   )?.label;
   const [choice, setChoice] = useState<{
@@ -109,7 +111,7 @@ export function Sidebar({
     <div className="sidebar-inner">
       <div className="sidebar-top">
         {role === "super-admin" ? (
-          <Brand />
+          <Brand tone="dark" />
         ) : (
           <SchoolBrand school={schoolId} href={roleHref(role)} />
         )}
@@ -137,7 +139,7 @@ export function Sidebar({
         aria-label={profile.label + " navigation"}
         onScroll={() => setTooltip(undefined)}
       >
-        {menu.map((group) => {
+        {groups.map((group) => {
           const id = "nav-" + role + "-" + group.label.replace(/\W+/g, "-");
           const single = group.items.length === 1;
           const open = collapsed || single || openGroup === group.label;
@@ -308,6 +310,8 @@ function ProfilePanel({
       ) : (
         <DemoBanner />
       )}
+      {session?.api && <ProfileInvitations session={session} />}
+      {session?.api && <ProfileSwitcher session={session} />}
       {!session && (
         <Link
           href={"/login/" + (role === "super-admin" ? "platform" : schoolId)}
@@ -316,10 +320,13 @@ function ProfilePanel({
           Sign in
         </Link>
       )}
-      <Link href="/demo/select-profile" onClick={onClose}>
-        <PersonIcon />
-        Switch Demo Role
-      </Link>
+      {/* A school on the server has real accounts, not demo roles. */}
+      {!session?.api && (
+        <Link href="/demo/select-profile" onClick={onClose}>
+          <PersonIcon />
+          Switch Demo Role
+        </Link>
+      )}
       {session ? (
         <button
           type="button"
@@ -396,7 +403,7 @@ function Notifications({ rows, href }: { rows: DemoRow[]; href?: string }) {
         {updates.length > 0 && (
           <ul
             className="popover-list app-notices"
-            aria-label="Calendar, PTM and message updates"
+            aria-label="Calendar, PTM, message and fee updates"
           >
             {updates.slice(0, 8).map((item) => (
               <li key={item.id} className={item.readAt ? "" : "is-unread"}>
@@ -495,6 +502,7 @@ export function DashboardHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
     schools,
     scopeKey,
     schoolId,
+    preschool,
     setSchool,
     setChild,
   } = useDemo();
@@ -514,14 +522,18 @@ export function DashboardHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
     return () => window.removeEventListener("keydown", open);
   }, []);
   const term = query.trim().toLowerCase();
-  const results = navItems(role, schoolId).filter((entry) =>
-    (entry.title + " " + entry.description + " " + entry.group)
-      .toLowerCase()
-      .includes(term),
+  const allowed = useSectionAllowed(role);
+  const results = navItems(role, preschool).filter(
+    (entry) =>
+      allowed(entry.slug) &&
+      (entry.title + " " + entry.description + " " + entry.group)
+        .toLowerCase()
+        .includes(term),
   );
-  const notificationsHref = findNavItem(role, "announcements", schoolId)
-    ? roleHref(role, "announcements")
-    : roleHref(role, "schools");
+  const notificationsHref =
+    findNavItem(role, "announcements") && allowed("announcements")
+      ? roleHref(role, "announcements")
+      : roleHref(role, "schools");
   const initials = data.person.name
     .split(" ")
     .slice(0, 2)

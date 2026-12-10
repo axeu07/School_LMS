@@ -16,6 +16,7 @@ export const permissionCatalog = {
   "assignments.read": "View assignments",
   "assignments.manage": "Create and grade assignments",
   "assignments.submit": "Submit assignments",
+  "courses.manage": "Create and edit course content",
   "assessments.read": "View online tests",
   "assessments.manage": "Create and grade online tests",
   "assessments.attempt": "Take online tests",
@@ -32,9 +33,36 @@ export const permissionCatalog = {
   "consent.manage": "Manage consent forms and privacy requests",
   "consent.respond": "Give or withdraw consent",
   "audit.read": "View the audit log",
+  "roles.manage": "Create custom roles and assign roles to people",
   "insights.read": "View insights, leads and recruitment",
   "doubts.post": "Post doubts anonymously",
   "doubts.answer": "Answer doubts",
+  // 4B.2 daily diary
+  "diary.read": "View daily diaries",
+  "diary.write": "Write and send daily diaries",
+  // 4B.3 health and 4B.5 emergency (agreed with the user, 4 Dec 2026)
+  "health.read": "View health records and incident reports",
+  "health.manage": "Edit children's health profiles",
+  "incidents.report": "Report incidents and add corrections",
+  "emergency.read": "View emergency contacts and alerts",
+  "emergency.broadcast": "Send and close urgent alerts",
+  "emergency.contacts": "Edit children's emergency contacts",
+  // 4B.4 pickup and 4B.6 transport
+  "pickup.read": "View pickup lists, passes and the gate log",
+  "pickup.manage":
+    "Approve pickup people, issue and unlock passes, correct the gate log",
+  "pickup.verify": "Check children in and out at the gate",
+  "transport.read": "View transport routes, vehicles and trips",
+  "transport.manage":
+    "Manage vehicles, routes, stops and transport assignments",
+  // Phase 4C alumni and community (approved 2026-12-05)
+  "alumni.read": "View the alumni directory, profiles and statistics",
+  "alumni.manage":
+    "Record exits and graduations, manage alumni, events and opportunities",
+  "alumni.export": "Export the alumni directory",
+  "alumni.self": "Keep your own alumni profile",
+  "transport.events.record":
+    "Record boarding and drop-off on school transport",
 } as const;
 
 export type PermissionCode = keyof typeof permissionCatalog;
@@ -47,6 +75,8 @@ export const schoolRoles = [
   "teacher",
   "student",
   "parent",
+  // Phase 4C: former students and staff. Opened only by a confirmed exit.
+  "alumni",
 ] as const;
 export type SchoolRole = (typeof schoolRoles)[number];
 export type AppRole = "super-admin" | SchoolRole;
@@ -56,14 +86,17 @@ export const roleNames: Record<SchoolRole, string> = {
   teacher: "Teacher",
   student: "Student",
   parent: "Parent",
+  alumni: "Alumni",
 };
 
-const learnerSide: PermissionCode[] = [
+/** Permissions for acting as a learner or family member on their own records. */
+export const learnerSide: PermissionCode[] = [
   "assignments.submit",
   "assessments.attempt",
   "fees.pay",
   "doubts.post",
   "consent.respond",
+  "alumni.self",
 ];
 
 export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
@@ -75,14 +108,31 @@ export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
     "attendance.mark",
     "assignments.read",
     "assignments.manage",
+    "courses.manage",
     "assessments.read",
     "assessments.manage",
     "results.read",
     "results.publish",
     "messages.send",
-    "announcements.manage",
     "leave.request",
+    // Class teachers review their students' leave (leave-model.ts); the
+    // LMS rules limit it to their own classes.
+    "leave.approve",
     "doubts.answer",
+    // 4B.2 daily diary
+    "diary.read",
+    "diary.write",
+    // 4B.3 health and 4B.5 emergency: own sections only (record rules)
+    "health.read",
+    "incidents.report",
+    "emergency.read",
+    "emergency.broadcast",
+    // 4B.4 pickup and 4B.6 transport: the gate for their own classes, and
+    // boarding records for their own children (no fleet management).
+    "pickup.read",
+    "pickup.verify",
+    "transport.read",
+    "transport.events.record",
   ],
   student: [
     "classes.read",
@@ -105,8 +155,24 @@ export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
     "messages.send",
     "leave.request",
     "consent.respond",
+    // 4B.2 daily diary: their children's sent diaries, read receipts and replies
+    "diary.read",
+    // 4B.3 health and 4B.5 emergency: linked children only (record rules)
+    "health.read",
+    "health.manage",
+    "emergency.read",
+    "emergency.contacts",
+    // 4B.4 pickup and 4B.6 transport (their linked children only)
+    "pickup.read",
+    "transport.read",
   ],
+  alumni: ["alumni.self"],
 };
+
+/** Both platform roles open the platform console. */
+export function isPlatformAdmin(role: string | null | undefined) {
+  return role === "SUPER_ADMIN" || role === "PLATFORM_OWNER";
+}
 
 /** When someone holds several roles, the dashboard opens on the first. */
 export function primaryRole(roles: string[]): SchoolRole | undefined {

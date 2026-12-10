@@ -9,6 +9,7 @@ import { useLearningState, useNow } from "@/services/learning-store";
 import type { LucideIcon } from "lucide-react";
 import { findNavItem, roleHref } from "../navigation";
 import { useDemo } from "../demo-context";
+import { useSectionAllowed } from "../school-modules";
 
 /**
  * Everything a role dashboard reads, from the same stores the modules use.
@@ -22,6 +23,7 @@ export function useDashboardSources() {
   const fees = useFeeState().schools[demo.actor.school];
   const leave = useLeaveSchool(demo.actor.school);
   const now = useNow(60_000);
+  const allowed = useSectionAllowed(demo.role);
   return {
     ...demo,
     learningState,
@@ -32,9 +34,9 @@ export function useDashboardSources() {
     now,
     today: now ? localCalendarDate(now) : undefined,
     href: (slug = "") => roleHref(demo.role, slug),
-    /** A quick action, or nothing when the role has no such page. */
+    /** A quick action, or nothing when the role has no such open page. */
     action: (slug: string, label: string, icon: LucideIcon | IconName) =>
-      findNavItem(demo.role, slug, demo.schoolId)
+      findNavItem(demo.role, slug) && allowed(slug)
         ? [{ label, href: roleHref(demo.role, slug), icon }]
         : [],
     firstName: demo.data.person.name.split(" ")[0],

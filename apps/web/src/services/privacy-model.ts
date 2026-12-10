@@ -8,8 +8,10 @@ import {
   type AcademicState,
 } from "./academic-model";
 import type { AssignmentActor } from "./assignment-model";
+import type { CommunicationSchool } from "./communication-model";
 import type { FeeSchool } from "./fee-model";
 import type { LearningSchool } from "./learning-model";
+import type { LeaveSchool } from "./leave-model";
 
 /* ---------- Types ---------- */
 
@@ -456,6 +458,14 @@ export function buildExport(
   privacy: PrivacySchool,
   studentId: string,
   generatedAt: string,
+  /** Leave requests made for the student (drafts excluded). */
+  leave?: LeaveSchool,
+  /** PTM meetings and teacher–parent conversations about the student. */
+  communication?: CommunicationSchool,
+  /** 4B.2 daily diary: its section, built for the reader (care/diary-model.ts). */
+  dailyDiary?: unknown[],
+  /** 4B.3-4B.6: health, emergency, pickup and transport (care/care-export.ts). */
+  care?: Record<string, unknown>,
 ) {
   const student = school.students.find((item) => item.id === studentId);
   requireRule(student, "This student is unavailable.");
@@ -541,6 +551,8 @@ export function buildExport(
         amount: invoice.amount,
         due: invoice.due,
         cancelled: invoice.cancelled,
+        installment: invoice.installment,
+        concession: invoice.concession,
         payments: fees!.payments
           .filter((row) => row.invoice === invoice.id)
           .map((row) => ({
@@ -548,7 +560,57 @@ export function buildExport(
             amount: row.amount,
             method: row.method,
             paidOn: row.paidOn,
+            refundDue: row.refundDue,
           })),
+      })),
+    leaveRequests: (leave?.requests ?? [])
+      .filter(
+        (item) =>
+          item.kind === "student" &&
+          item.subject === studentId &&
+          item.status !== "Draft",
+      )
+      .map((item) => ({
+        type: item.type,
+        start: item.start,
+        end: item.end,
+        duration: item.duration,
+        reason: item.reason,
+        status: item.status,
+        remarks: item.remarks,
+        history: item.history.map(({ at, action, status, note }) => ({
+          at,
+          action,
+          status,
+          note,
+        })),
+      })),
+    // Meetings and conversations about the student: when, with whom and
+    // their status. Message text stays with the parent and teacher.
+    meetings: (communication?.ptmBookings ?? [])
+      .filter((item) => item.studentId === studentId)
+      .map((item) => {
+        const slot = communication!.ptmSlots.find(
+          (row) => row.id === item.slotId,
+        );
+        return {
+          date: slot?.date,
+          start: slot?.start,
+          teacher: school.teachers.find((row) => row.id === item.teacherId)
+            ?.name,
+          status: item.status,
+        };
+      }),
+    conversations: (communication?.conversations ?? [])
+      .filter((item) => item.studentId === studentId)
+      .map((item) => ({
+        topic: item.topic,
+        teacher: school.teachers.find((row) => row.id === item.teacherId)?.name,
+        status: item.status,
+        started: item.createdAt,
+        messages: communication!.messages.filter(
+          (row) => row.conversationId === item.id,
+        ).length,
       })),
     consent: privacy.consents
       .filter((item) => item.student === studentId)
@@ -558,6 +620,10 @@ export function buildExport(
         version: item.version,
         history: item.history,
       })),
+    // 4B.2 daily diary
+    ...(dailyDiary?.length ? { dailyDiary } : {}),
+    // 4B.3-4B.6 care sections (careExport)
+    ...care,
   };
 }
 

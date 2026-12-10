@@ -194,7 +194,7 @@ export const roleProfiles: Record<
   "super-admin": {
     label: "Super Admin",
     short: "Platform",
-    description: "Oversee institutions and subscriptions across ACADMAXIS.",
+    description: "Oversee institutions and subscriptions across LessonBox.",
     focus: "Schools, subscriptions and platform activity.",
   },
   "school-admin": {
@@ -223,5 +223,12 @@ export const roleProfiles: Record<
     description:
       "Follow attendance, homework and academic progress for your children.",
     focus: "Keep up with each child's progress and school updates.",
+  },
+  alumni: {
+    label: "Alumni",
+    short: "Alumni",
+    description:
+      "Stay in touch with your school: events, reunions and ways to help.",
+    focus: "School news, events and requests for help from former members.",
   },
 };

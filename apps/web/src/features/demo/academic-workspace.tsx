@@ -20,6 +20,7 @@ import {
 } from "@/services/academic-model";
 import { updateAcademicState } from "@/services/academic-store";
 import { Plus } from "lucide-react";
+import { usePeopleAccounts } from "./people-accounts";
 import { Icon as AxIcon, type IconName } from "@/components/icons/icon";
 import { useNow } from "@/services/learning-store";
 import {
@@ -115,7 +116,7 @@ const config: Record<
     fields: [
       ["student", "Student", "students"],
       ["section", "Section", "sections"],
-      ["status", "Status", statuses("Enrolled", "Withdrawn")],
+      ["status", "Status", statuses("Enrolled", "Withdrawn", "Graduated")],
     ],
   },
   guardians: {
@@ -237,10 +238,14 @@ function fieldType(key: string, table: AcademicTable) {
   if (key === "start" || key === "end")
     return table === "sessions" ? "time" : "date";
   if (key === "capacity") return "number";
+  if (key === "phone") return "tel";
   return key === "email" ? "email" : "text";
 }
 
 export const academicConfig = config;
+
+const sameEmail = (a?: string, b?: string) =>
+  !!a && !!b && a.trim().toLowerCase() === b.trim().toLowerCase();
 
 /** CRUD workspace for one or more academic tables (shown as tabs). */
 /** Status word → chip colour: live is green, stopped is grey. */
@@ -255,10 +260,17 @@ export function AcademicWorkspace({
   actor,
   school,
   tables,
+  linkPeople = false,
 }: {
   actor: Actor;
   school: AcademicSchool;
   tables: AcademicTable[];
+  /**
+   * A server-backed school: a new teacher or guardian whose email belongs
+   * to someone already here is linked to that person (one account, one
+   * sign-in), never created twice.
+   */
+  linkPeople?: boolean;
 }) {
   const [table, setTable] = useState<AcademicTable>(tables[0]);
   const [query, setQuery] = useState("");
@@ -273,6 +285,7 @@ export function AcademicWorkspace({
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
   const [confirmation, setConfirmation] = useState<string>();
+  const [typedEmail, setTypedEmail] = useState("");
   const formDialog = useRef<HTMLDialogElement>(null);
   const recordDialog = useRef<HTMLDialogElement>(null);
   const [recordTab, setRecordTab] = useState("overview");
@@ -281,7 +294,28 @@ export function AcademicWorkspace({
   const [step, setStep] = useState(0);
   const now = useNow(60_000);
   const confirmDialog = useRef<HTMLDialogElement>(null);
-  const definition = config[table];
+  // Client schools: parents sign in with their mobile number.
+  const definition =
+    linkPeople && table === "guardians"
+      ? {
+          ...config.guardians,
+          fields: [
+            ...config.guardians.fields,
+            ["phone", "Mobile number", undefined, true] as Field,
+          ],
+        }
+      : config[table];
+  const accounts = usePeopleAccounts(
+    linkPeople,
+    table === "teachers"
+      ? "teacher"
+      : table === "students"
+        ? "student"
+        : table === "guardians"
+          ? "parent"
+          : undefined,
+    school,
+  );
   const choices = definition.fields.find(([key]) => key === "status")?.[2];
   const display = (row: Record<string, string>, [key, , source]: Field) =>
     typeof source === "string" ? label(school, source, row[key]) : row[key];
@@ -697,6 +731,10 @@ export function AcademicWorkspace({
             <b>{text || "—"}</b>
             {table === "students" && <small>{row.code}</small>}
             {table !== "students" && row.email && <small>{row.email}</small>}
+            {teacherAndGuardian(row) && (
+              <span className="pill pill-info">Teacher + Parent/Guardian</span>
+            )}
+            {accounts.pill(row.id)}
           </span>
         </span>
       );
@@ -805,6 +843,46 @@ export function AcademicWorkspace({
   const selected = (school[table] as Record<string, string>[]).find(
     (item) => item.id === detail,
   );
+  /**
+   * Someone who is both an active teacher and a parent or guardian here (a
+   * guardian counts while at least one child is linked to them).
+   */
+  const hasChild = (id: string) =>
+    school.links.some((item) => item.guardian === id);
+  const teacherAndGuardian = (row: Record<string, string>) =>
+    table === "teachers"
+      ? row.status === "Active" &&
+        school.guardians.some(
+          (item) =>
+            (item.id === row.id || sameEmail(item.email, row.email)) &&
+            hasChild(item.id),
+        )
+      : table === "guardians" &&
+        hasChild(row.id) &&
+        school.teachers.some(
+          (item) =>
+            item.status === "Active" &&
+            (item.id === row.id || sameEmail(item.email, row.email)),
+        );
+  /** The existing person a new teacher or guardian would be linked to. */
+  const linkTarget = (email: string) =>
+    linkPeople &&
+    !editing?.id &&
+    (table === "teachers" || table === "guardians")
+      ? (table === "guardians" ? school.teachers : school.guardians).find(
+          (item) => sameEmail(item.email, email),
+        )
+      : undefined;
+  const linking = linkTarget(typedEmail);
+
+  /**
+   * Adding a student also enrols them; adding a parent also links their
+   * child. One form, in two steps, instead of two pages.
+   */
+  const combined =
+    editing && !editing.id && (table === "students" || table === "guardians")
+      ? table
+      : undefined;
 
   const stepGroups: Partial<Record<AcademicTable, [string, string[]][]>> = {
     sections: [
@@ -822,6 +900,7 @@ export function AcademicWorkspace({
 
   function openForm(row?: Record<string, string>) {
     setEditing(row ?? {});
+    setTypedEmail("");
     setStep(0);
     setFormVersion((version) => version + 1);
     setError("");
@@ -830,17 +909,67 @@ export function AcademicWorkspace({
 
   function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const all = Object.fromEntries(new FormData(event.currentTarget)) as Record<
+      string,
+      string
+    >;
+    // Fields of the record itself; "also." fields belong to the combined
+    // steps (class, parent or child) and become records of their own.
     const fields = Object.fromEntries(
-      new FormData(event.currentTarget),
-    ) as Record<string, string>;
-    const id = editing?.id ?? crypto.randomUUID();
+      Object.entries(all).filter(([key]) => !key.startsWith("also.")),
+    );
+    const linked = linkTarget(fields.email ?? "");
+    const id = editing?.id ?? linked?.id ?? crypto.randomUUID();
+    // A linked person keeps their one name: it's shared by both roles.
+    const record = linked
+      ? { ...fields, id, name: linked.name }
+      : { ...fields, id };
     try {
-      updateAcademicState((state) =>
-        saveAcademicRecord(state, actor, table, { ...fields, id } as Entry<
-          typeof table
-        >),
+      // One update: the student (or parent), their class and their link are
+      // saved together, so a failure leaves nothing half-done.
+      updateAcademicState((state) => {
+        let next = saveAcademicRecord(
+          state,
+          actor,
+          table,
+          record as Entry<typeof table>,
+        );
+        if (combined === "students") {
+          if (all["also.section"])
+            next = saveAcademicRecord(next, actor, "enrollments", {
+              id: crypto.randomUUID(),
+              student: id,
+              section: all["also.section"],
+              status: "Enrolled",
+            });
+        }
+        if (combined === "guardians" && all["also.student"])
+          next = saveAcademicRecord(next, actor, "links", {
+            id: crypto.randomUUID(),
+            guardian: id,
+            student: all["also.student"],
+            relationship: all["also.relationship"] || "Parent",
+            // Unless chosen, the first parent linked becomes the primary
+            // contact; adding a second parent doesn't replace them.
+            primary:
+              all["also.primary"] ||
+              (school.links.some(
+                (item) =>
+                  item.student === all["also.student"] &&
+                  item.primary === "Yes",
+              )
+                ? "No"
+                : "Yes"),
+          });
+        return next;
+      });
+      setNotice(
+        combined === "students"
+          ? "Student saved" + (all["also.section"] ? " and enrolled" : "") + "."
+          : combined === "guardians" && all["also.student"]
+            ? "Parent saved and linked to their child."
+            : "Record saved.",
       );
-      setNotice("Record saved.");
       formDialog.current?.close();
     } catch (failure) {
       setError((failure as Error).message);
@@ -877,6 +1006,160 @@ export function AcademicWorkspace({
     setConfirmation(id);
     confirmDialog.current?.showModal();
   }
+
+  /** The record's own fields, as in every Add or Edit form. */
+  const recordFields = definition.fields.map(
+    ([key, title, source, optional]) => (
+      <label key={key}>
+        {title}
+        {source ? (
+          <select
+            name={key}
+            required={!optional}
+            defaultValue={editing?.[key] ?? ""}
+          >
+            <option value="">
+              {optional ? "None" : "Select " + title.toLowerCase()}
+            </option>
+            {Array.isArray(source)
+              ? source.map((item) => <option key={item}>{item}</option>)
+              : school[source].map(({ id }) => (
+                  <option key={id} value={id}>
+                    {label(school, source, id)}
+                  </option>
+                ))}
+          </select>
+        ) : key === "message" ? (
+          <textarea name={key} defaultValue={editing?.[key]} required />
+        ) : (
+          <input
+            name={key}
+            type={fieldType(key, table)}
+            defaultValue={editing?.[key]}
+            required={!optional && key !== "availability"}
+            onChange={
+              key === "email"
+                ? (event) => setTypedEmail(event.target.value)
+                : undefined
+            }
+          />
+        )}
+        {key === "email" && linking && (
+          <small className="field-hint" role="status">
+            {linking.name} is already{" "}
+            {table === "guardians" ? "a teacher" : "a parent or guardian"} at
+            this school. Saving adds the{" "}
+            {table === "guardians" ? "Parent/Guardian" : "Teacher"} role to the
+            same person, who keeps one sign-in.
+          </small>
+        )}
+      </label>
+    ),
+  );
+  /** How a parent is related to the child, for the combined steps. */
+  const relationshipFields = (
+    <>
+      <label>
+        Relationship
+        <select name="also.relationship" defaultValue="Parent">
+          {["Parent", "Guardian", "Grandparent", "Other"].map((item) => (
+            <option key={item}>{item}</option>
+          ))}
+        </select>
+      </label>
+      <label>
+        Primary contact
+        <select name="also.primary" defaultValue="">
+          <option value="">Yes, if the child has none yet</option>
+          <option>Yes</option>
+          <option>No</option>
+        </select>
+      </label>
+    </>
+  );
+
+  /** A field's input, by key (recordFields keeps the email link hint). */
+  const fieldFor = (key: string) =>
+    recordFields[definition.fields.findIndex(([name]) => name === key)];
+  /**
+   * The form's steps. Adding a student also enrols them, and adding a parent
+   * also links their child: one form with one more step, not two pages.
+   */
+  const steps: { name: string; content: ReactNode }[] = [
+    ...formSteps.map((group) => ({
+      name:
+        combined === "guardians" && group.name === "Details"
+          ? "Parent"
+          : combined === "students" && group.name === "Details"
+            ? "Student"
+            : group.name,
+      content: group.keys.map(fieldFor),
+    })),
+    ...(combined === "students"
+      ? [
+          {
+            name: "Class",
+            content: (
+              <label>
+                Class and section
+                <select name="also.section" defaultValue="">
+                  <option value="">Enrol later</option>
+                  {school.sections
+                    .filter(
+                      (item) =>
+                        item.status === "Active" &&
+                        school.years.find((year) => year.id === item.year)
+                          ?.status !== "Archived",
+                    )
+                    .map(({ id, capacity }) => {
+                      const full =
+                        school.enrollments.filter(
+                          (item) =>
+                            item.section === id && item.status === "Enrolled",
+                        ).length >= +capacity;
+                      return (
+                        <option key={id} value={id} disabled={full}>
+                          {label(school, "sections", id)}
+                          {full ? " (full)" : ""}
+                        </option>
+                      );
+                    })}
+                </select>
+                <span className="field-hint">
+                  The student is enrolled in this class straight away.
+                </span>
+              </label>
+            ),
+          },
+        ]
+      : combined === "guardians"
+        ? [
+            {
+              name: "Child",
+              content: (
+                <>
+                  <label>
+                    Child
+                    <select name="also.student" defaultValue="">
+                      <option value="">Link later</option>
+                      {school.students.map(({ id }) => (
+                        <option key={id} value={id}>
+                          {label(school, "students", id)}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="field-hint">
+                      More children can be linked later from Guardian
+                      relationships.
+                    </span>
+                  </label>
+                  {relationshipFields}
+                </>
+              ),
+            },
+          ]
+        : []),
+  ];
 
   const detailPanel = selected && (
     <section className="academic-detail" aria-label="Record details">
@@ -1165,6 +1448,7 @@ export function AcademicWorkspace({
             Clear filters
           </button>
         )}
+        {accounts.bulk(records.map((row) => row.id))}
         <button
           type="button"
           className="button button-primary"
@@ -1175,6 +1459,7 @@ export function AcademicWorkspace({
         </button>
       </div>
       <p role="status">{notice}</p>
+      {accounts.element}
       <Tiles tiles={insightsFor(table, school, records, clashes)} />
       <section className="ax-panel" aria-label={definition.title}>
         {(table === "sessions" || table === "allocations") && (
@@ -1268,6 +1553,7 @@ export function AcademicWorkspace({
                           <td key={extra.key}>{extra.render(row)}</td>
                         ))}
                         <td className="ax-row-actions">
+                          {accounts.action(row.id)}
                           <button
                             type="button"
                             className="ax-icon-btn"
@@ -1380,9 +1666,9 @@ export function AcademicWorkspace({
             <AxIcon name="x" />
           </button>
         </header>
-        {formSteps.length > 1 && (
+        {steps.length > 1 && (
           <ol className="ax-steps">
-            {formSteps.map((group, index) => (
+            {steps.map((group, index) => (
               <li
                 key={group.name}
                 data-state={
@@ -1400,58 +1686,14 @@ export function AcademicWorkspace({
         {editing && (
           <form onSubmit={save} key={formVersion}>
             <div className="ax-form-body">
-              {formSteps.map((group, index) => (
+              {steps.map((group, index) => (
                 <fieldset
                   key={group.name}
                   className="ax-form-grid"
                   hidden={index !== step}
                 >
                   <legend className="sr-only">{group.name}</legend>
-                  {definition.fields
-                    .filter(([key]) => group.keys.includes(key))
-                    .map(([key, title, source, optional]) => (
-                      <label
-                        key={key}
-                        className={key === "message" ? "ax-wide" : undefined}
-                      >
-                        {title}
-                        {source ? (
-                          <select
-                            name={key}
-                            required={!optional}
-                            defaultValue={editing[key] ?? ""}
-                          >
-                            <option value="">
-                              {optional
-                                ? "None"
-                                : "Select " + title.toLowerCase()}
-                            </option>
-                            {Array.isArray(source)
-                              ? source.map((item) => (
-                                  <option key={item}>{item}</option>
-                                ))
-                              : school[source].map(({ id }) => (
-                                  <option key={id} value={id}>
-                                    {label(school, source, id)}
-                                  </option>
-                                ))}
-                          </select>
-                        ) : key === "message" ? (
-                          <textarea
-                            name={key}
-                            defaultValue={editing[key]}
-                            required
-                          />
-                        ) : (
-                          <input
-                            name={key}
-                            type={fieldType(key, table)}
-                            defaultValue={editing[key]}
-                            required={!optional && key !== "availability"}
-                          />
-                        )}
-                      </label>
-                    ))}
+                  {group.content}
                 </fieldset>
               ))}
             </div>
@@ -1466,7 +1708,7 @@ export function AcademicWorkspace({
               >
                 {step ? "Back" : "Cancel"}
               </button>
-              {step < formSteps.length - 1 ? (
+              {step < steps.length - 1 ? (
                 <button
                   type="button"
                   className="button button-primary"
@@ -1492,7 +1734,11 @@ export function AcademicWorkspace({
               ) : (
                 <button type="submit" className="button button-primary">
                   <AxIcon name="check" />
-                  Save {noun[table]}
+                  {combined === "students"
+                    ? "Save student"
+                    : combined === "guardians"
+                      ? "Save parent"
+                      : "Save " + noun[table]}
                 </button>
               )}
             </footer>
