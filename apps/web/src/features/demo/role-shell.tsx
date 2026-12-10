@@ -12,6 +12,7 @@ import { syncReminders } from "@/services/calendar-model";
 import { updateCommunicationState } from "@/services/communication-store";
 import { setAuditActor } from "@/services/audit-store";
 import { useSchoolBranding } from "@/services/branding-store";
+import { presetOf } from "@/services/branding-model";
 import { brandStyle } from "../brand/school-brand";
 import { SessionGuard } from "./session-guard";
 import {
@@ -61,13 +62,17 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
   // records for demo schools, the server's for client schools.
   // An Alumni profile has no current-member alerts (Phase 4C).
   const emergency = useModuleOn(role, "emergency") && role !== "alumni";
-  // The preschool theme replaces the brand colour, so it is used only by the
-  // browser demo's preschool; a client school keeps its own branding.
-  // Every other school workspace follows the school's own brand colour.
-  // The platform console always uses the LessonBox theme.
-  const theme =
-    preschool && browserRecords && role !== "super-admin" ? "oak-ivy" : "brand";
   const branding = useSchoolBranding(schoolId);
+  // A school with a ready-made look (branding.preset, set by the platform
+  // team) wears it: "oak-ivy" is the Oak & Ivy website theme. The browser
+  // demo's preschool wears it too. Every other school workspace follows the
+  // school's own brand colour. The platform console always uses the
+  // LessonBox theme.
+  const theme =
+    role !== "super-admin" &&
+    (presetOf(branding) === "oak-ivy" || (preschool && browserRecords))
+      ? "oak-ivy"
+      : "brand";
   const apiSession = useApiSession(role);
   const personName = data.person.name;
   // Every saved change is attributed to whoever is using this workspace.

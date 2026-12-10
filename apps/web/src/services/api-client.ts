@@ -48,6 +48,8 @@ export type ApiBranding = {
   code: string;
   subdomain: string;
   welcome: string;
+  /** A ready-made look, e.g. "oak-ivy" ("" for the brand colour only). */
+  preset?: string;
 };
 
 /** Products sold from the platform; each sets a school's defaults only. */

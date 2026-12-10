@@ -1,6 +1,12 @@
 import type { Metadata, Viewport } from "next";
 import type { ReactNode } from "react";
-import { Fraunces, Inter, Plus_Jakarta_Sans } from "next/font/google";
+import {
+  DM_Mono,
+  Fredoka,
+  Inter,
+  Nunito_Sans,
+  Plus_Jakarta_Sans,
+} from "next/font/google";
 import "@/styles/globals.css";
 import "@/styles/growth-and-assistant.css";
 import "@/styles/leave.css";
@@ -16,6 +22,8 @@ import "@/styles/dashboard.css";
 import "@/styles/theme.css";
 import "@/styles/preschool.css";
 import "@/styles/brand-theme.css";
+// A school's ready-made look (data-theme="oak-ivy"): last, so it wins.
+import "@/styles/oak-ivy.css";
 import { MotionLayer } from "@/components/common/motion-layer";
 
 // Self-hosted variable fonts (next/font): Inter for body and UI, Plus Jakarta
@@ -31,11 +39,24 @@ const jakarta = Plus_Jakarta_Sans({
   display: "swap",
   variable: "--font-jakarta",
 });
-// Serif headings of the preschool demo's own theme (oak-ivy).
-const fraunces = Fraunces({
+// The Oak & Ivy look (data-theme="oak-ivy"), as on the school's website:
+// Fredoka for headings and numbers, Nunito Sans for text.
+const fredoka = Fredoka({
+  subsets: ["latin"],
+  weight: ["400", "500", "600", "700"],
+  display: "swap",
+  variable: "--font-fredoka",
+});
+const nunito = Nunito_Sans({
   subsets: ["latin"],
   display: "swap",
-  variable: "--font-fraunces",
+  variable: "--font-nunito",
+});
+const dmMono = DM_Mono({
+  subsets: ["latin"],
+  weight: ["400", "500"],
+  display: "swap",
+  variable: "--font-dm-mono",
 });
 
 export const metadata: Metadata = {
@@ -68,9 +89,13 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html
       lang="en"
       suppressHydrationWarning
-      className={[inter.variable, jakarta.variable, fraunces.variable].join(
-        " ",
-      )}
+      className={[
+        inter.variable,
+        jakarta.variable,
+        fredoka.variable,
+        nunito.variable,
+        dmMono.variable,
+      ].join(" ")}
     >
       <body suppressHydrationWarning>
         {children}

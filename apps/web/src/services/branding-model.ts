@@ -16,7 +16,20 @@ export type SchoolBranding = {
   subdomain: string;
   /** Shown on the school's sign-in page. */
   welcome: string;
+  /**
+   * A ready-made look set by the platform team ("oak-ivy" is the Oak & Ivy
+   * website theme). Missing or "": the brand colour only.
+   */
+  preset?: string;
 };
+
+/** The schools' ready-made looks (styles/oak-ivy.css). */
+export const brandPresets = ["oak-ivy"] as const;
+export type BrandPreset = (typeof brandPresets)[number];
+export const presetOf = (branding: SchoolBranding | undefined) =>
+  (brandPresets as readonly string[]).includes(branding?.preset ?? "")
+    ? (branding!.preset as BrandPreset)
+    : undefined;
 export type BrandingState = {
   version: 1;
   schools: Record<SchoolId, SchoolBranding>;
@@ -47,8 +60,9 @@ export const brandingSeed: BrandingState = {
     westfield: {
       displayName: "Preschool Demo",
       tagline: "Dehradun · Where little roots grow strong",
-      primary: "#1f4a35",
+      primary: "#2447d8",
       logo: oakIvyLogo,
+      preset: "oak-ivy",
       code: "PRE26",
       subdomain: "preschool",
       welcome:
@@ -279,6 +293,10 @@ export function saveBranding(
     code: value.code.trim().toUpperCase(),
     subdomain: value.subdomain.trim().toLowerCase(),
     welcome: value.welcome.trim(),
+    // The look is the platform team's choice: an edit keeps it.
+    ...(state.schools[school]?.preset
+      ? { preset: state.schools[school].preset }
+      : {}),
   };
   requireRule(
     next.displayName.length >= 2 && next.displayName.length <= 80,

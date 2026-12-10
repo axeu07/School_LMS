@@ -9,3 +9,6 @@ coverage/
 !.env.example
 apps/api/src/generated/
 apps/web/next-env.d.ts
+
+# Chat working copies
+.claude/worktrees/

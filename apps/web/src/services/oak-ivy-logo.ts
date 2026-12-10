@@ -1,6 +1,7 @@
 /**
- * The Oak and Ivy tree mark, drawn as SVG so it stays crisp at every size.
- * `tile` adds the rounded app-icon background.
+ * The Oak & Ivy mark (oak canopy, branching trunk, ivy tendril), the same
+ * drawing as the school website. SVG so it stays crisp at every size.
+ * `tile` puts it on a round badge, like the website header.
  */
 export type TreePalette = {
   tile?: string;
@@ -10,82 +11,47 @@ export type TreePalette = {
   ivy: string;
 };
 
+/** The website colours (cobalt, sun, ink). */
 export const oakIvyColours = {
-  forest: "#1f3d2e",
-  cream: "#f3eee2",
-  sage: "#a9c29e",
+  cobalt: "#2447d8",
+  sun: "#ffc53d",
+  ink: "#101a3d",
 };
 
-/** Cream tree on forest green: the app icon. */
+/** White tree with sun ivy on a cobalt badge: the app icon and logo. */
 export const tilePalette: TreePalette = {
-  tile: oakIvyColours.forest,
-  trunk: oakIvyColours.cream,
-  leaf: oakIvyColours.cream,
-  leafAlt: oakIvyColours.sage,
-  ivy: oakIvyColours.sage,
+  tile: oakIvyColours.cobalt,
+  trunk: "#ffffff",
+  leaf: "#ffffff",
+  leafAlt: "#dfe6ff",
+  ivy: oakIvyColours.sun,
 };
 
-/** Forest tree for light backgrounds. */
+/** Cobalt tree for light backgrounds. */
 export const lightPalette: TreePalette = {
-  trunk: "#1f3d2e",
-  leaf: "#1f3d2e",
-  leafAlt: "#7f9f78",
-  ivy: "#5f8259",
+  trunk: oakIvyColours.cobalt,
+  leaf: oakIvyColours.cobalt,
+  leafAlt: "#5b78ea",
+  ivy: "#e09a00",
 };
 
-/** Cream tree with no tile, for the dark sidebar. */
+/** White tree with no badge, for dark backgrounds. */
 export const darkPalette: TreePalette = {
-  trunk: oakIvyColours.cream,
-  leaf: oakIvyColours.cream,
-  leafAlt: oakIvyColours.sage,
-  ivy: oakIvyColours.sage,
+  trunk: "#ffffff",
+  leaf: "#ffffff",
+  leafAlt: "#dfe6ff",
+  ivy: oakIvyColours.sun,
 };
-
-const rings = [
-  {
-    r: 27,
-    size: [4.1, 7.4],
-    angles: [-180, -160, -140, -120, -100, -80, -60, -40, -20, 0],
-  },
-  { r: 18, size: [3.9, 7], angles: [-170, -145, -118, -90, -62, -35, -10] },
-  { r: 9, size: [3.6, 6.4], angles: [-150, -110, -70, -30] },
-  { r: 0, size: [3.4, 6], angles: [-90] },
-];
 
 export function oakIvySvg(palette: TreePalette) {
-  const cx = 50;
-  const cy = 39;
-  let index = 0;
-  const leaves = rings
-    .flatMap(({ r, size: [rx, ry], angles }) =>
-      angles.map((angle) => {
-        const radians = (angle * Math.PI) / 180;
-        const x = (cx + r * Math.cos(radians)).toFixed(1);
-        const y = (cy + r * 0.95 * Math.sin(radians)).toFixed(1);
-        const fill = index++ % 3 === 1 ? palette.leafAlt : palette.leaf;
-        return `<ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="${fill}" transform="rotate(${angle - 90} ${x} ${y})"/>`;
-      }),
-    )
-    .join("");
   const t = palette.trunk;
-  return (
-    `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">` +
-    (palette.tile
-      ? `<rect width="100" height="100" rx="22" fill="${palette.tile}"/>`
-      : "") +
-    `<g fill="none" stroke="${t}" stroke-width="3" stroke-linecap="round">` +
-    `<path d="M17 84 Q50 75 83 84"/>` +
-    `<path d="M47 60 C42 55 36 51 28 47"/><path d="M53 60 C58 55 64 51 72 47"/>` +
-    `<path d="M48 56 C45 50 43 45 41 38"/><path d="M52 56 C55 50 57 45 59 38"/>` +
-    `<path d="M50 58 L50 36"/></g>` +
-    `<path d="M41 82 C45 79 46.5 73 46.6 66 L46.4 56 L53.6 56 L53.4 66 C53.5 73 55 79 59 82 Z" fill="${t}"/>` +
-    leaves +
-    `<path d="M47 80 C55 76.5 44 72.5 51.5 68.5 C57 65.5 45 63.5 50.5 59.5" fill="none" stroke="${palette.ivy}" stroke-width="2.1" stroke-linecap="round"/>` +
-    `<ellipse cx="56" cy="75" rx="2.3" ry="3.5" fill="${palette.ivy}" transform="rotate(52 56 75)"/>` +
-    `<ellipse cx="44" cy="69.5" rx="2.3" ry="3.5" fill="${palette.ivy}" transform="rotate(-52 44 69.5)"/>` +
-    `<ellipse cx="55.5" cy="63.5" rx="2" ry="3.1" fill="${palette.ivy}" transform="rotate(48 55.5 63.5)"/>` +
-    `</svg>`
-  );
+  const l = palette.leaf;
+  const l2 = palette.leafAlt;
+  const v = palette.ivy;
+  const mark = `<path fill="${t}" d="M55.5 82 C55.5 96 54.5 105 50 113 L70 113 C65.5 105 64.5 96 64.5 82 Z"/><g fill="none" stroke="${t}" stroke-linecap="round" stroke-linejoin="round"><path stroke-width="5" d="M60 86 C58 76 50 71 43 59 M60 86 C62 76 70 71 77 59 M60 86 L60 52"/><path stroke-width="3.4" d="M51 72 C43 71 35 69 27 63 M69 72 C77 71 85 69 93 63"/><path stroke="${v}" stroke-width="2.4" d="M38 114 C47 113 53 110 60 105 C66 101 69 97 66 93 C63 89 56 91 55 86"/></g><path fill="${l}" d="M0,-14.25 C8.55,-7.60 9.03,4.75 0,12.35 C-9.03,4.75 -8.55,-7.60 0,-14.25 Z" transform="translate(21.36 55.65) rotate(-75)"/><path fill="${l}" d="M0,-14.25 C8.55,-7.60 9.03,4.75 0,12.35 C-9.03,4.75 -8.55,-7.60 0,-14.25 Z" transform="translate(29.36 40.29) rotate(-50)"/><path fill="${l}" d="M0,-14.25 C8.55,-7.60 9.03,4.75 0,12.35 C-9.03,4.75 -8.55,-7.60 0,-14.25 Z" transform="translate(43.10 29.75) rotate(-25)"/><path fill="${l}" d="M0,-14.25 C8.55,-7.60 9.03,4.75 0,12.35 C-9.03,4.75 -8.55,-7.60 0,-14.25 Z" transform="translate(60.00 26.00) rotate(0)"/><path fill="${l}" d="M0,-14.25 C8.55,-7.60 9.03,4.75 0,12.35 C-9.03,4.75 -8.55,-7.60 0,-14.25 Z" transform="translate(76.90 29.75) rotate(25)"/><path fill="${l}" d="M0,-14.25 C8.55,-7.60 9.03,4.75 0,12.35 C-9.03,4.75 -8.55,-7.60 0,-14.25 Z" transform="translate(90.64 40.29) rotate(50)"/><path fill="${l}" d="M0,-14.25 C8.55,-7.60 9.03,4.75 0,12.35 C-9.03,4.75 -8.55,-7.60 0,-14.25 Z" transform="translate(98.64 55.65) rotate(75)"/><path fill="${l2}" d="M0,-11.10 C6.66,-5.92 7.03,3.70 0,9.62 C-7.03,3.70 -6.66,-5.92 0,-11.10 Z" transform="translate(45.03 54.30) rotate(-52)"/><path fill="${l2}" d="M0,-11.10 C6.66,-5.92 7.03,3.70 0,9.62 C-7.03,3.70 -6.66,-5.92 0,-11.10 Z" transform="translate(54.13 47.93) rotate(-18)"/><path fill="${l2}" d="M0,-11.10 C6.66,-5.92 7.03,3.70 0,9.62 C-7.03,3.70 -6.66,-5.92 0,-11.10 Z" transform="translate(65.87 47.93) rotate(18)"/><path fill="${l2}" d="M0,-11.10 C6.66,-5.92 7.03,3.70 0,9.62 C-7.03,3.70 -6.66,-5.92 0,-11.10 Z" transform="translate(74.97 54.30) rotate(52)"/><path fill="${v}" transform="translate(72.5 97) rotate(58) scale(0.66)" d="M0,7 C-2,4 -8,4 -8,-1 C-8,-4 -5,-6 -3,-4 C-4,-8 -1,-10 0,-10 C1,-10 4,-8 3,-4 C5,-6 8,-4 8,-1 C8,4 2,4 0,7 Z"/><path fill="${v}" transform="translate(47.5 107.5) rotate(-40) scale(0.6)" d="M0,7 C-2,4 -8,4 -8,-1 C-8,-4 -5,-6 -3,-4 C-4,-8 -1,-10 0,-10 C1,-10 4,-8 3,-4 C5,-6 8,-4 8,-1 C8,4 2,4 0,7 Z"/><path fill="${v}" transform="translate(33.5 113.5) rotate(-95) scale(0.5)" d="M0,7 C-2,4 -8,4 -8,-1 C-8,-4 -5,-6 -3,-4 C-4,-8 -1,-10 0,-10 C1,-10 4,-8 3,-4 C5,-6 8,-4 8,-1 C8,4 2,4 0,7 Z"/>`;
+  return palette.tile
+    ? `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><circle cx="60" cy="60" r="60" fill="${palette.tile}"/><g transform="translate(13 11) scale(0.78)">${mark}</g></svg>`
+    : `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120">${mark}</svg>`;
 }
 
 export function svgDataUrl(svg: string) {

@@ -20,6 +20,11 @@ export interface Theme {
   primary?: string;
   tagline?: string;
   welcome?: string;
+  /**
+   * A ready-made look set by the platform team (e.g. "oak-ivy"), kept when
+   * the school edits its branding. "" or missing: the brand colour only.
+   */
+  preset?: string;
 }
 
 const hexPattern = /^#[0-9a-f]{6}$/i;
@@ -107,6 +112,7 @@ export function brandingOf(school: {
     code: school.code,
     subdomain: school.subdomain ?? school.slug,
     welcome: theme.welcome ?? "",
+    preset: typeof theme.preset === "string" ? theme.preset : "",
   };
 }
 

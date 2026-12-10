@@ -39,7 +39,8 @@ import {
   useAuthState,
 } from "@/services/auth-store";
 import { useBrandingState } from "@/services/branding-store";
-import { neutralBranding } from "@/services/branding-model";
+import { neutralBranding, presetOf } from "@/services/branding-model";
+import { showcaseFor } from "./showcase";
 import * as remote from "@/services/api-client";
 import { apiEnabled } from "@/services/api-client";
 import { fallbackBranding, hasDemoWorkspace } from "@/services/api-session";
@@ -95,6 +96,8 @@ export function SignIn({ scope: rawScope }: { scope: string }) {
       )
     : [];
   const schoolCode = platform ? undefined : branding.code;
+  // A real school being shown with demo data lists its demo sign-ins.
+  const showcase = apiEnabled && !demoSchool ? showcaseFor(scope) : undefined;
   const [busy, setBusy] = useState(false);
   const [view, setView] = useState<View>(
     apiEnabled && params.get("setup") ? "setup" : "password",
@@ -345,7 +348,11 @@ export function SignIn({ scope: rawScope }: { scope: string }) {
   }
 
   return (
-    <div className="auth-page auth-branded" style={brandStyle(branding)}>
+    <div
+      className="auth-page auth-branded"
+      data-theme={presetOf(branding)}
+      style={presetOf(branding) ? undefined : brandStyle(branding)}
+    >
       <header className="site-nav shell">
         <Link href="/login" className="text-link">
           <ArrowLeft size={15} aria-hidden="true" />
@@ -677,6 +684,40 @@ export function SignIn({ scope: rawScope }: { scope: string }) {
           )}
         </section>
 
+        {showcase && (
+          <aside className="auth-demo" aria-label="Demo help">
+            <section className="dash-card">
+              <h2>
+                <UserRound size={17} aria-hidden="true" />
+                Demo accounts
+              </h2>
+              <p className="field-hint">
+                Password for every account: <code>{showcase.password}</code>
+              </p>
+              <ul className="demo-accounts">
+                {showcase.accounts.map((account) => (
+                  <li key={account.email}>
+                    <span>
+                      <strong>{account.label}</strong>
+                      <small>{account.email}</small>
+                    </span>
+                    <button
+                      type="button"
+                      className="text-button"
+                      onClick={() => {
+                        switchView("password");
+                        setIdentifier(account.email);
+                        setPassword(showcase.password);
+                      }}
+                    >
+                      Use
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          </aside>
+        )}
         {accounts.length > 0 && (
           <aside className="auth-demo" aria-label="Demo help">
             <section className="dash-card">

@@ -159,6 +159,7 @@ export function toSchoolBranding(branding: ApiBranding): SchoolBranding {
     code: branding.code,
     subdomain: branding.subdomain,
     welcome: branding.welcome,
+    preset: branding.preset ?? "",
   };
 }
 
