@@ -1,0 +1,192 @@
+/*
+ * The public landing page (app/page.tsx): the same LessonBox blues, a little
+ * brighter. Scoped to .marketing-page so the workspaces keep their look.
+ */
+.marketing-page {
+  --land-ink: #14284b;
+  --land-royal: #2563eb;
+  --land-blue: #3b82f6;
+  --land-sky: #38bdf8;
+  --land-indigo: #6366f1;
+  --land-teal: #14b8a6;
+  --land-amber: #f59e0b;
+  --land-coral: #f43f5e;
+  --land-line: #dbe6fb;
+  --land-wash: #f3f7ff;
+  color: var(--land-ink);
+  background:
+    radial-gradient(48rem 30rem at 92% 2%, #dbeafeb3, transparent 70%),
+    radial-gradient(36rem 26rem at 70% 40%, #e0e7ff8c, transparent 70%),
+    radial-gradient(34rem 24rem at -8% 30%, #e0f2fe99, transparent 70%), #ffffff;
+}
+
+/* ---------- Top bar ---------- */
+.marketing-page .marketing-nav a {
+  transition: color 0.18s;
+}
+.marketing-page .marketing-nav a:hover {
+  color: var(--land-royal);
+}
+
+/* ---------- Buttons ---------- */
+.marketing-page .button-primary {
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--land-royal), var(--land-indigo));
+  box-shadow: 0 10px 24px -8px #2563eb8c;
+}
+.marketing-page .button-primary:hover {
+  background: linear-gradient(135deg, #1d4ed8, #4f46e5);
+  box-shadow: 0 14px 28px -8px #2563eba6;
+}
+.marketing-page .button-outline {
+  color: var(--land-ink);
+  background: #ffffffcc;
+  border: 1px solid var(--land-line);
+}
+.marketing-page .button-outline:hover {
+  color: var(--land-royal);
+  border-color: #93c5fd;
+  background: #ffffff;
+}
+.marketing-page .button-white {
+  color: var(--land-royal);
+}
+
+/* ---------- Hero ---------- */
+.marketing-page .eyebrow {
+  color: var(--land-royal);
+  background: #ffffffcc;
+  border: 1px solid var(--land-line);
+  box-shadow: 0 4px 14px -6px #2563eb33;
+}
+.marketing-page .eyebrow > span {
+  background: linear-gradient(135deg, var(--land-sky), var(--land-royal));
+  box-shadow: 0 0 0 4px #38bdf833;
+}
+.marketing-page .hero h1 {
+  color: var(--land-ink);
+}
+.marketing-page .hero h1 em {
+  background: linear-gradient(
+    100deg,
+    var(--land-royal),
+    var(--land-sky) 35%,
+    var(--land-indigo) 70%,
+    var(--land-royal)
+  );
+  background-size: 300% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.marketing-page .hero-note svg {
+  color: #10b981;
+}
+
+/* ---------- Dashboard preview ---------- */
+.marketing-page .preview-frame {
+  box-shadow:
+    0 34px 70px -24px #2563eb59,
+    0 12px 30px -12px #6366f133,
+    0 0 0 1px var(--land-line);
+}
+.marketing-page .preview-frame::before {
+  background: linear-gradient(135deg, #dbeafe, #e0e7ff 55%, #cffafe);
+}
+.marketing-page .window-dots i:nth-child(1) {
+  background: #fb7185;
+}
+.marketing-page .window-dots i:nth-child(2) {
+  background: #fbbf24;
+}
+.marketing-page .window-dots i:nth-child(3) {
+  background: #34d399;
+}
+.marketing-page .preview-live {
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--land-royal), var(--land-indigo));
+}
+.marketing-page .preview-app {
+  background: var(--land-wash);
+}
+.marketing-page .preview-rail {
+  color: #7c8db0;
+}
+.marketing-page .preview-rail span {
+  color: #ffffff;
+  background: linear-gradient(135deg, var(--land-blue), var(--land-indigo));
+}
+.marketing-page .preview-main > p {
+  color: var(--land-royal);
+  font-weight: 650;
+}
+.marketing-page .chart-bar {
+  background: linear-gradient(180deg, #93c5fd, #60a5fa);
+}
+.marketing-page .chart-bar:hover,
+.marketing-page .chart-bar[aria-pressed="true"] {
+  background: linear-gradient(180deg, var(--land-indigo), var(--land-royal));
+}
+
+/* Coloured icon tiles: blue, teal, amber, indigo. */
+.marketing-page .tint-0 {
+  color: var(--land-royal);
+  background: #dbeafe;
+}
+.marketing-page .tint-1 {
+  color: #0f766e;
+  background: #ccfbf1;
+}
+.marketing-page .tint-2 {
+  color: #b45309;
+  background: #fef3c7;
+}
+.marketing-page .tint-3 {
+  color: #4f46e5;
+  background: #e0e7ff;
+}
+
+/* ---------- Sections ---------- */
+.marketing-page .section-heading > span,
+.marketing-page .spotlight span {
+  color: var(--land-royal);
+}
+.marketing-page .marketing-card,
+.marketing-page .marketing-role {
+  border-color: var(--land-line);
+}
+.marketing-page .marketing-card:hover,
+.marketing-page .marketing-role:hover {
+  border-color: #93c5fd;
+  box-shadow: 0 18px 36px -18px #2563eb4d;
+}
+.marketing-page .role-band {
+  background: linear-gradient(180deg, #eff6ff, #eef2ff);
+}
+.marketing-page .spotlight {
+  border-color: var(--land-line);
+  background: linear-gradient(145deg, #eff6ff, #ffffff 70%);
+}
+.marketing-page .spotlight-ai {
+  background: linear-gradient(145deg, #eef2ff, #ffffff 70%);
+}
+.marketing-page .spotlight > svg {
+  color: var(--land-royal);
+}
+.marketing-page .spotlight-ai > svg {
+  color: var(--land-indigo);
+}
+.marketing-page .white-label {
+  background: linear-gradient(110deg, #ecfeff, #ffffff 45%, #eff6ff);
+}
+.marketing-page .white-label > svg {
+  color: var(--land-teal);
+}
+.marketing-page .closing-cta {
+  background:
+    radial-gradient(ellipse at 95% 0%, #38bdf8b3, transparent 50%),
+    radial-gradient(ellipse at 0% 100%, #6366f1b3, transparent 55%),
+    linear-gradient(135deg, #1e40af, var(--land-royal));
+  background-size: 140% 140%;
+  box-shadow: 0 24px 50px -24px #2563eb99;
+}
