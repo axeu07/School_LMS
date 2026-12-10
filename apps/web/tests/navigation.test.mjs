@@ -221,7 +221,7 @@ test("the full K-12 menus are kept, and every page still has a route", async () 
 });
 
 const P = "westfield"; // the preschool demo (Preschool LMS)
-const K12 = "harborview"; // Greenwood Public School (School LMS)
+const K12 = "harborview"; // the Senior School Demo (School LMS)
 
 /**
  * A role's pages at a demo school: its menu with the school's modules (its
@@ -257,7 +257,7 @@ test("the preschool hides the student workspace and K-12 pages", () => {
   assert.equal(menu("parent", P)[1].slug, "daily-diary");
 });
 
-test("Greenwood Public School gets the full K-12 menus and no preschool pages", () => {
+test("Senior School Demo gets the full K-12 menus and no preschool pages", () => {
   for (const role of roles)
     assert.deepEqual(
       menu(role, K12)

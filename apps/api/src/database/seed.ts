@@ -152,13 +152,10 @@ async function main() {
       // renamed to the current prefix, not duplicated. Only an account that
       // belongs to this demo school is renamed, and never onto an address
       // that is already taken.
-      if (source.legacyEmailPrefix)
+      for (const earlier of source.legacyEmailPrefixes)
         for (const person of source.people) {
           if (!person.email) continue;
-          const legacy = person.email.replace(
-            /^[^.]+\./,
-            source.legacyEmailPrefix + ".",
-          );
+          const legacy = person.email.replace(/^[^.]+\./, earlier + ".");
           const old = await db.user.findUnique({ where: { email: legacy } });
           if (!old) continue;
           const member = await db.schoolMembership.findUnique({

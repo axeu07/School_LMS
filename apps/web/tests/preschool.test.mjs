@@ -68,7 +68,7 @@ test("the preschool hides the student role and K-12 pages through its product's 
     assert.equal(pageOpen(view, slug), true, slug);
 });
 
-test("Greenwood Public School keeps the full K-12 LMS", () => {
+test("Senior School Demo keeps the full K-12 LMS", () => {
   const G = "harborview";
   const view = demoView(G);
   assert.equal(view.product, "school");
@@ -77,7 +77,7 @@ test("Greenwood Public School keeps the full K-12 LMS", () => {
   for (const slug of ["doubt-board", "assessments", "ai-tools", "courses"])
     assert.equal(pageOpen(view, slug), true, slug);
   assert.equal(pageOpen(view, "daily-diary"), false);
-  // The student route exists because Greenwood offers it.
+  // The student route exists because the Senior School offers it.
   assert.equal(roleHidden("student"), false);
   assert.deepEqual(demoSchools, [W, G]);
 });

@@ -462,7 +462,7 @@ function schoolSeed(
             date: day,
             time: minutes(stop!.am, 31),
             kind: "Reached school",
-            stop: "Preschool Demo",
+            stop: "Oak & Ivy",
           },
         );
       // Diaries for today: half sent, a few drafts, the rest not started.

@@ -1,6 +1,6 @@
 import type { DemoRole, SchoolId } from "@/types/demo";
 import { requireRule } from "./academic-model";
-import { greenwoodLogo } from "./greenwood-logo";
+import { seniorSchoolLogo } from "./senior-school-logo";
 import { oakIvyLogo } from "./oak-ivy-logo";
 
 /** White-label settings for one school's space. */
@@ -64,7 +64,7 @@ export const brandingSeed: BrandingState = {
   version: 1,
   schools: {
     westfield: {
-      displayName: "Preschool Demo",
+      displayName: "Oak & Ivy Demo",
       tagline: "Dehradun · Where little roots grow strong",
       primary: "#2447d8",
       logo: oakIvyLogo,
@@ -72,19 +72,19 @@ export const brandingSeed: BrandingState = {
       code: "PRE26",
       subdomain: "preschool",
       welcome:
-        "Welcome to the Preschool Demo. Sign in to follow your child's day.",
+        "Welcome to the Oak & Ivy Demo. Sign in to follow your child's day.",
     },
     harborview: {
-      displayName: "Greenwood Public School",
+      displayName: "Senior School Demo",
       tagline: "Dehradun · Nursery to Class 12",
       // The green and yellow of the school crest.
       primary: "#006600",
       accent: "#ffff00",
-      logo: greenwoodLogo,
-      code: "GPS26",
-      subdomain: "greenwood",
+      logo: seniorSchoolLogo,
+      code: "SSD26",
+      subdomain: "senior",
       welcome:
-        "Welcome to Greenwood Public School. Sign in for classes, homework, tests and results.",
+        "Welcome to the Senior School Demo. Sign in for classes, homework, tests and results.",
     },
     cedar: {
       displayName: "Cedar Grove College",

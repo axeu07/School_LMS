@@ -74,7 +74,7 @@ export function SchoolFinder() {
                   setValue(event.target.value);
                   setError("");
                 }}
-                placeholder="e.g. GPS26"
+                placeholder="e.g. SSD26"
                 autoComplete="organization"
                 autoCapitalize="characters"
                 aria-invalid={!!error}

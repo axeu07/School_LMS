@@ -23,8 +23,8 @@ test("school branding is public by code", async (t) => {
   if (!seeded) return t.skip("run npm run db:seed first");
   const found = await api.call("/schools/by-code/pre26");
   assert.equal(found.status, 200);
-  assert.equal(found.json.name, "Preschool Demo");
-  assert.equal(found.json.primary, "#1f4a35");
+  assert.equal(found.json.name, "Oak & Ivy Demo");
+  assert.equal(found.json.primary, "#2447d8");
   assert.equal((await api.call("/schools/by-code/NOPE1")).status, 404);
 });
 
@@ -117,16 +117,16 @@ test("students sign in with their student number in their own school", async (t)
   if (!seeded) return t.skip("run npm run db:seed first");
   const login = await api.call("/auth/login", {
     method: "POST",
-    body: { schoolCode: "gps26", identifier: "st-1", password },
+    body: { schoolCode: "ssd26", identifier: "st-1", password },
   });
   assert.equal(login.status, 200);
   assert.equal(login.json.role, "student");
   assert.equal(login.json.user.name, "Kiran Menon");
-  assert.equal(login.json.school.code, "GPS26");
+  assert.equal(login.json.school.code, "SSD26");
 
   const secondChild = await api.call("/auth/login", {
     method: "POST",
-    body: { schoolCode: "GPS26", identifier: "ST-2", password },
+    body: { schoolCode: "SSD26", identifier: "ST-2", password },
   });
   assert.equal(
     secondChild.status,
@@ -140,7 +140,7 @@ test("accounts are scoped to their school", async (t) => {
   const wrongSchool = await api.call("/auth/login", {
     method: "POST",
     body: {
-      schoolCode: "GPS26",
+      schoolCode: "SSD26",
       identifier: "preschool.teacher@example.test",
       password,
     },

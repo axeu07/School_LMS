@@ -246,12 +246,12 @@ test("demo sign-ins follow each demo school's product", async (t) => {
   assert.equal((await demo("PRE26", "ST-1")).status, 401);
   const parent = await demo("PRE26", "preschool.family@example.test");
   assert.equal(parent.status, 200, JSON.stringify(parent.json));
-  assert.equal(parent.json.school.name, "Preschool Demo");
+  assert.equal(parent.json.school.name, "Oak & Ivy Demo");
   assert.equal(parent.json.product, "preschool");
   assert.ok(parent.json.modules.includes("daily-diary"));
   assert.ok(!parent.json.modules.includes("assignments"));
   // The K-12 demo: students sign in; no care modules unless switched on.
-  const student = await demo("GPS26", "ST-1");
+  const student = await demo("SSD26", "ST-1");
   assert.equal(student.status, 200, JSON.stringify(student.json));
   assert.equal(student.json.product, "school");
   assert.ok(student.json.modules.includes("assignments"));

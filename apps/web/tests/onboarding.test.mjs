@@ -85,7 +85,7 @@ test("branding validates colour contrast, codes, subdomains and logos", () => {
     () =>
       saveBranding(brandingSeed, "school-admin", "westfield", "westfield", {
         ...value,
-        code: "GPS26",
+        code: "SSD26",
       }),
     /already uses this code/,
   );
@@ -122,14 +122,14 @@ test("branding validates colour contrast, codes, subdomains and logos", () => {
   assert.equal(state.schools.westfield.code, "WFA27");
   assert.equal(state.schools.westfield.primary, "#0b5d3b");
   assert.equal(findSchool(state, " wfa27 "), "westfield");
-  assert.equal(findSchool(state, "greenwood.lessonbox.example"), "harborview");
+  assert.equal(findSchool(state, "senior.lessonbox.example"), "harborview");
   assert.equal(findSchool(state, "nope"), undefined);
   assert.equal(brandPalette("#0b5d3b")["--primary"], "#0b5d3b");
   // No colour chosen, or the pre-LessonBox default: the global theme applies.
   assert.deepEqual(brandPalette("#2f4a6d"), {});
   assert.deepEqual(brandPalette("#4937b8"), {});
   // The old address still finds the school.
-  assert.equal(findSchool(state, "greenwood.acadmaxis.example"), "harborview");
+  assert.equal(findSchool(state, "senior.acadmaxis.example"), "harborview");
   assert.equal(branding.decodeBrandingState("{"), brandingSeed);
 });
 

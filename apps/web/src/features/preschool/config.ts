@@ -27,8 +27,8 @@ export type ProductView = {
 };
 
 /**
- * The schools offered in the demo: the Preschool Demo (Preschool LMS) and
- * Greenwood Public School (School LMS, Nursery to Class 12).
+ * The schools offered in the demo: the Oak & Ivy Demo (Preschool LMS) and
+ * the Senior School Demo (School LMS, Nursery to Class 12).
  */
 export const demoSchools: SchoolId[] = ["westfield", "harborview"];
 

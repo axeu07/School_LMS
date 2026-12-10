@@ -162,7 +162,7 @@ test("invoices generate once per eligible student with sequential numbers", () =
   assert.equal(created.length, 3);
   assert.deepEqual(
     created.map((item) => item.number),
-    ["INV-PD-0007", "INV-PD-0008", "INV-PD-0009"],
+    ["INV-OI-0007", "INV-OI-0008", "INV-OI-0009"],
   );
   assert.throws(
     () => generateInvoices(state, school, admin, "westfield-fee-exam", today),
@@ -240,7 +240,7 @@ test("front-office payments validate amounts, methods and references", () => {
   );
   const state = recordPayment(feeSeed, admin, term2.id, payment, today);
   const added = fees(state).payments.at(-1);
-  assert.equal(added.receipt, "RCPT-PD-0006");
+  assert.equal(added.receipt, "RCPT-OI-0006");
   assert.equal(added.status, "Recorded");
   assert.equal(invoiceSummary(fees(state), term2, today).balance, 17000);
   assert.throws(

@@ -494,6 +494,8 @@ The Oak and Ivy preschool frontend (origin/main 34d4b0b and 3b429e4) is merged o
   | `westfield`  | Preschool Demo          | PRE26 | Preschool LMS | `preschool.`   |
   | `harborview` | Greenwood Public School | GPS26 | School LMS    | `greenwood.`   |
   | `cedar`      | Cedar Grove College     | CGC26 | School LMS    | unchanged      |
+
+  Renamed on 10 Dec 2026: `westfield` is now **Oak & Ivy Demo** (Oak & Ivy look, code and sign-ins unchanged); `harborview` is now **Senior School Demo** (code SSD26, sign-in prefix `senior.`). The seed moves old `greenwood.*` accounts to `senior.*`.
   - The seed also stores each demo school's product, and resets that school's module and experience choices to the product's defaults.
   - Older `westfield.*` and `harborview.*` demo accounts are renamed to the new prefixes, not duplicated. Only accounts that belong to that demo school are renamed, and never onto an address already in use.
   - Client schools are not touched. Verified on `school_lms_integration_db`: 3 demo schools updated, 10 accounts renamed, the client schools unchanged.
