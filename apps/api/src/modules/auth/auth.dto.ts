@@ -13,6 +13,7 @@ const signInRoles = [
   "super-admin",
   "school-admin",
   "teacher",
+  "staff",
   "student",
   "parent",
   "alumni",

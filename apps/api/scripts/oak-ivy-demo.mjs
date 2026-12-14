@@ -18,6 +18,7 @@
  *   admin@oakivy.test    School Admin  Ritika Negi
  *   teacher@oakivy.test  Teacher       Neha Rawat (the only teacher)
  *   parent@oakivy.test   Parent        Ankit Sharma (father of Anaya Sharma)
+ *   staff@oakivy.test    Staff         Ramesh Bisht (security guard)
  */
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -42,6 +43,7 @@ const EMAILS = {
   admin: "admin@oakivy.test",
   teacher: "teacher@oakivy.test",
   parent: "parent@oakivy.test",
+  staff: "staff@oakivy.test",
 };
 // The school website's tree mark on a cobalt badge (same drawing as
 // apps/web/src/services/oak-ivy-logo.ts, tilePalette).
@@ -1346,6 +1348,88 @@ async function main() {
     },
   );
 
+  // ----- support staff: guard, caretaker, helper, van driver -----
+  await step("support staff, attendance and payroll", async () => {
+    const team = [
+      ["Ramesh Bisht", EMAILS.staff, "Security guard", "07:00", "15:00", 15000],
+      [
+        "Sunita Devi",
+        "sunita.devi@oakivy.test",
+        "Caretaker",
+        "08:00",
+        "16:00",
+        13000,
+      ],
+      [
+        "Meena Rawat",
+        "meena.rawat@oakivy.test",
+        "Ayah / helper",
+        "08:30",
+        "14:30",
+        11000,
+      ],
+      [
+        "Mohan Singh",
+        "mohan.singh@oakivy.test",
+        "Driver",
+        "07:30",
+        "14:30",
+        17000,
+      ],
+    ];
+    let view;
+    for (const [name, email, designation, shiftStart, shiftEnd, salary] of team)
+      view = ok(
+        await put("/school/staff/members", admin, {
+          name,
+          email,
+          designation,
+          shiftStart,
+          shiftEnd,
+          joinedOn: "2025-04-01",
+          monthlySalary: salary,
+          active: true,
+        }),
+        "add " + name,
+      );
+    const staffIds = view.staff.map((member) => member.id);
+    const late = (i, d) => mix(i, d, 9) === 0;
+    const absent = (i, d) => mix(i, d, 17) === 3;
+    for (const [d, date] of schoolDays.entries()) {
+      if (date === today) continue; // today is checked in live
+      ok(
+        await post("/school/staff/attendance", admin, {
+          date,
+          marks: staffIds.map((member, i) => ({
+            member,
+            status: absent(i, d) ? "Absent" : late(i, d) ? "Late" : "Present",
+            checkIn: absent(i, d) ? "" : late(i, d) ? "08:20" : team[i][3],
+            checkOut: absent(i, d) ? "" : team[i][4],
+          })),
+        }),
+        "staff attendance " + date,
+      );
+    }
+    // Last month paid; this month's drafts ready to check.
+    const lastMonth = shift(today.slice(0, 7) + "-01", -1).slice(0, 7);
+    const paid = ok(
+      await post("/school/staff/payroll", admin, { month: lastMonth }),
+      "payroll " + lastMonth,
+    );
+    ok(
+      await post("/school/staff/payroll/pay", admin, {
+        ids: paid.payslips.map((slip) => slip.id),
+      }),
+      "pay " + lastMonth,
+    );
+    ok(
+      await post("/school/staff/payroll", admin, { month: today.slice(0, 7) }),
+      "payroll this month",
+    );
+    await setPassword(EMAILS.staff);
+    made.staff = team.length;
+  });
+
   // ----- accounts check -----
   const withPassword = await db.user.findMany({
     where: {
@@ -1369,6 +1453,7 @@ async function main() {
     "/school/transport",
     "/school/fees",
     "/school/communication",
+    "/school/staff",
   ].map((p) => p.replace("/school/attendance/../leave", "/school/leave"));
   for (const [role, email] of Object.entries(EMAILS)) {
     const token = await signIn(email);

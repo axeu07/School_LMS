@@ -63,6 +63,11 @@ export const permissionCatalog = {
   "alumni.self": "Keep your own alumni profile",
   "transport.events.record":
     "Record boarding and drop-off on school transport",
+  // Support staff (guards, wardens, caretakers…)
+  "staff.read": "View the support staff list",
+  "staff.manage": "Add and edit support staff and mark their attendance",
+  "payroll.manage": "Set staff salaries and run monthly payroll",
+  "staff.self": "See your own staff attendance and payslips, and check in",
 } as const;
 
 export type PermissionCode = keyof typeof permissionCatalog;
@@ -73,6 +78,8 @@ export const allPermissions = Object.keys(
 export const schoolRoles = [
   "school-admin",
   "teacher",
+  // Support staff: guards, wardens, caretakers… (not teachers).
+  "staff",
   "student",
   "parent",
   // Phase 4C: former students and staff. Opened only by a confirmed exit.
@@ -84,6 +91,7 @@ export type AppRole = "super-admin" | SchoolRole;
 export const roleNames: Record<SchoolRole, string> = {
   "school-admin": "School Admin",
   teacher: "Teacher",
+  staff: "Staff",
   student: "Student",
   parent: "Parent",
   alumni: "Alumni",
@@ -97,6 +105,7 @@ export const learnerSide: PermissionCode[] = [
   "doubts.post",
   "consent.respond",
   "alumni.self",
+  "staff.self",
 ];
 
 export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
@@ -133,7 +142,11 @@ export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
     "pickup.verify",
     "transport.read",
     "transport.events.record",
+    // The staff list (names and jobs), e.g. to assign them tasks.
+    "staff.read",
   ],
+  // Their own attendance (and check-in) and payslips.
+  staff: ["staff.self"],
   student: [
     "classes.read",
     "attendance.read",

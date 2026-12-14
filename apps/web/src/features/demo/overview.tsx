@@ -3,6 +3,7 @@
 import type { ComponentType } from "react";
 import type { DemoRole } from "@/types/demo";
 import { AlumniHome } from "@/features/alumni/alumni-portal";
+import { StaffHome } from "@/features/staff/staff-pages";
 import { useDemo } from "./demo-context";
 import { Dashboard, DashboardSkeleton } from "./dashboard/kit";
 import { ParentDashboard } from "./dashboard/parent-dashboard";
@@ -35,6 +36,8 @@ const dashboards: Record<
   parent: ParentDashboard,
   // Never used: alumni get their own home (below), not the shared sources.
   alumni: () => <AlumniHome />,
+  // Never used: support staff get their own home (below).
+  staff: () => <StaffHome />,
 };
 
 /**
@@ -51,6 +54,7 @@ const preschoolDashboards: Partial<typeof dashboards> = {
 /** Phase 4C: an Alumni profile's home reads only its own portal. */
 export function RoleOverview() {
   const { role } = useDemo();
+  if (role === "staff") return <StaffHome />;
   return role === "alumni" ? <AlumniHome /> : <MemberOverview />;
 }
 

@@ -36,6 +36,7 @@ export function PageHeader({
       ? "Welcome back, " + firstName + ". One chapter at a time."
       : "Hi " + firstName + "! Ready for an awesome day?",
     teacher: "Good to see you, " + data.person.name,
+    staff: "Good to see you, " + firstName,
     "school-admin": "Welcome back, " + firstName,
     parent: "Welcome, " + firstName,
     alumni: "Welcome back, " + firstName + ". Good to have you with us.",

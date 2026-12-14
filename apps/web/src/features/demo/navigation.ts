@@ -208,6 +208,29 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
       ],
     },
     {
+      label: "Staff",
+      items: [
+        item(
+          "support-staff",
+          "Support Staff",
+          UserCog,
+          "Guards, wardens, caretakers and other non-teaching staff.",
+        ),
+        item(
+          "staff-attendance",
+          "Staff Attendance",
+          ClipboardCheck,
+          "Mark daily attendance for support staff and see their check-ins.",
+        ),
+        item(
+          "payroll",
+          "Payroll",
+          IndianRupee,
+          "Monthly payslips from salaries and attendance.",
+        ),
+      ],
+    },
+    {
       label: "Alumni",
       items: [
         item(
@@ -444,6 +467,33 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
           "Parent Messages",
           MessagesSquare,
           "Conversations with parents of the students you teach.",
+        ),
+        item(
+          "support-staff",
+          "Support Staff",
+          UserCog,
+          "Who the school's guards, wardens and caretakers are.",
+        ),
+      ],
+    },
+  ],
+  // Support staff: guards, wardens, caretakers… (not teachers).
+  staff: [
+    dashboard("Your day: check in, your attendance and your pay."),
+    {
+      label: "My work",
+      items: [
+        item(
+          "my-attendance",
+          "My Attendance",
+          ClipboardCheck,
+          "Check in and out, and see your attendance this month.",
+        ),
+        item(
+          "payslips",
+          "My Payslips",
+          IndianRupee,
+          "Your monthly pay, allowances and deductions.",
         ),
       ],
     },

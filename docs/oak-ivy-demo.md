@@ -11,6 +11,7 @@ Sign-in page: `/login/oakandivy` (school code `OAKIVY`). Password for all three:
 | School Admin | Ritika Negi                | `admin@oakivy.test`   |
 | Teacher      | Neha Rawat                 | `teacher@oakivy.test` |
 | Parent       | Ankit Sharma (child Anaya) | `parent@oakivy.test`  |
+| Staff        | Ramesh Bisht (guard)       | `staff@oakivy.test`   |
 
 The sign-in page lists these accounts only while `NEXT_PUBLIC_SHOWCASE=oakandivy` is set for the web app (`apps/web/src/features/auth/showcase.ts`).
 

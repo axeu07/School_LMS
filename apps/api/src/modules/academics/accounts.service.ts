@@ -51,7 +51,7 @@ type Person = {
 };
 
 const builtIn = schoolRoles as readonly string[];
-const staffBases = ["school-admin", "teacher"];
+const staffBases = ["school-admin", "teacher", "staff"];
 
 /** Which activation a role assignment needs (custom student and parent roles: none). */
 export function kindOf(role: {
@@ -60,7 +60,8 @@ export function kindOf(role: {
 }): AccountKind | null {
   if (role.code === "teacher" || role.code === "student") return role.code;
   if (role.code === "parent") return "parent";
-  if (role.code === "school-admin") return "staff";
+  // School Admins and support staff (guards, wardens…) are invited by email.
+  if (role.code === "school-admin" || role.code === "staff") return "staff";
   if (!builtIn.includes(role.code) && staffBases.includes(role.baseRole ?? ""))
     return "staff";
   return null;
@@ -82,6 +83,7 @@ function kindRoles(kind: AccountKind): Prisma.RoleWhereInput {
   return {
     OR: [
       { code: "school-admin" },
+      { code: "staff" },
       { code: { notIn: [...builtIn] }, baseRole: { in: staffBases } },
     ],
   };

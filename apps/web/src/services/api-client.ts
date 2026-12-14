@@ -35,7 +35,13 @@ function requestBase() {
 }
 
 export type ApiRole =
-  "super-admin" | "school-admin" | "teacher" | "student" | "parent" | "alumni";
+  | "super-admin"
+  | "school-admin"
+  | "teacher"
+  | "staff"
+  | "student"
+  | "parent"
+  | "alumni";
 export type Plan = "STARTER" | "PROFESSIONAL" | "ENTERPRISE";
 export type SchoolStatus = "ACTIVE" | "TRIAL";
 

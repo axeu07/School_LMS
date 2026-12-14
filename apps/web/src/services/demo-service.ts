@@ -382,6 +382,19 @@ export function getDemoDashboard(
           ),
         ],
       };
+    case "staff":
+      // Support staff: their home reads its own records (features/staff).
+      return {
+        ...base,
+        person: {
+          ...records.parent,
+          id: schoolId + "-staff",
+          name: "Ramesh Kumar",
+        },
+        stats: [],
+        chart: chart("Attendance", "Not shown", student.scores),
+        panels: [],
+      };
     case "alumni":
       // Phase 4C: the alumni home reads its own sample (features/alumni).
       return {

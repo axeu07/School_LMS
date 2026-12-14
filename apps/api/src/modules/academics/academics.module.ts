@@ -298,6 +298,6 @@ export class RolesController {
     RolesController,
   ],
   providers: [AcademicsService, AccountsService, PrivacyService, RolesService],
-  exports: [AcademicsService],
+  exports: [AcademicsService, AccountsService],
 })
 export class AcademicsModule {}

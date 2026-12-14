@@ -148,6 +148,10 @@ model School {
   // Phase 4C alumni and community
   memberExits         MemberExit[]
   alumniProfiles      AlumniProfile[]
+  // Support staff (guards, wardens, caretakers…): profile, attendance, payroll
+  staffProfiles       StaffProfile[]
+  staffAttendance     StaffAttendance[]
+  payslips            Payslip[]
   alumniPosts         AlumniPost[]
   alumniOpportunities AlumniOpportunity[]
 }
@@ -252,6 +256,11 @@ model SchoolMembership {
   // Phase 4C alumni and community
   exits                   MemberExit[]                  @relation("ExitMember")
   alumniProfile           AlumniProfile?                @relation("AlumniMember")
+  // Support staff
+  staffProfile            StaffProfile?                 @relation("StaffMember")
+  staffAttendance         StaffAttendance[]             @relation("StaffAttendanceMember")
+  staffMarksGiven         StaffAttendance[]             @relation("StaffAttendanceMarker")
+  payslips                Payslip[]                     @relation("PayslipMember")
 
   @@unique([schoolId, id])
   @@unique([schoolId, userId])
@@ -2039,4 +2048,86 @@ model AlumniOpportunityResponse {
   updatedAt     DateTime          @updatedAt @db.Timestamptz(3)
 
   @@id([schoolId, opportunityId, profileId])
+}
+
+/// A member of support staff (guard, warden, caretaker…): the Staff role's
+/// job details. Their name, email and phone live on User; the Staff profile
+/// itself is a MembershipRole of the built-in "staff" role.
+model StaffProfile {
+  id            String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId      String           @db.Uuid
+  membershipId  String           @db.Uuid
+  /// Guard, Warden, Caretaker, Driver… (free text, suggested in the app).
+  designation   String           @db.VarChar(60)
+  /// The school's own staff number, e.g. "OI-S-004". Optional.
+  employeeCode  String           @default("") @db.VarChar(30)
+  /// Shift start and end, "HH:mm" school time; check-ins after start + 15 minutes count as Late.
+  shiftStart    String           @default("") @db.VarChar(5)
+  shiftEnd      String           @default("") @db.VarChar(5)
+  joinedOn      DateTime?        @db.Date
+  /// Monthly gross salary in whole rupees.
+  monthlySalary Int              @default(0)
+  school        School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member        SchoolMembership @relation("StaffMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt     DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt     DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, membershipId])
+}
+
+/// One day's attendance for a member of support staff: marked by the office,
+/// or by the staff member checking in and out.
+model StaffAttendance {
+  id                   String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId             String            @db.Uuid
+  membershipId         String            @db.Uuid
+  date                 DateTime          @db.Date
+  /// Present, Late, Half day, Absent or On leave.
+  status               String            @db.VarChar(10)
+  /// "HH:mm" school time; empty when not recorded.
+  checkIn              String            @default("") @db.VarChar(5)
+  checkOut             String            @default("") @db.VarChar(5)
+  note                 String            @default("") @db.VarChar(200)
+  /// Who saved it last; the staff member themselves for a check-in.
+  markedByMembershipId String?           @db.Uuid
+  school               School            @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member               SchoolMembership  @relation("StaffAttendanceMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  markedBy             SchoolMembership? @relation("StaffAttendanceMarker", fields: [schoolId, markedByMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt            DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt            DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, membershipId, date])
+  @@index([schoolId, date])
+}
+
+/// A month's pay for a member of support staff. Generated as a Draft from the
+/// salary and the month's attendance; the office adjusts it, then marks it Paid.
+model Payslip {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId     String           @db.Uuid
+  membershipId String           @db.Uuid
+  /// "YYYY-MM".
+  month        String           @db.VarChar(7)
+  /// Whole rupees.
+  basic        Int
+  allowances   Int              @default(0)
+  deductions   Int              @default(0)
+  net          Int
+  /// Days in the month, days present (Present or Late), half days and absences.
+  workingDays  Int
+  presentDays  Int              @default(0)
+  halfDays     Int              @default(0)
+  absentDays   Int              @default(0)
+  /// Draft or Paid.
+  status       String           @default("Draft") @db.VarChar(8)
+  paidOn       DateTime?        @db.Date
+  note         String           @default("") @db.VarChar(200)
+  school       School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member       SchoolMembership @relation("PayslipMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, membershipId, month])
+  @@index([schoolId, month])
 }

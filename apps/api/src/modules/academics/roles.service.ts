@@ -26,7 +26,13 @@ import {
 
 const builtIn = new Set<string>(schoolRoles);
 /** Built-in roles given through people records (teachers, students, guardians). */
-const recordRoles = new Set(["teacher", "student", "parent", "alumni"]);
+const recordRoles = new Set([
+  "teacher",
+  "staff",
+  "student",
+  "parent",
+  "alumni",
+]);
 /** Alumni profiles open and close only with confirmed exits (Phase 4C). */
 const lifecycleOnly = "alumni";
 

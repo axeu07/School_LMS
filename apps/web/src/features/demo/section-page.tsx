@@ -16,6 +16,13 @@ import {
   GuardianAlumniPage,
 } from "@/features/alumni/alumni-portal";
 import { ExitsPage } from "@/features/alumni/exits";
+import {
+  MyAttendancePage,
+  MyPayslipsPage,
+  PayrollPage,
+  StaffAttendancePage,
+  SupportStaffPage,
+} from "@/features/staff/staff-pages";
 import { DailyDiaryPage } from "@/features/preschool/daily-diary";
 import { EmergencyPage } from "@/features/preschool/emergency";
 import { HealthPage } from "@/features/preschool/health";
@@ -304,6 +311,19 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
       return <AlumniNetworkPage />;
     case "alumni/alumni-privacy":
       return <AlumniPrivacyPage />;
+
+    // Support staff
+    case "school-admin/support-staff":
+    case "teacher/support-staff":
+      return <SupportStaffPage />;
+    case "school-admin/staff-attendance":
+      return <StaffAttendancePage />;
+    case "school-admin/payroll":
+      return <PayrollPage />;
+    case "staff/my-attendance":
+      return <MyAttendancePage />;
+    case "staff/payslips":
+      return <MyPayslipsPage />;
   }
   return <EmptyState>This page is unavailable.</EmptyState>;
 }
