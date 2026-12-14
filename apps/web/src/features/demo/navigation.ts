@@ -478,10 +478,22 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
     },
   ],
   // Support staff: guards, wardens, caretakers… (not teachers).
+  // Few pages, so each is its own flat sidebar entry (no collapsing groups).
   staff: [
-    dashboard("Your day: check in, your attendance and your pay."),
+    dashboard("Your day: check in, your tasks, attendance and pay."),
     {
-      label: "My work",
+      label: "My Tasks",
+      items: [
+        item(
+          "my-tasks",
+          "My Tasks",
+          ListChecks,
+          "Tasks given to you by teachers and the school office.",
+        ),
+      ],
+    },
+    {
+      label: "My Attendance",
       items: [
         item(
           "my-attendance",
@@ -489,6 +501,11 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
           ClipboardCheck,
           "Check in and out, and see your attendance this month.",
         ),
+      ],
+    },
+    {
+      label: "My Payslips",
+      items: [
         item(
           "payslips",
           "My Payslips",
@@ -596,11 +613,36 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
     {
       label: "Alumni",
       items: [
-        item("alumni-profile", "My Profile", UsersRound, "What you do now, and how you can help."),
-        item("alumni-events", "Events & News", CalendarDays, "Reunions, events and school announcements."),
-        item("alumni-opportunities", "Mentoring & Opportunities", BriefcaseBusiness, "Requests from the school you can help with."),
-        item("alumni-network", "Fellow Alumni", Network, "Alumni who chose to be listed."),
-        item("alumni-privacy", "Privacy & Sign-in", ShieldCheck, "Visibility, consent, your data and long-term sign-in."),
+        item(
+          "alumni-profile",
+          "My Profile",
+          UsersRound,
+          "What you do now, and how you can help.",
+        ),
+        item(
+          "alumni-events",
+          "Events & News",
+          CalendarDays,
+          "Reunions, events and school announcements.",
+        ),
+        item(
+          "alumni-opportunities",
+          "Mentoring & Opportunities",
+          BriefcaseBusiness,
+          "Requests from the school you can help with.",
+        ),
+        item(
+          "alumni-network",
+          "Fellow Alumni",
+          Network,
+          "Alumni who chose to be listed.",
+        ),
+        item(
+          "alumni-privacy",
+          "Privacy & Sign-in",
+          ShieldCheck,
+          "Visibility, consent, your data and long-term sign-in.",
+        ),
       ],
     },
   ],

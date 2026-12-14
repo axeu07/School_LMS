@@ -1280,6 +1280,23 @@ export function MyPayslipsPage() {
   );
 }
 
+/** Tasks given to this staff member. The task system fills this in next. */
+export function MyTasksPage() {
+  return (
+    <div className="pk-stack">
+      <Card
+        title="My tasks"
+        icon={ClipboardList}
+        subtitle="Tasks from teachers and the school office, and tasks you give to other staff."
+      >
+        <Empty>
+          No tasks assigned to you right now. New tasks will appear here.
+        </Empty>
+      </Card>
+    </div>
+  );
+}
+
 /** The Staff dashboard: today, this month, latest pay and tasks. */
 export function StaffHome() {
   const { client, view, error } = useStaff();

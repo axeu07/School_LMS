@@ -19,6 +19,7 @@ import { ExitsPage } from "@/features/alumni/exits";
 import {
   MyAttendancePage,
   MyPayslipsPage,
+  MyTasksPage,
   PayrollPage,
   StaffAttendancePage,
   SupportStaffPage,
@@ -320,6 +321,8 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
       return <StaffAttendancePage />;
     case "school-admin/payroll":
       return <PayrollPage />;
+    case "staff/my-tasks":
+      return <MyTasksPage />;
     case "staff/my-attendance":
       return <MyAttendancePage />;
     case "staff/payslips":
