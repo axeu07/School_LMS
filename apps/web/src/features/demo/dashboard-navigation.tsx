@@ -142,7 +142,10 @@ export function Sidebar({
         {groups.map((group) => {
           const id = "nav-" + role + "-" + group.label.replace(/\W+/g, "-");
           const single = group.items.length === 1;
-          const open = collapsed || single || openGroup === group.label;
+          // Staff have only a few pages: their groups stay open, no toggle.
+          const fixed = role === "staff";
+          const open =
+            collapsed || single || fixed || openGroup === group.label;
           const holdsActive = activeGroup === group.label;
           return (
             <div
@@ -154,6 +157,15 @@ export function Sidebar({
               {!single &&
                 (collapsed ? (
                   <hr className="nav-divider" aria-hidden="true" />
+                ) : fixed ? (
+                  <div
+                    className="nav-group-toggle"
+                    data-static="true"
+                    data-has-active={holdsActive ? "true" : undefined}
+                  >
+                    {!playful && <AxIcon name={groupIcon(group.label)} />}
+                    <span>{group.label}</span>
+                  </div>
                 ) : (
                   <button
                     type="button"

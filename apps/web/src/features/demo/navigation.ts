@@ -35,6 +35,7 @@ import {
   NotebookText,
   Palette,
   School,
+  Send,
   Settings,
   Sparkles,
   Target,
@@ -227,6 +228,12 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
           "Payroll",
           IndianRupee,
           "Monthly payslips from salaries and attendance.",
+        ),
+        item(
+          "staff-tasks",
+          "Staff Tasks",
+          ListChecks,
+          "Assign tasks to support staff and approve their requests.",
         ),
       ],
     },
@@ -474,6 +481,12 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
           UserCog,
           "Who the school's guards, wardens and caretakers are.",
         ),
+        item(
+          "staff-tasks",
+          "Staff Tasks",
+          ListChecks,
+          "Assign tasks to support staff and approve their requests.",
+        ),
       ],
     },
   ],
@@ -482,13 +495,19 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
   staff: [
     dashboard("Your day: check in, your tasks, attendance and pay."),
     {
-      label: "My Tasks",
+      label: "Tasks",
       items: [
         item(
           "my-tasks",
           "My Tasks",
           ListChecks,
           "Tasks given to you by teachers and the school office.",
+        ),
+        item(
+          "assigned-tasks",
+          "Assigned Tasks",
+          Send,
+          "Give tasks to other staff, approved by a School Admin or teacher.",
         ),
       ],
     },

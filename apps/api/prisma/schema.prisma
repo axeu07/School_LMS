@@ -152,6 +152,7 @@ model School {
   staffProfiles       StaffProfile[]
   staffAttendance     StaffAttendance[]
   payslips            Payslip[]
+  staffTasks          StaffTask[]
   alumniPosts         AlumniPost[]
   alumniOpportunities AlumniOpportunity[]
 }
@@ -261,6 +262,9 @@ model SchoolMembership {
   staffAttendance         StaffAttendance[]             @relation("StaffAttendanceMember")
   staffMarksGiven         StaffAttendance[]             @relation("StaffAttendanceMarker")
   payslips                Payslip[]                     @relation("PayslipMember")
+  tasksAssigned           StaffTask[]                   @relation("StaffTaskAssignee")
+  tasksCreated            StaffTask[]                   @relation("StaffTaskCreator")
+  tasksToApprove          StaffTask[]                   @relation("StaffTaskApprover")
 
   @@unique([schoolId, id])
   @@unique([schoolId, userId])
@@ -2130,4 +2134,40 @@ model Payslip {
 
   @@unique([schoolId, membershipId, month])
   @@index([schoolId, month])
+}
+
+/// A task for a member of support staff. School Admins and teachers assign
+/// tasks straight away ("To do"); a staff member may assign one to another
+/// staff member, but it waits for the approver they chose (a School Admin or
+/// teacher) before the assignee sees it.
+model StaffTask {
+  id                    String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId              String            @db.Uuid
+  title                 String            @db.VarChar(120)
+  details               String            @default("") @db.VarChar(1000)
+  /// Low, Normal or High.
+  priority              String            @default("Normal") @db.VarChar(8)
+  dueOn                 DateTime?         @db.Date
+  /// Awaiting approval, Declined, To do, In progress, Done or Cancelled.
+  status                String            @db.VarChar(20)
+  assigneeMembershipId  String            @db.Uuid
+  createdByMembershipId String            @db.Uuid
+  /// Set when a staff member assigned it: who must approve it first.
+  approverMembershipId  String?           @db.Uuid
+  decidedAt             DateTime?         @db.Timestamptz(3)
+  decisionNote          String            @default("") @db.VarChar(300)
+  /// The assignee's latest update.
+  progressNote          String            @default("") @db.VarChar(300)
+  completedAt           DateTime?         @db.Timestamptz(3)
+  school                School            @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  assignee              SchoolMembership  @relation("StaffTaskAssignee", fields: [schoolId, assigneeMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy             SchoolMembership  @relation("StaffTaskCreator", fields: [schoolId, createdByMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  approver              SchoolMembership? @relation("StaffTaskApprover", fields: [schoolId, approverMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt             DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, assigneeMembershipId, status])
+  @@index([schoolId, createdByMembershipId])
+  @@index([schoolId, approverMembershipId, status])
 }

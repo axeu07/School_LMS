@@ -94,7 +94,9 @@ export const sectionPermissions: Record<string, string[]> = {
   "support-staff": ["staff.read", "staff.manage", "payroll.manage"],
   "staff-attendance": ["staff.manage"],
   payroll: ["payroll.manage"],
+  "staff-tasks": ["staff.read"],
   "my-tasks": ["staff.self"],
+  "assigned-tasks": ["staff.self"],
   "my-attendance": ["staff.self"],
   payslips: ["staff.self"],
 };
@@ -204,7 +206,9 @@ export const serverReadySections = new Set([
   "support-staff",
   "staff-attendance",
   "payroll",
+  "staff-tasks",
   "my-tasks",
+  "assigned-tasks",
   "my-attendance",
   "payslips",
 ]);

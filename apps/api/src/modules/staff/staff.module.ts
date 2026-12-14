@@ -28,6 +28,13 @@ import { requestMeta, type AuthContext } from "../auth/auth.types";
 import { CurrentAuth, SchoolSession } from "../auth/decorators";
 import { AcademicsModule } from "../academics/academics.module";
 import { StaffService, staffStatuses, type StaffStatus } from "./staff.service";
+import {
+  TasksService,
+  taskPriorities,
+  workStatuses,
+  type TaskPriority,
+  type WorkStatus,
+} from "./tasks.service";
 
 class ViewQueryDto {
   @IsOptional() @IsString() @MaxLength(10) date?: string;
@@ -180,9 +187,93 @@ export class StaffController {
   }
 }
 
+class TaskDto {
+  @IsString() @MaxLength(120) title!: string;
+  @IsOptional() @IsString() @MaxLength(1000) details?: string;
+  @IsOptional() @IsIn(taskPriorities) priority?: TaskPriority;
+  @IsOptional() @IsString() @MaxLength(10) dueOn?: string;
+  @IsString() @MaxLength(40) assignee!: string;
+  @IsOptional() @IsString() @MaxLength(40) approver?: string;
+}
+
+class TaskProgressDto {
+  @IsIn(workStatuses) status!: WorkStatus;
+  @IsOptional() @IsString() @MaxLength(300) note?: string;
+}
+
+class TaskDecisionDto {
+  @IsBoolean() approve!: boolean;
+  @IsOptional() @IsString() @MaxLength(300) note?: string;
+}
+
+/**
+ * Tasks for support staff (tasks.service.ts). Every route returns the
+ * caller's task view.
+ */
+@Controller("school/tasks")
+export class TasksController {
+  constructor(private readonly tasks: TasksService) {}
+
+  @SchoolSession()
+  @Get()
+  view(@CurrentAuth() auth: AuthContext) {
+    return this.tasks.view(auth);
+  }
+
+  /** Assigns a task (a staff member's waits for their chosen approver). */
+  @SchoolSession()
+  @HttpCode(HttpStatus.OK)
+  @Post()
+  create(
+    @CurrentAuth() auth: AuthContext,
+    @Body() body: TaskDto,
+    @Req() request: Request,
+  ) {
+    return this.tasks.create(auth, body, requestMeta(request));
+  }
+
+  /** The assignee updates their task's status. */
+  @SchoolSession()
+  @HttpCode(HttpStatus.OK)
+  @Post(":id/status")
+  progress(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+    @Body() body: TaskProgressDto,
+    @Req() request: Request,
+  ) {
+    return this.tasks.progress(auth, id, body, requestMeta(request));
+  }
+
+  /** The approver approves or declines a staff member's task. */
+  @SchoolSession()
+  @HttpCode(HttpStatus.OK)
+  @Post(":id/decision")
+  decide(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+    @Body() body: TaskDecisionDto,
+    @Req() request: Request,
+  ) {
+    return this.tasks.decide(auth, id, body, requestMeta(request));
+  }
+
+  /** Whoever assigned it cancels an open task. */
+  @SchoolSession()
+  @HttpCode(HttpStatus.OK)
+  @Post(":id/cancel")
+  cancel(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+    @Req() request: Request,
+  ) {
+    return this.tasks.cancel(auth, id, requestMeta(request));
+  }
+}
+
 @Module({
   imports: [AcademicsModule],
-  controllers: [StaffController],
-  providers: [StaffService],
+  controllers: [StaffController, TasksController],
+  providers: [StaffService, TasksService],
 })
 export class StaffModule {}

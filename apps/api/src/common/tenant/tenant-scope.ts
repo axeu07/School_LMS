@@ -22,6 +22,7 @@ export const schoolScopedModels = new Set([
   "StaffProfile",
   "StaffAttendance",
   "Payslip",
+  "StaffTask",
   "SchoolMembership",
   "Role",
   "RolePermission",

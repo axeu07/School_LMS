@@ -61,6 +61,8 @@ const pages: Record<string, IconName> = {
   "staff-attendance": "attend",
   payroll: "rupee",
   "my-tasks": "ok",
+  "assigned-tasks": "pencil",
+  "staff-tasks": "ok",
   "my-attendance": "attend",
   payslips: "receipt",
 };
@@ -71,6 +73,7 @@ const groups: Record<string, IconName> = {
   Academics: "book",
   People: "students",
   Staff: "user",
+  Tasks: "ok",
   Operations: "attend",
   Finance: "wallet",
   Insights: "chart",

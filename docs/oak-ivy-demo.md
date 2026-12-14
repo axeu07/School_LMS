@@ -4,7 +4,7 @@ Oak & Ivy Early Years (Dehradun) is a real client school on the server (`School.
 
 ## Sign-ins
 
-Sign-in page: `/login/oakandivy` (school code `OAKIVY`). Password for all three: `OakIvy@2026`.
+Sign-in page: `/login/oakandivy` (school code `OAKIVY`). Password for all four: `OakIvy@2026`.
 
 | Role         | Name                       | Email                 |
 | ------------ | -------------------------- | --------------------- |

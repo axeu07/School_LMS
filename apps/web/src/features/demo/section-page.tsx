@@ -19,11 +19,15 @@ import { ExitsPage } from "@/features/alumni/exits";
 import {
   MyAttendancePage,
   MyPayslipsPage,
-  MyTasksPage,
   PayrollPage,
   StaffAttendancePage,
   SupportStaffPage,
 } from "@/features/staff/staff-pages";
+import {
+  AssignedTasksPage,
+  MyTasksPage,
+  StaffTasksPage,
+} from "@/features/staff/task-pages";
 import { DailyDiaryPage } from "@/features/preschool/daily-diary";
 import { EmergencyPage } from "@/features/preschool/emergency";
 import { HealthPage } from "@/features/preschool/health";
@@ -321,8 +325,13 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
       return <StaffAttendancePage />;
     case "school-admin/payroll":
       return <PayrollPage />;
+    case "school-admin/staff-tasks":
+    case "teacher/staff-tasks":
+      return <StaffTasksPage />;
     case "staff/my-tasks":
       return <MyTasksPage />;
+    case "staff/assigned-tasks":
+      return <AssignedTasksPage />;
     case "staff/my-attendance":
       return <MyAttendancePage />;
     case "staff/payslips":

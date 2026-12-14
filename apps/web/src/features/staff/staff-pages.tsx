@@ -43,6 +43,7 @@ import {
   type StaffView,
 } from "@/services/server-staff";
 import { sampleStaffView } from "./staff-demo";
+import { MyTasksCard, useOpenTaskCount } from "./task-pages";
 
 /* ---------- Shared ---------- */
 
@@ -1280,27 +1281,11 @@ export function MyPayslipsPage() {
   );
 }
 
-/** Tasks given to this staff member. The task system fills this in next. */
-export function MyTasksPage() {
-  return (
-    <div className="pk-stack">
-      <Card
-        title="My tasks"
-        icon={ClipboardList}
-        subtitle="Tasks from teachers and the school office, and tasks you give to other staff."
-      >
-        <Empty>
-          No tasks assigned to you right now. New tasks will appear here.
-        </Empty>
-      </Card>
-    </div>
-  );
-}
-
 /** The Staff dashboard: today, this month, latest pay and tasks. */
 export function StaffHome() {
   const { client, view, error } = useStaff();
   const { toast, busy, act } = useAct(client);
+  const openTasks = useOpenTaskCount();
   return (
     <>
       <PageHeader title="Dashboard" description="Your day at school." />
@@ -1322,8 +1307,8 @@ export function StaffHome() {
                   <Stat
                     icon={ClipboardList}
                     label="Tasks to do"
-                    value={0}
-                    hint="Tasks from the office appear here"
+                    value={openTasks}
+                    tone={openTasks ? "warn" : "good"}
                   />
                   <Stat
                     icon={IndianRupee}
@@ -1334,12 +1319,7 @@ export function StaffHome() {
                 </div>
                 <TodayCard view={view} busy={busy} act={act} />
                 <div className="pk-columns">
-                  <Card title="My tasks" icon={ClipboardList}>
-                    <Empty>
-                      No tasks assigned to you right now. Tasks from teachers
-                      and the school office will appear here.
-                    </Empty>
-                  </Card>
+                  <MyTasksCard />
                   <Card title="Payslips" icon={ReceiptText}>
                     <PayslipList slips={view.payslips.slice(0, 3)} />
                   </Card>

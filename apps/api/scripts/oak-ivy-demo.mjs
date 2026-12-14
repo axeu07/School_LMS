@@ -1393,6 +1393,7 @@ async function main() {
         "add " + name,
       );
     const staffIds = view.staff.map((member) => member.id);
+    const shiftOf = new Map(view.staff.map((member) => [member.id, member]));
     const late = (i, d) => mix(i, d, 9) === 0;
     const absent = (i, d) => mix(i, d, 17) === 3;
     for (const [d, date] of schoolDays.entries()) {
@@ -1403,8 +1404,12 @@ async function main() {
           marks: staffIds.map((member, i) => ({
             member,
             status: absent(i, d) ? "Absent" : late(i, d) ? "Late" : "Present",
-            checkIn: absent(i, d) ? "" : late(i, d) ? "08:20" : team[i][3],
-            checkOut: absent(i, d) ? "" : team[i][4],
+            checkIn: absent(i, d)
+              ? ""
+              : late(i, d)
+                ? "08:20"
+                : shiftOf.get(member).shiftStart,
+            checkOut: absent(i, d) ? "" : shiftOf.get(member).shiftEnd,
           })),
         }),
         "staff attendance " + date,
@@ -1428,6 +1433,88 @@ async function main() {
     );
     await setPassword(EMAILS.staff);
     made.staff = team.length;
+
+    // Tasks: from the office and a teacher, and one staff request each way
+    // (one approved, one still waiting for the teacher).
+    const guard = await signIn(EMAILS.staff);
+    const idOf = (first) =>
+      view.staff.find((member) => member.name.startsWith(first)).id;
+    const assign = async (token, body, label) =>
+      ok(await post("/school/tasks", token, body), label);
+    await assign(
+      admin,
+      {
+        title: "Check the CCTV cameras at the main gate",
+        details: "Two cameras showed no picture this morning.",
+        priority: "High",
+        dueOn: today,
+        assignee: idOf("Ramesh"),
+      },
+      "task cctv",
+    );
+    await assign(
+      teacher,
+      {
+        title: "Lock the activity room after the last class",
+        assignee: idOf("Ramesh"),
+        dueOn: today,
+      },
+      "task lock",
+    );
+    const mine = (await get("/school/tasks", guard)).json.mine;
+    ok(
+      await post(
+        "/school/tasks/" +
+          mine.find((t) => t.title.startsWith("Lock")).id +
+          "/status",
+        guard,
+        { status: "In progress", note: "After the 1 pm pickup." },
+      ),
+      "task progress",
+    );
+    await assign(
+      admin,
+      {
+        title: "Fill the van with diesel before Friday's trip",
+        assignee: idOf("Mohan"),
+        dueOn: shift(today, 3),
+      },
+      "task diesel",
+    );
+    const tasks = (await get("/school/tasks", guard)).json;
+    const neha = tasks.approvers.find((p) => p.role === "Teacher").id;
+    const ritika = tasks.approvers.find((p) => p.role === "School Admin").id;
+    const swing = await assign(
+      guard,
+      {
+        title: "Fix the loose swing in the play area",
+        priority: "High",
+        assignee: idOf("Sunita"),
+        approver: ritika,
+        dueOn: shift(today, 2),
+      },
+      "task swing request",
+    );
+    ok(
+      await post(
+        "/school/tasks/" +
+          swing.created.find((t) => t.title.startsWith("Fix")).id +
+          "/decision",
+        admin,
+        { approve: true, note: "Approved. Please finish before Friday." },
+      ),
+      "task swing approved",
+    );
+    await assign(
+      guard,
+      {
+        title: "Clean the art room after the paint activity",
+        assignee: idOf("Meena"),
+        approver: neha,
+        dueOn: shift(today, 1),
+      },
+      "task art room request",
+    );
   });
 
   // ----- accounts check -----
@@ -1454,6 +1541,7 @@ async function main() {
     "/school/fees",
     "/school/communication",
     "/school/staff",
+    "/school/tasks",
   ].map((p) => p.replace("/school/attendance/../leave", "/school/leave"));
   for (const [role, email] of Object.entries(EMAILS)) {
     const token = await signIn(email);
