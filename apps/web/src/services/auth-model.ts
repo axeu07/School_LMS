@@ -185,6 +185,22 @@ export function accountsFor(
       studentNumber: "",
       phone: "",
     });
+  // Support staff and vendors have sample records only (features/staff and
+  // features/vendors), so they are the same people at every demo school.
+  for (const [role, name] of [
+    ["staff", "Ramesh Kumar"],
+    ["vendor", "Rakesh Sharma"],
+  ] as const)
+    accounts.push({
+      key: scope + ":" + role,
+      school: scope,
+      role,
+      person: scope + "-" + role,
+      name,
+      email: emailPrefix[scope] + "." + role + "@example.test",
+      studentNumber: "",
+      phone: "",
+    });
   const parent = school.guardians.find((item) => item.id === source.parent.id);
   if (parent)
     accounts.push({
