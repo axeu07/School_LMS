@@ -595,9 +595,9 @@ export class StaffService {
     const scoped = this.prisma.forRequest(auth);
     const days = daysIn(month);
     let made = 0;
-    await scoped.$transaction(async (tx) => {
-      await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${school.id}, 0))`;
-      const people = await tx.membershipRole.findMany({
+    await scoped.$transaction(async (schoolTx) => {
+      await schoolTx.$executeRaw`SELECT pg_advisory_xact_lock(hashtextextended(${school.id}, 0))`;
+      const people = await schoolTx.membershipRole.findMany({
         where: { role: { code: "staff" }, isActive: true },
         select: {
           membershipId: true,
@@ -613,11 +613,13 @@ export class StaffService {
       );
       const ids = salaried.map((item) => item.membershipId);
       const [marks, existing] = await Promise.all([
-        tx.staffAttendance.findMany({
+        schoolTx.staffAttendance.findMany({
           where: { membershipId: { in: ids }, date: monthRange(month) },
           select: { membershipId: true, status: true },
         }),
-        tx.payslip.findMany({ where: { month, membershipId: { in: ids } } }),
+        schoolTx.payslip.findMany({
+          where: { month, membershipId: { in: ids } },
+        }),
       ]);
       const slipOf = new Map(existing.map((row) => [row.membershipId, row]));
       for (const item of salaried) {
@@ -645,9 +647,12 @@ export class StaffService {
           absentDays,
         };
         if (slip)
-          await tx.payslip.update({ where: { id: slip.id }, data: fields });
+          await schoolTx.payslip.update({
+            where: { id: slip.id },
+            data: fields,
+          });
         else
-          await tx.payslip.create({
+          await schoolTx.payslip.create({
             data: {
               schoolId: school.id,
               membershipId: item.membershipId,

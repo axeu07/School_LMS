@@ -60,8 +60,9 @@ export function kindOf(role: {
 }): AccountKind | null {
   if (role.code === "teacher" || role.code === "student") return role.code;
   if (role.code === "parent") return "parent";
-  // School Admins and support staff (guards, wardens…) are invited by email.
-  if (role.code === "school-admin" || role.code === "staff") return "staff";
+  // School Admins, support staff (guards, wardens…) and vendors are invited
+  // by email.
+  if (["school-admin", "staff", "vendor"].includes(role.code)) return "staff";
   if (!builtIn.includes(role.code) && staffBases.includes(role.baseRole ?? ""))
     return "staff";
   return null;
@@ -84,6 +85,7 @@ function kindRoles(kind: AccountKind): Prisma.RoleWhereInput {
     OR: [
       { code: "school-admin" },
       { code: "staff" },
+      { code: "vendor" },
       { code: { notIn: [...builtIn] }, baseRole: { in: staffBases } },
     ],
   };

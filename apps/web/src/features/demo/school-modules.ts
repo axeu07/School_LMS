@@ -98,6 +98,10 @@ export const sectionPermissions: Record<string, string[]> = {
   tasks: ["staff.self"],
   "my-attendance": ["staff.self"],
   payslips: ["staff.self"],
+  // Vendors
+  vendors: ["vendors.manage"],
+  "vendor-orders": ["vendors.manage", "vendors.self"],
+  "vendor-messages": ["vendors.manage", "vendors.self"],
 };
 
 /** Whether this workspace's custom role holds a permission that opens the page. */
@@ -209,6 +213,10 @@ export const serverReadySections = new Set([
   "tasks",
   "my-attendance",
   "payslips",
+  // Vendors (modules/vendors on the server)
+  "vendors",
+  "vendor-orders",
+  "vendor-messages",
 ]);
 
 /** True in a signed-in client school, whose records live on the server. */

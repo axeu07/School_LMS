@@ -33,10 +33,12 @@ import {
   Network,
   NotebookPen,
   NotebookText,
+  Package,
   Palette,
   School,
   Settings,
   Sparkles,
+  Store,
   Target,
   TrendingUp,
   Users,
@@ -233,6 +235,29 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
           "Staff Tasks",
           ListChecks,
           "Assign tasks to support staff and approve their requests.",
+        ),
+      ],
+    },
+    {
+      label: "Vendors",
+      items: [
+        item(
+          "vendors",
+          "Vendors",
+          Store,
+          "Companies the school buys books, uniforms and supplies from.",
+        ),
+        item(
+          "vendor-orders",
+          "Vendor Orders",
+          Package,
+          "Place orders with vendors and follow each one until it arrives.",
+        ),
+        item(
+          "vendor-messages",
+          "Vendor Messages",
+          MessagesSquare,
+          "Chat with your vendors.",
         ),
       ],
     },
@@ -654,6 +679,32 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
           "Privacy & Sign-in",
           ShieldCheck,
           "Visibility, consent, your data and long-term sign-in.",
+        ),
+      ],
+    },
+  ],
+  // Companies the school buys from. Few pages, so each is its own entry.
+  vendor: [
+    dashboard("Your orders from the school and your messages."),
+    {
+      label: "Orders",
+      items: [
+        item(
+          "vendor-orders",
+          "Orders",
+          Package,
+          "Orders from the school: accept them and report packing and delivery.",
+        ),
+      ],
+    },
+    {
+      label: "Messages",
+      items: [
+        item(
+          "vendor-messages",
+          "Messages",
+          MessagesSquare,
+          "Chat with the school office.",
         ),
       ],
     },

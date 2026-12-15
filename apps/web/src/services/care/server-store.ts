@@ -89,5 +89,5 @@ export function createServerStore<T>(path: string) {
     return { view: enabled ? view : undefined, error: enabled ? error : undefined };
   }
 
-  return { load, run, useView };
+  return { load, run, useView, peek: snapshot };
 }

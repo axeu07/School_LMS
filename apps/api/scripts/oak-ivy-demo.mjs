@@ -19,6 +19,7 @@
  *   teacher@oakivy.test  Teacher       Neha Rawat (the only teacher)
  *   parent@oakivy.test   Parent        Ankit Sharma (father of Anaya Sharma)
  *   staff@oakivy.test    Staff         Ramesh Bisht (security guard)
+ *   vendor@oakivy.test   Vendor        Rakesh Sharma (Sharma Book Depot)
  */
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -44,6 +45,7 @@ const EMAILS = {
   teacher: "teacher@oakivy.test",
   parent: "parent@oakivy.test",
   staff: "staff@oakivy.test",
+  vendor: "vendor@oakivy.test",
 };
 // The school website's tree mark on a cobalt badge (same drawing as
 // apps/web/src/services/oak-ivy-logo.ts, tilePalette).
@@ -1517,6 +1519,126 @@ async function main() {
     );
   });
 
+  // ----- vendors: books, uniforms and stationery, with orders and a chat -----
+  await step("vendors, orders and messages", async () => {
+    let view;
+    for (const [company, category, name, email, phone] of [
+      [
+        "Sharma Book Depot",
+        "Books",
+        "Rakesh Sharma",
+        EMAILS.vendor,
+        "9810012301",
+      ],
+      [
+        "Smart Uniforms",
+        "Uniforms",
+        "Pooja Verma",
+        "pooja.verma@oakivy.test",
+        "9810012302",
+      ],
+      [
+        "Pen & Paper Co.",
+        "Stationery",
+        "Imran Khan",
+        "imran.khan@oakivy.test",
+        "9810012303",
+      ],
+    ])
+      view = ok(
+        await put("/school/vendors/members", admin, {
+          company,
+          category,
+          name,
+          email,
+          phone,
+          address: "Rajpur Road, Dehradun",
+          active: true,
+        }),
+        "add " + company,
+      );
+    await setPassword(EMAILS.vendor);
+    const books = await signIn(EMAILS.vendor);
+    const idOf = (company) =>
+      view.vendors.find((vendor) => vendor.company === company).id;
+    const place = async (company, title, days, items, more = {}) => {
+      const placed = ok(
+        await post("/school/vendors/orders", admin, {
+          vendor: idOf(company),
+          title,
+          expectedOn: shift(today, days),
+          items: items.map(([name, quantity, unitPrice, unit = "pcs"]) => ({
+            name,
+            quantity,
+            unit,
+            unitPrice,
+          })),
+          ...more,
+        }),
+        "order " + title,
+      );
+      return placed.orders.find((order) => order.title === title).id;
+    };
+    const move = async (token, order, status, note) =>
+      ok(
+        await post("/school/vendors/orders/" + order + "/status", token, {
+          status,
+          note,
+        }),
+        status + " " + order,
+      );
+    const readers = await place("Sharma Book Depot", "Story cards", 1, [
+      ["Animal story cards", 12, 180, "sets"],
+      ["Alphabet flash cards", 12, 150, "sets"],
+    ]);
+    await move(books, readers, "Accepted");
+    await move(books, readers, "Dispatched", "Sent by our own van.");
+    await move(books, readers, "Delivered");
+    await move(admin, readers, "Received", "All 24 sets are in order.");
+    const nursery = await place(
+      "Sharma Book Depot",
+      "Books for Nursery",
+      3,
+      [
+        ["Picture reader", 15, 220],
+        ["Colouring book", 15, 90],
+        ["Number practice book", 15, 110],
+      ],
+      { forClass: "Nursery", notes: "Please pack one set for each child." },
+    );
+    await move(books, nursery, "Accepted", "We have everything in stock.");
+    await move(books, nursery, "Packed", "Packed as 15 sets.");
+    await place("Sharma Book Depot", "Library story books", 10, [
+      ["Picture story books", 40, 160],
+    ]);
+    await place("Smart Uniforms", "Winter sweaters", 7, [
+      ["Navy sweater, size 22", 8, 650],
+      ["Navy sweater, size 24", 7, 680],
+    ]);
+    const say = async (token, body, order) =>
+      ok(
+        await post(
+          "/school/vendors/threads/" + idOf("Sharma Book Depot"),
+          token,
+          {
+            body,
+            order,
+          },
+        ),
+        "vendor message",
+      );
+    await say(
+      admin,
+      "Hello, can the Nursery books reach us before Friday?",
+      nursery,
+    );
+    await say(books, "Yes. They are packed and leave tomorrow morning.");
+    await say(admin, "Wonderful, thank you. The guard will take them in.");
+    await say(books, "Please also check the new library order price list.");
+    made.vendors = view.vendors.length;
+    made.vendorOrders = 4;
+  });
+
   // ----- accounts check -----
   const withPassword = await db.user.findMany({
     where: {
@@ -1542,6 +1664,7 @@ async function main() {
     "/school/communication",
     "/school/staff",
     "/school/tasks",
+    "/school/vendors",
   ].map((p) => p.replace("/school/attendance/../leave", "/school/leave"));
   for (const [role, email] of Object.entries(EMAILS)) {
     const token = await signIn(email);

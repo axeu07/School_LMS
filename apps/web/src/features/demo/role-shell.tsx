@@ -24,6 +24,7 @@ import {
 } from "./api-session-ui";
 import { UrgentBanner } from "@/features/preschool/emergency";
 import { useModuleOn } from "./school-modules";
+import { VendorLiveLink } from "@/features/vendors/vendor-alerts";
 
 /** Persistent layout: stays mounted while nested role routes change. */
 export function RoleShell({
@@ -62,7 +63,11 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
   // Urgent alerts come from the Emergency module (4B.5): the browser demo's
   // records for demo schools, the server's for client schools.
   // An Alumni profile has no current-member alerts (Phase 4C).
-  const emergency = useModuleOn(role, "emergency") && role !== "alumni";
+  // A vendor is an outside company: it gets none of the school's shared
+  // records (alerts, calendar reminders, the assistant).
+  const outsider = role === "vendor";
+  const emergency =
+    useModuleOn(role, "emergency") && role !== "alumni" && !outsider;
   const branding = useSchoolBranding(schoolId);
   // A school with a ready-made look (branding.preset, set by the platform
   // team) wears it: "oak-ivy" is the Oak & Ivy website theme. The browser
@@ -84,11 +89,11 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
   // Upcoming exam/PTM reminders are generated when the demo opens (or the
   // school changes) — there is no background scheduler in the browser demo.
   useEffect(() => {
-    if (role === "super-admin") return;
+    if (role === "super-admin" || outsider) return;
     updateCommunicationState((state) =>
       syncReminders(state, records, schoolId, new Date()),
     );
-  }, [role, schoolId, records]);
+  }, [role, outsider, schoolId, records]);
   const [collapsedPreference, setCollapsed] = usePreference(
     sidebarPreferenceKey,
     "false",
@@ -119,6 +124,7 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
       }
     >
       <SessionGuard role={role} school={schoolId} />
+      <VendorLiveLink role={role} />
       <a className="skip-link" href="#main-content">
         Skip to page content
       </a>
@@ -162,7 +168,7 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
         <Sidebar role={role} onNavigate={() => menu.current?.close()} />
       </dialog>
       {/* The assistant answers K-12 questions (homework, doubts, leads). */}
-      {!preschool && <ChatAssistant key={scopeKey} />}
+      {!preschool && !outsider && <ChatAssistant key={scopeKey} />}
     </div>
   );
 }

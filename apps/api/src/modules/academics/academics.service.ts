@@ -1024,12 +1024,12 @@ export class AcademicsService {
    */
   /**
    * Adds or updates one person and their profile in `role`. Also used by
-   * support staff (staff.service.ts), inside the caller's transaction.
+   * support staff (staff.service.ts) and vendors, inside the caller's transaction.
    */
   async person(
     scoped: SchoolDb,
     schoolId: string,
-    role: "teacher" | "staff" | "student" | "parent",
+    role: "teacher" | "staff" | "vendor" | "student" | "parent",
     id: string,
     data: {
       name: string;
@@ -1231,10 +1231,10 @@ export class AcademicsService {
         data: { isActive },
       });
     const opened = isActive && !current?.isActive;
-    // An inactive teacher (or member of support staff) can't open that
+    // An inactive teacher (member of support staff, vendor) can't open that
     // workspace through a custom role either; their other roles (e.g.
     // Parent) are untouched.
-    if (role === "teacher" || role === "staff") {
+    if (role === "teacher" || role === "staff" || role === "vendor") {
       await scoped.membershipRole.updateMany({
         where: { membershipId, role: { baseRole: role } },
         data: { isActive: data.isActive },

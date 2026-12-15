@@ -231,6 +231,13 @@ export const roleProfiles: Record<
       "Follow attendance, homework and academic progress for your children.",
     focus: "Keep up with each child's progress and school updates.",
   },
+  vendor: {
+    label: "Vendor",
+    short: "Supplier",
+    description:
+      "Suppliers of books, uniforms and more: see orders, update their status and chat with the school.",
+    focus: "Your orders from the school and your messages.",
+  },
   alumni: {
     label: "Alumni",
     short: "Alumni",

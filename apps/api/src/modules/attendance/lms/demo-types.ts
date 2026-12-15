@@ -9,6 +9,8 @@ export const demoRoles = [
   "staff",
   "student",
   "parent",
+  // Companies the school buys from: books, uniforms, stationery…
+  "vendor",
   // Phase 4C: former students and staff (client schools; a sample in the demo).
   "alumni",
 ] as const;

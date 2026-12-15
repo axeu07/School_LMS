@@ -51,6 +51,7 @@ const roles = [
   "staff",
   "student",
   "parent",
+  "vendor",
 ];
 /** The complete K-12 menus, kept in code while preschool mode hides parts. */
 const fullExpected = {
@@ -78,6 +79,9 @@ const fullExpected = {
     "Staff Attendance",
     "Payroll",
     "Staff Tasks",
+    "Vendors",
+    "Vendor Orders",
+    "Vendor Messages",
     "Alumni Directory",
     "Alumni Events & Mentoring",
     "Import Alumni",
@@ -118,6 +122,7 @@ const fullExpected = {
     "Announcements",
   ],
   staff: ["Dashboard", "Tasks", "My Attendance", "My Payslips"],
+  vendor: ["Dashboard", "Orders", "Messages"],
   student: [
     "Dashboard",
     "Anonymous Doubt Board",
@@ -175,6 +180,9 @@ const expected = {
     "Staff Attendance",
     "Payroll",
     "Staff Tasks",
+    "Vendors",
+    "Vendor Orders",
+    "Vendor Messages",
     "Announcements",
     "Attendance",
     "Leave Management",
@@ -206,6 +214,7 @@ const expected = {
   ],
   student: [],
   staff: ["Dashboard", "Tasks", "My Attendance", "My Payslips"],
+  vendor: ["Dashboard", "Orders", "Messages"],
   parent: [
     "Dashboard",
     "Daily Diary",

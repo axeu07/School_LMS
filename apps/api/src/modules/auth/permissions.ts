@@ -68,6 +68,9 @@ export const permissionCatalog = {
   "staff.manage": "Add and edit support staff and mark their attendance",
   "payroll.manage": "Set staff salaries and run monthly payroll",
   "staff.self": "See your own staff attendance and payslips, and check in",
+  // Vendors (books, uniforms, stationery…)
+  "vendors.manage": "Add vendors, place and track orders, and message vendors",
+  "vendors.self": "See and update your own orders, and message the school",
 } as const;
 
 export type PermissionCode = keyof typeof permissionCatalog;
@@ -82,6 +85,8 @@ export const schoolRoles = [
   "staff",
   "student",
   "parent",
+  // Companies the school buys from (an outside party: sees only its own orders).
+  "vendor",
   // Phase 4C: former students and staff. Opened only by a confirmed exit.
   "alumni",
 ] as const;
@@ -94,6 +99,7 @@ export const roleNames: Record<SchoolRole, string> = {
   staff: "Staff",
   student: "Student",
   parent: "Parent",
+  vendor: "Vendor",
   alumni: "Alumni",
 };
 
@@ -106,6 +112,7 @@ export const learnerSide: PermissionCode[] = [
   "consent.respond",
   "alumni.self",
   "staff.self",
+  "vendors.self",
 ];
 
 export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
@@ -179,6 +186,8 @@ export const rolePermissions: Record<SchoolRole, PermissionCode[]> = {
     "pickup.read",
     "transport.read",
   ],
+  // Their own orders and their chat with the school office.
+  vendor: ["vendors.self"],
   alumni: ["alumni.self"],
 };
 

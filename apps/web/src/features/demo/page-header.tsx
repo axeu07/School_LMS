@@ -39,6 +39,7 @@ export function PageHeader({
     staff: "Good to see you, " + firstName,
     "school-admin": "Welcome back, " + firstName,
     parent: "Welcome, " + firstName,
+    vendor: "Welcome, " + firstName,
     alumni: "Welcome back, " + firstName + ". Good to have you with us.",
     "super-admin": "",
   }[role];

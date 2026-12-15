@@ -31,10 +31,14 @@ const recordRoles = new Set([
   "staff",
   "student",
   "parent",
+  "vendor",
   "alumni",
 ]);
-/** Alumni profiles open and close only with confirmed exits (Phase 4C). */
-const lifecycleOnly = "alumni";
+/**
+ * No custom roles open these: alumni profiles come only from confirmed exits
+ * (Phase 4C), and a vendor needs its company record (modules/vendors).
+ */
+const recordOnly = ["alumni", "vendor"];
 
 /**
  * School roles and permissions. Built-in roles keep their defaults. School
@@ -131,7 +135,7 @@ export class RolesService {
       })),
       catalog: permissionCatalog,
       workspaces: schoolRoles
-        .filter((code) => code !== lifecycleOnly)
+        .filter((code) => !recordOnly.includes(code))
         .map((code) => ({ code, name: roleNames[code] })),
       grantable: {
         staff: [...this.grantable(auth, "school-admin")].sort(),
@@ -150,7 +154,7 @@ export class RolesService {
       throw new BadRequestException(
         "Give the role a name of 2 to 60 characters.",
       );
-    if (!builtIn.has(input.baseRole) || input.baseRole === lifecycleOnly)
+    if (!builtIn.has(input.baseRole) || recordOnly.includes(input.baseRole))
       throw new BadRequestException("Choose which workspace the role opens.");
     const permissions = [...new Set(input.permissions)];
     this.checkGrant(auth, input.baseRole, permissions);

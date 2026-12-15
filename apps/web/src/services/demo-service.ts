@@ -395,6 +395,19 @@ export function getDemoDashboard(
         chart: chart("Attendance", "Not shown", student.scores),
         panels: [],
       };
+    case "vendor":
+      // Vendors: their home reads its own records (features/vendors).
+      return {
+        ...base,
+        person: {
+          ...records.parent,
+          id: schoolId + "-vendor",
+          name: "Rakesh Sharma",
+        },
+        stats: [],
+        chart: chart("Orders", "Not shown", student.scores),
+        panels: [],
+      };
     case "alumni":
       // Phase 4C: the alumni home reads its own sample (features/alumni).
       return {

@@ -90,6 +90,8 @@ export function roleSignsIn(experience: Experience, role: string) {
     role === "school-admin" ||
     // Support staff (guards, wardens…) sign in at every school.
     role === "staff" ||
+    // Vendors do too: the school office adds them.
+    role === "vendor" ||
     // Alumni sign in wherever the alumni module is on (checked with the
     // modules); the product experience does not list them.
     role === "alumni" ||

@@ -64,6 +64,7 @@ const paths = {
   columns:
     '<rect x="3" y="4" width="18" height="16" rx="3"/><path fill="none" d="M9 4v16M15 4v16"/>',
   send: '<path d="M21 3l-7 18-3.500-7.500L3 10z"/><path fill="none" d="M21 3L10.500 13.500"/>',
+  box: '<path d="M4 8l8-4.500L20 8v8.500L12 21l-8-4.500z"/><path fill="none" d="M4 8l8 4.500L20 8M12 12.500V21M8 5.800l8 4.500"/>',
   receipt:
     '<path d="M6 3h12v18l-3-2-3 2-3-2-3 2z"/><path fill="none" d="M9 8h6M9 12h6"/>',
   userplus:

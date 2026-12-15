@@ -126,6 +126,7 @@ const suggestions: Record<DemoRole, string[]> = {
   ],
   alumni: ["What can you do?"],
   staff: ["What can you do?"],
+  vendor: ["What can you do?"],
 };
 
 const studyTips = [

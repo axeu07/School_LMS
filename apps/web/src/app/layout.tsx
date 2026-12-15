@@ -24,6 +24,7 @@ import "@/styles/dashboard.css";
 // tokens and rules are the default everywhere.
 import "@/styles/theme.css";
 import "@/styles/preschool.css";
+import "@/styles/vendors.css";
 import "@/styles/brand-theme.css";
 // The school design system ([data-ui="ax"], docs/ui-redesign/design-system.md).
 import "@/styles/admin-ui.css";

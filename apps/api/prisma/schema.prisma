@@ -153,6 +153,12 @@ model School {
   staffAttendance     StaffAttendance[]
   payslips            Payslip[]
   staffTasks          StaffTask[]
+  // Vendors (books, uniforms…): company details, orders and chat
+  vendorProfiles      VendorProfile[]
+  vendorOrders        VendorOrder[]
+  vendorOrderItems    VendorOrderItem[]
+  vendorOrderEvents   VendorOrderEvent[]
+  vendorMessages      VendorMessage[]
   alumniPosts         AlumniPost[]
   alumniOpportunities AlumniOpportunity[]
 }
@@ -265,6 +271,11 @@ model SchoolMembership {
   tasksAssigned           StaffTask[]                   @relation("StaffTaskAssignee")
   tasksCreated            StaffTask[]                   @relation("StaffTaskCreator")
   tasksToApprove          StaffTask[]                   @relation("StaffTaskApprover")
+  // Vendors
+  vendorProfile           VendorProfile?                @relation("VendorMember")
+  vendorOrdersPlaced      VendorOrder[]                 @relation("VendorOrderCreator")
+  vendorOrderUpdates      VendorOrderEvent[]            @relation("VendorOrderEventAuthor")
+  vendorMessagesSent      VendorMessage[]               @relation("VendorMessageSender")
 
   @@unique([schoolId, id])
   @@unique([schoolId, userId])
@@ -2170,4 +2181,132 @@ model StaffTask {
   @@index([schoolId, assigneeMembershipId, status])
   @@index([schoolId, createdByMembershipId])
   @@index([schoolId, approverMembershipId, status])
+}
+
+/// A company the school buys from (books, uniforms, stationery…). The contact
+/// person's name, email and phone live on User; the Vendor profile itself is a
+/// MembershipRole of the built-in "vendor" role. The row also carries the
+/// school-vendor conversation's state, so lists and badges never count messages.
+model VendorProfile {
+  id                    String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId              String             @db.Uuid
+  membershipId          String             @db.Uuid
+  company               String             @db.VarChar(120)
+  /// What they supply: Books, Uniforms, Stationery… (free text, suggested in the app).
+  category              String             @db.VarChar(60)
+  address               String             @default("") @db.VarChar(300)
+  gstin                 String             @default("") @db.VarChar(15)
+  lastMessageAt         DateTime?          @db.Timestamptz(3)
+  /// The start of the latest message, for the conversation list.
+  lastMessageText       String             @default("") @db.VarChar(140)
+  lastMessageFromVendor Boolean            @default(false)
+  /// Messages the other side sent that this side hasn't opened yet.
+  unreadBySchool        Int                @default(0)
+  unreadByVendor        Int                @default(0)
+  school                School             @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member                SchoolMembership   @relation("VendorMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  orders                VendorOrder[]
+  messages              VendorMessage[]
+  createdAt             DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime           @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, membershipId])
+}
+
+/// An order the school placed with one vendor, e.g. "Books for Class 1". Both
+/// sides move its status (vendor-rules.ts); VendorOrderEvent keeps the history.
+model VendorOrder {
+  id                    String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId              String             @db.Uuid
+  /// Counts up per school; shown as PO-0001.
+  number                Int
+  vendorMembershipId    String             @db.Uuid
+  title                 String             @db.VarChar(120)
+  category              String             @default("") @db.VarChar(60)
+  /// Who it is for, e.g. "Class 1". Optional.
+  forClass              String             @default("") @db.VarChar(60)
+  notes                 String             @default("") @db.VarChar(1000)
+  expectedOn            DateTime?          @db.Date
+  /// Placed, Accepted, Packed, Dispatched, Out for delivery, Delivered,
+  /// Received, Declined, Cancelled or Refunded.
+  status                String             @default("Placed") @db.VarChar(20)
+  /// Sum of the items, in whole rupees (0 when no prices were given).
+  total                 Int                @default(0)
+  /// The other side's latest change hasn't been opened yet.
+  unseenBySchool        Boolean            @default(false)
+  unseenByVendor        Boolean            @default(true)
+  createdByMembershipId String             @db.Uuid
+  statusAt              DateTime           @default(now()) @db.Timestamptz(3)
+  school                School             @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  vendor                VendorProfile      @relation(fields: [schoolId, vendorMembershipId], references: [schoolId, membershipId], onDelete: Restrict, onUpdate: Restrict)
+  createdBy             SchoolMembership   @relation("VendorOrderCreator", fields: [schoolId, createdByMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  items                 VendorOrderItem[]
+  events                VendorOrderEvent[]
+  messages              VendorMessage[]
+  createdAt             DateTime           @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime           @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, number])
+  @@index([schoolId, status, createdAt])
+  @@index([schoolId, vendorMembershipId, status, createdAt])
+  @@index([schoolId, unseenBySchool])
+}
+
+/// One line of an order.
+model VendorOrderItem {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId  String      @db.Uuid
+  orderId   String      @db.Uuid
+  position  Int
+  name      String      @db.VarChar(120)
+  quantity  Int
+  unit      String      @default("") @db.VarChar(20)
+  /// Whole rupees for one; 0 when no price was given.
+  unitPrice Int         @default(0)
+  school    School      @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  order     VendorOrder @relation(fields: [schoolId, orderId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@unique([schoolId, orderId, position])
+}
+
+/// One change of an order's status: who, when and their note.
+model VendorOrderEvent {
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId           String           @db.Uuid
+  orderId            String           @db.Uuid
+  status             String           @db.VarChar(20)
+  note               String           @default("") @db.VarChar(300)
+  byVendor           Boolean
+  authorMembershipId String           @db.Uuid
+  school             School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  order              VendorOrder      @relation(fields: [schoolId, orderId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  author             SchoolMembership @relation("VendorOrderEventAuthor", fields: [schoolId, authorMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt          DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@index([schoolId, orderId, createdAt])
+}
+
+/// A chat message between the school office and one vendor. Every School Admin
+/// shares the office side of the conversation.
+model VendorMessage {
+  id                 String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  /// Orders the conversation and pages through it.
+  seq                Int              @default(autoincrement())
+  schoolId           String           @db.Uuid
+  vendorMembershipId String           @db.Uuid
+  fromVendor         Boolean
+  senderMembershipId String           @db.Uuid
+  body               String           @db.VarChar(2000)
+  /// The order the message is about, if any.
+  orderId            String?          @db.Uuid
+  readAt             DateTime?        @db.Timestamptz(3)
+  school             School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  vendor             VendorProfile    @relation(fields: [schoolId, vendorMembershipId], references: [schoolId, membershipId], onDelete: Restrict, onUpdate: Restrict)
+  sender             SchoolMembership @relation("VendorMessageSender", fields: [schoolId, senderMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  order              VendorOrder?     @relation(fields: [schoolId, orderId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt          DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@index([schoolId, vendorMembershipId, seq])
 }

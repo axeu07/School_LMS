@@ -65,8 +65,9 @@ export async function loadServerAcademics(slug: string) {
   const key = slug + "#" + epoch;
   if (loading === key) return;
   // Phase 4C: an Alumni profile reads no current school records, only its
-  // portal (the API refuses /school/academics to it).
-  if (getAuthSnapshot().session?.role === "alumni") {
+  // portal, and a vendor only its orders and chat (the API refuses
+  // /school/academics to both).
+  if (["alumni", "vendor"].includes(getAuthSnapshot().session?.role ?? "")) {
     current = { slug, epoch, doc: empty() };
     emit();
     return;

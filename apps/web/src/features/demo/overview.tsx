@@ -4,6 +4,7 @@ import type { ComponentType } from "react";
 import type { DemoRole } from "@/types/demo";
 import { AlumniHome } from "@/features/alumni/alumni-portal";
 import { StaffHome } from "@/features/staff/staff-pages";
+import { VendorHome } from "@/features/vendors/vendor-pages";
 import { useDemo } from "./demo-context";
 import { Dashboard, DashboardSkeleton } from "./dashboard/kit";
 import { ParentDashboard } from "./dashboard/parent-dashboard";
@@ -38,6 +39,8 @@ const dashboards: Record<
   alumni: () => <AlumniHome />,
   // Never used: support staff get their own home (below).
   staff: () => <StaffHome />,
+  // Never used: vendors get their own home (below).
+  vendor: () => <VendorHome />,
 };
 
 /**
@@ -55,6 +58,7 @@ const preschoolDashboards: Partial<typeof dashboards> = {
 export function RoleOverview() {
   const { role } = useDemo();
   if (role === "staff") return <StaffHome />;
+  if (role === "vendor") return <VendorHome />;
   return role === "alumni" ? <AlumniHome /> : <MemberOverview />;
 }
 

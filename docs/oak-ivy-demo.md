@@ -4,7 +4,7 @@ Oak & Ivy Early Years (Dehradun) is a real client school on the server (`School.
 
 ## Sign-ins
 
-Sign-in page: `/login/oakandivy` (school code `OAKIVY`). Password for all four: `OakIvy@2026`.
+Sign-in page: `/login/oakandivy` (school code `OAKIVY`). Password for all five: `OakIvy@2026`.
 
 | Role         | Name                       | Email                 |
 | ------------ | -------------------------- | --------------------- |
@@ -12,12 +12,13 @@ Sign-in page: `/login/oakandivy` (school code `OAKIVY`). Password for all four: 
 | Teacher      | Neha Rawat                 | `teacher@oakivy.test` |
 | Parent       | Ankit Sharma (child Anaya) | `parent@oakivy.test`  |
 | Staff        | Ramesh Bisht (guard)       | `staff@oakivy.test`   |
+| Vendor       | Rakesh Sharma (books)      | `vendor@oakivy.test`  |
 
 The sign-in page lists these accounts only while `NEXT_PUBLIC_SHOWCASE=oakandivy` is set for the web app (`apps/web/src/features/auth/showcase.ts`).
 
 ## Demo data
 
-`apps/api/scripts/oak-ivy-demo.mjs` creates the school through the API: one Nursery class (Seedlings) with 12 children, attendance, daily diaries, health, pickup, a van and route, fees, calendar events, messages and a leave request. Dates follow today, so run it again to refresh them. Email and SMS are captured, never sent.
+`apps/api/scripts/oak-ivy-demo.mjs` creates the school through the API: one Nursery class (Seedlings) with 12 children, attendance, daily diaries, health, pickup, a van and route, fees, calendar events, messages, a leave request, support staff, and three vendors with orders and a chat. Dates follow today, so run it again to refresh them. Email and SMS are captured, never sent.
 
 ```bash
 npm run build -w @school-lms/api

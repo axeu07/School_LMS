@@ -64,6 +64,10 @@ const pages: Record<string, IconName> = {
   "staff-tasks": "ok",
   "my-attendance": "attend",
   payslips: "receipt",
+  // Vendors
+  vendors: "class",
+  "vendor-orders": "box",
+  "vendor-messages": "chat",
 };
 
 const groups: Record<string, IconName> = {
@@ -73,6 +77,7 @@ const groups: Record<string, IconName> = {
   People: "students",
   Staff: "user",
   Tasks: "ok",
+  Vendors: "box",
   Operations: "attend",
   Finance: "wallet",
   Insights: "chart",
