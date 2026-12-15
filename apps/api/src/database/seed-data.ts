@@ -15,7 +15,7 @@ export interface SeedPerson {
   email?: string;
   phone?: string;
   studentNumber?: string;
-  role: "school-admin" | "teacher" | "student" | "parent";
+  role: "school-admin" | "teacher" | "staff" | "vendor" | "student" | "parent";
   /** People the demo lets sign in get the demo password; others get none. */
   canSignIn: boolean;
   /** For parents: keys of their children in the same school. */
@@ -108,6 +108,20 @@ function school(
         email: prefix + ".faculty@example.test",
         role: "teacher",
         canSignIn: false,
+      },
+      {
+        key: "staff",
+        name: "Ramesh Kumar",
+        email: prefix + ".staff@example.test",
+        role: "staff",
+        canSignIn: true,
+      },
+      {
+        key: "vendor",
+        name: "Rakesh Sharma",
+        email: prefix + ".vendor@example.test",
+        role: "vendor",
+        canSignIn: true,
       },
       {
         key: "student-0",

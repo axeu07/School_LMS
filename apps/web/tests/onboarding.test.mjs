@@ -138,9 +138,11 @@ test("password sign-in, lockout and inactive accounts", () => {
   assert.deepEqual(accounts.map((item) => item.role).sort(), [
     "parent",
     "school-admin",
+    "staff",
     "student",
     "student", // the Class 10 demo student
     "teacher",
+    "vendor",
   ]);
   const now = at("2026-11-23T10:00:00Z");
   let result = auth.signIn(
@@ -154,6 +156,17 @@ test("password sign-in, lockout and inactive accounts", () => {
   assert.equal(result.auth.session.role, "teacher");
   result = auth.signIn(auth.authSeed, accounts, "ST-1", auth.demoPassword, now);
   assert.equal(result.auth.session.role, "student");
+  for (const role of ["staff", "vendor"]) {
+    const email = "preschool." + role + "@example.test";
+    result = auth.signIn(
+      auth.authSeed,
+      accounts,
+      email,
+      auth.demoPassword,
+      now,
+    );
+    assert.equal(result.auth.session.role, role);
+  }
   result = auth.signIn(
     auth.authSeed,
     accounts,
@@ -747,13 +760,24 @@ test("audit diffs describe attendance, marks, fees and records changes", () => {
 test("guardian mobile numbers: optional, normalised and unique (Phase 3b)", () => {
   const save = (record) =>
     saveAcademicRecord(academicSeed, admin, "guardians", record);
-  const next = save({ id: "g-new", name: "Mo Bile", email: "mo.bile@example.test", phone: "098200 11999" });
+  const next = save({
+    id: "g-new",
+    name: "Mo Bile",
+    email: "mo.bile@example.test",
+    phone: "098200 11999",
+  });
   assert.equal(
     next.schools.westfield.guardians.find((row) => row.id === "g-new").phone,
     "+919820011999",
   );
   assert.throws(
-    () => save({ id: "g-bad", name: "Bad", email: "bad@example.test", phone: "12" }),
+    () =>
+      save({
+        id: "g-bad",
+        name: "Bad",
+        email: "bad@example.test",
+        phone: "12",
+      }),
     /valid mobile number/,
   );
   assert.throws(
@@ -773,10 +797,25 @@ test("guardian mobile numbers: optional, normalised and unique (Phase 3b)", () =
 test("import: a guardian's optional mobile column is kept (Phase 3b)", () => {
   const table = [
     importer.importTemplates.parents.columns,
-    ["Pia Phone", "pia.phone@example.test", "ST-1", "Parent", "No", "9820011777"],
+    [
+      "Pia Phone",
+      "pia.phone@example.test",
+      "ST-1",
+      "Parent",
+      "No",
+      "9820011777",
+    ],
   ];
-  const plan = importer.planImport(academicSeed, "westfield", "parents", table, () => crypto.randomUUID());
+  const plan = importer.planImport(
+    academicSeed,
+    "westfield",
+    "parents",
+    table,
+    () => crypto.randomUUID(),
+  );
   assert.equal(plan.imported, 1, plan.rows[0].message);
-  const guardian = plan.next.schools.westfield.guardians.find((row) => row.email === "pia.phone@example.test");
+  const guardian = plan.next.schools.westfield.guardians.find(
+    (row) => row.email === "pia.phone@example.test",
+  );
   assert.equal(guardian.phone, "+919820011777");
 });
