@@ -1022,10 +1022,14 @@ export class AcademicsService {
    * Parent profile opens when a child is linked (persist). "opened" is true
    * when this save opened the profile.
    */
-  private async person(
+  /**
+   * Adds or updates one person and their profile in `role`. Also used by
+   * support staff (staff.service.ts) and vendors, inside the caller's transaction.
+   */
+  async person(
     scoped: SchoolDb,
     schoolId: string,
-    role: "teacher" | "student" | "parent",
+    role: "teacher" | "staff" | "vendor" | "student" | "parent",
     id: string,
     data: {
       name: string;
@@ -1196,10 +1200,17 @@ export class AcademicsService {
         reversedAt: null,
       },
     });
-    if (role === "teacher" && left && data.isActive && !current?.isActive)
+    if (
+      (role === "teacher" || role === "staff") &&
+      left &&
+      data.isActive &&
+      !current?.isActive
+    )
       rule(
         false,
-        "This teacher has left the school. Use Rejoin in Exits & graduation to bring them back.",
+        "This " +
+          (role === "staff" ? "staff member" : "teacher") +
+          " has left the school. Use Rejoin in Exits & graduation to bring them back.",
       );
     // A Parent profile opens and closes with the links (persist).
     const isActive =
@@ -1220,17 +1231,18 @@ export class AcademicsService {
         data: { isActive },
       });
     const opened = isActive && !current?.isActive;
-    // An inactive teacher can't open the teacher workspace through a custom
-    // role either; their other roles (e.g. Parent) are untouched.
-    if (role === "teacher") {
+    // An inactive teacher (member of support staff, vendor) can't open that
+    // workspace through a custom role either; their other roles (e.g.
+    // Parent) are untouched.
+    if (role === "teacher" || role === "staff" || role === "vendor") {
       await scoped.membershipRole.updateMany({
-        where: { membershipId, role: { baseRole: "teacher" } },
+        where: { membershipId, role: { baseRole: role } },
         data: { isActive: data.isActive },
       });
       // Sessions open in those profiles end; the person's others don't.
       if (!data.isActive) {
         const closed = await scoped.membershipRole.findMany({
-          where: { membershipId, role: { baseRole: "teacher" } },
+          where: { membershipId, role: { baseRole: role } },
           select: { id: true },
         });
         await scoped.authSession.updateMany({

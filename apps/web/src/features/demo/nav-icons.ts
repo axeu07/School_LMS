@@ -56,6 +56,18 @@ const pages: Record<string, IconName> = {
   health: "heart",
   transport: "bus",
   emergency: "alert",
+  // Support staff
+  "support-staff": "user",
+  "staff-attendance": "attend",
+  payroll: "rupee",
+  tasks: "ok",
+  "staff-tasks": "ok",
+  "my-attendance": "attend",
+  payslips: "receipt",
+  // Vendors
+  vendors: "class",
+  "vendor-orders": "box",
+  "vendor-messages": "chat",
 };
 
 const groups: Record<string, IconName> = {
@@ -63,6 +75,9 @@ const groups: Record<string, IconName> = {
   // School admin
   Academics: "book",
   People: "students",
+  Staff: "user",
+  Tasks: "ok",
+  Vendors: "box",
   Operations: "attend",
   Finance: "wallet",
   Insights: "chart",

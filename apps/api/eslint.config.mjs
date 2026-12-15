@@ -9,7 +9,15 @@ export default tseslint.config(
     // API tests run on Node and use its built-in fetch.
     files: ["test/**/*.mjs"],
     languageOptions: {
-      globals: { fetch: "readonly", console: "readonly", crypto: "readonly" },
+      globals: {
+        fetch: "readonly",
+        console: "readonly",
+        crypto: "readonly",
+        AbortController: "readonly",
+        TextDecoder: "readonly",
+        setTimeout: "readonly",
+        clearTimeout: "readonly",
+      },
     },
   },
   {

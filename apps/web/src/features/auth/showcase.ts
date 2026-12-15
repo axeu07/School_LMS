@@ -16,6 +16,8 @@ const showcases: Record<
       { label: "School Admin · Ritika Negi", email: "admin@oakivy.test" },
       { label: "Teacher · Neha Rawat", email: "teacher@oakivy.test" },
       { label: "Parent · Ankit Sharma", email: "parent@oakivy.test" },
+      { label: "Staff · Ramesh Bisht (guard)", email: "staff@oakivy.test" },
+      { label: "Vendor · Sharma Book Depot", email: "vendor@oakivy.test" },
     ],
   },
 };

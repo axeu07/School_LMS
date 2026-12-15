@@ -382,6 +382,13 @@
   min-width: 0;
   gap: 0.1rem;
 }
+/* Task rows carry pills and buttons: let them wrap on narrow screens. */
+.task-list > li {
+  flex-wrap: wrap;
+}
+.task-list > li > span:first-child {
+  flex-basis: 14rem;
+}
 .pk-list small {
   color: var(--muted);
   font-size: 0.8rem;

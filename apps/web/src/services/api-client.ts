@@ -35,7 +35,14 @@ function requestBase() {
 }
 
 export type ApiRole =
-  "super-admin" | "school-admin" | "teacher" | "student" | "parent" | "alumni";
+  | "super-admin"
+  | "school-admin"
+  | "teacher"
+  | "staff"
+  | "student"
+  | "parent"
+  | "vendor"
+  | "alumni";
 export type Plan = "STARTER" | "PROFESSIONAL" | "ENTERPRISE";
 export type SchoolStatus = "ACTIVE" | "TRIAL";
 
@@ -268,6 +275,59 @@ export async function api<T>(
     if (!(error instanceof ApiError) || error.status !== 401) throw error;
     current(await refresh());
     return current(await send<T>(path, { ...init, auth: true }));
+  }
+}
+
+/**
+ * Listens to a route's live updates (server-sent events) until the server
+ * ends the stream or `signal` stops it. EventSource can't send the access
+ * token, so this reads the stream itself. Refreshes an expired token once,
+ * like api(), and stops if the profile changes.
+ */
+export async function apiStream(
+  path: string,
+  onEvent: (name: string, data: string) => void,
+  signal: AbortSignal,
+) {
+  const started = epoch;
+  const open = () =>
+    fetch(requestBase() + path, {
+      credentials: "include",
+      headers: {
+        accept: "text/event-stream",
+        authorization: "Bearer " + accessToken,
+      },
+      signal,
+    });
+  if (!accessToken) await refresh();
+  let response = await open();
+  if (response.status === 401) {
+    await refresh();
+    response = await open();
+  }
+  if (!response.ok || !response.body)
+    throw new ApiError(messageOf(null, response.status), response.status);
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    if (epoch !== started) {
+      void reader.cancel();
+      throw new StaleResponseError();
+    }
+    buffer += value;
+    for (let end = buffer.indexOf("\n\n"); end >= 0;) {
+      const lines = buffer.slice(0, end).split("\n");
+      buffer = buffer.slice(end + 2);
+      end = buffer.indexOf("\n\n");
+      const field = (name: string) =>
+        lines
+          .filter((line) => line.startsWith(name + ": "))
+          .map((line) => line.slice(name.length + 2))
+          .join("\n");
+      if (field("event")) onEvent(field("event"), field("data"));
+    }
   }
 }
 

@@ -210,6 +210,13 @@ export const roleProfiles: Record<
       "Manage the teaching day, review work and surface student doubts.",
     focus: "Your teaching schedule and what needs your attention.",
   },
+  staff: {
+    label: "Staff",
+    short: "Support staff",
+    description:
+      "Guards, wardens and caretakers: check in, see attendance and payslips.",
+    focus: "Your duties, attendance and pay.",
+  },
   student: {
     label: "Student",
     short: "Learning",
@@ -223,6 +230,13 @@ export const roleProfiles: Record<
     description:
       "Follow attendance, homework and academic progress for your children.",
     focus: "Keep up with each child's progress and school updates.",
+  },
+  vendor: {
+    label: "Vendor",
+    short: "Supplier",
+    description:
+      "Suppliers of books, uniforms and more: see orders, update their status and chat with the school.",
+    focus: "Your orders from the school and your messages.",
   },
   alumni: {
     label: "Alumni",

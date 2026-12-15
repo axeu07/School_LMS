@@ -29,6 +29,11 @@ import { SchoolBrand } from "../brand/school-brand";
 import { signOutTo, useWorkspaceSession } from "./session-guard";
 import { ProfileInvitations, ProfileSwitcher } from "./api-session-ui";
 import { useNavigation, useSectionAllowed } from "./school-modules";
+import {
+  useVendorBadges,
+  useVendorNotices,
+  VendorNoticeList,
+} from "@/features/vendors/vendor-alerts";
 import type { DemoRole, DemoRow } from "@/types/demo";
 import { useDemo } from "./demo-context";
 import { isPlayfulWorkspace } from "@/services/student-stage";
@@ -76,6 +81,7 @@ export function Sidebar({
   const router = useRouter();
   const active = useActiveSlug(role);
   const groups = useNavigation(role);
+  const badges = useVendorBadges(role);
   // Accordion: only one group is open at a time. By default that is the group
   // holding the current page; a header click overrides it until the user
   // navigates again, at which point the new page's group takes over.
@@ -144,6 +150,10 @@ export function Sidebar({
           const single = group.items.length === 1;
           const open = collapsed || single || openGroup === group.label;
           const holdsActive = activeGroup === group.label;
+          const waiting = group.items.reduce(
+            (sum, entry) => sum + (badges[entry.slug] ?? 0),
+            0,
+          );
           return (
             <div
               className="nav-group"
@@ -172,6 +182,11 @@ export function Sidebar({
                         {group.items.length}
                       </span>
                     )}
+                    {!open && waiting > 0 && (
+                      <span className="nav-waiting" aria-hidden="true">
+                        {waiting > 99 ? "99+" : waiting}
+                      </span>
+                    )}
                     <ChevronDown size={14} aria-hidden="true" />
                   </button>
                 ))}
@@ -179,9 +194,11 @@ export function Sidebar({
                 <ul id={id}>
                   {group.items.map((entry) => {
                     const Icon = entry.icon;
+                    const count = badges[entry.slug] ?? 0;
                     const label =
                       entry.title +
-                      (entry.status === "preview" ? " (preview)" : "");
+                      (entry.status === "preview" ? " (preview)" : "") +
+                      (count ? ", " + count + " new" : "");
                     return (
                       <li key={entry.slug}>
                         <Link
@@ -190,7 +207,7 @@ export function Sidebar({
                           aria-current={
                             active === entry.slug ? "page" : undefined
                           }
-                          aria-label={collapsed ? label : undefined}
+                          aria-label={collapsed || count ? label : undefined}
                           onClick={onNavigate}
                           onMouseEnter={(event) => showTip(label, event)}
                           onMouseLeave={() => setTooltip(undefined)}
@@ -206,6 +223,11 @@ export function Sidebar({
                           {entry.status === "preview" && (
                             <span className="nav-badge" aria-hidden="true">
                               Preview
+                            </span>
+                          )}
+                          {count > 0 && (
+                            <span className="nav-waiting" aria-hidden="true">
+                              {count > 99 ? "99+" : count}
                             </span>
                           )}
                         </Link>
@@ -355,9 +377,12 @@ function Notifications({ rows, href }: { rows: DemoRow[]; href?: string }) {
     useCommunicationState().schools[actor.school]?.notifications ?? [],
     actor,
   );
+  const vendorNotices = useVendorNotices(role);
   const unreadUpdates = updates.filter((item) => !item.readAt).length;
   const unreadNotices =
-    notices.filter((item) => !item.read).length + unreadUpdates;
+    notices.filter((item) => !item.read).length +
+    unreadUpdates +
+    vendorNotices.length;
   const slug = leaveSlug[role];
   const unread = unreadNotices > 0 || (rows.length > 0 && !read);
   const close = () => panel.current?.removeAttribute("open");
@@ -400,6 +425,7 @@ function Notifications({ rows, href }: { rows: DemoRow[]; href?: string }) {
             </button>
           )}
         </div>
+        <VendorNoticeList notices={vendorNotices} onOpen={close} />
         {updates.length > 0 && (
           <ul
             className="popover-list app-notices"
@@ -476,7 +502,8 @@ function Notifications({ rows, href }: { rows: DemoRow[]; href?: string }) {
           </ul>
         ) : (
           !notices.length &&
-          !updates.length && <EmptyState>No notifications.</EmptyState>
+          !updates.length &&
+          !vendorNotices.length && <EmptyState>No notifications.</EmptyState>
         )}
         {href && (
           <Link
@@ -488,6 +515,40 @@ function Notifications({ rows, href }: { rows: DemoRow[]; href?: string }) {
             <ArrowRight size={14} aria-hidden="true" />
           </Link>
         )}
+      </div>
+    </details>
+  );
+}
+
+/** A vendor's bell: its own orders and messages, no school records. */
+function VendorNotifications() {
+  const notices = useVendorNotices("vendor");
+  const panel = useRef<HTMLDetailsElement>(null);
+  return (
+    <details className="popover" ref={panel}>
+      <summary
+        className="icon-button"
+        aria-label={
+          "Notifications" +
+          (notices.length ? ", " + notices.length + " new" : "")
+        }
+      >
+        <Bell size={19} aria-hidden="true" />
+        {notices.length > 0 && (
+          <span className="unread-count" aria-hidden="true">
+            {notices.length > 9 ? "9+" : notices.length}
+          </span>
+        )}
+      </summary>
+      <div className="popover-panel">
+        <div className="popover-title">
+          <h2>Notifications</h2>
+        </div>
+        <VendorNoticeList
+          notices={notices}
+          onOpen={() => panel.current?.removeAttribute("open")}
+        />
+        {!notices.length && <EmptyState>No notifications.</EmptyState>}
       </div>
     </details>
   );
@@ -588,11 +649,15 @@ export function DashboardHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
             </label>
           )}
         </div>
-        <Notifications
-          key={scopeKey}
-          rows={data.notifications}
-          href={notificationsHref}
-        />
+        {role === "vendor" ? (
+          <VendorNotifications />
+        ) : (
+          <Notifications
+            key={scopeKey}
+            rows={data.notifications}
+            href={notificationsHref}
+          />
+        )}
         <details className="popover profile-menu" ref={profileMenu}>
           <summary className="profile-trigger" aria-label="Profile menu">
             <span className="person-avatar">{initials}</span>

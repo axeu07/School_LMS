@@ -16,6 +16,17 @@ import {
   GuardianAlumniPage,
 } from "@/features/alumni/alumni-portal";
 import { ExitsPage } from "@/features/alumni/exits";
+import {
+  MyAttendancePage,
+  MyPayslipsPage,
+  PayrollPage,
+  StaffAttendancePage,
+  SupportStaffPage,
+} from "@/features/staff/staff-pages";
+import { StaffTasksPage, TasksPage } from "@/features/staff/task-pages";
+import { VendorChatPage } from "@/features/vendors/vendor-chat";
+import { VendorOrdersPage } from "@/features/vendors/vendor-orders";
+import { VendorsPage } from "@/features/vendors/vendor-pages";
 import { DailyDiaryPage } from "@/features/preschool/daily-diary";
 import { EmergencyPage } from "@/features/preschool/emergency";
 import { HealthPage } from "@/features/preschool/health";
@@ -304,6 +315,34 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
       return <AlumniNetworkPage />;
     case "alumni/alumni-privacy":
       return <AlumniPrivacyPage />;
+
+    // Support staff
+    case "school-admin/support-staff":
+    case "teacher/support-staff":
+      return <SupportStaffPage />;
+    case "school-admin/staff-attendance":
+      return <StaffAttendancePage />;
+    case "school-admin/payroll":
+      return <PayrollPage />;
+    case "school-admin/staff-tasks":
+    case "teacher/staff-tasks":
+      return <StaffTasksPage />;
+    case "staff/tasks":
+      return <TasksPage />;
+    case "staff/my-attendance":
+      return <MyAttendancePage />;
+    case "staff/payslips":
+      return <MyPayslipsPage />;
+
+    // Vendors
+    case "school-admin/vendors":
+      return <VendorsPage />;
+    case "school-admin/vendor-orders":
+    case "vendor/vendor-orders":
+      return <VendorOrdersPage />;
+    case "school-admin/vendor-messages":
+    case "vendor/vendor-messages":
+      return <VendorChatPage />;
   }
   return <EmptyState>This page is unavailable.</EmptyState>;
 }

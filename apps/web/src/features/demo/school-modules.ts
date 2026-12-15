@@ -90,6 +90,18 @@ export const sectionPermissions: Record<string, string[]> = {
   alumni: ["alumni.read", "alumni.manage"],
   "alumni-community": ["alumni.read", "alumni.manage"],
   "alumni-import": ["alumni.manage"],
+  // Support staff
+  "support-staff": ["staff.read", "staff.manage", "payroll.manage"],
+  "staff-attendance": ["staff.manage"],
+  payroll: ["payroll.manage"],
+  "staff-tasks": ["staff.read"],
+  tasks: ["staff.self"],
+  "my-attendance": ["staff.self"],
+  payslips: ["staff.self"],
+  // Vendors
+  vendors: ["vendors.manage"],
+  "vendor-orders": ["vendors.manage", "vendors.self"],
+  "vendor-messages": ["vendors.manage", "vendors.self"],
 };
 
 /** Whether this workspace's custom role holds a permission that opens the page. */
@@ -193,6 +205,18 @@ export const serverReadySections = new Set([
   "alumni-opportunities",
   "alumni-network",
   "alumni-privacy",
+  // Support staff (modules/staff on the server)
+  "support-staff",
+  "staff-attendance",
+  "payroll",
+  "staff-tasks",
+  "tasks",
+  "my-attendance",
+  "payslips",
+  // Vendors (modules/vendors on the server)
+  "vendors",
+  "vendor-orders",
+  "vendor-messages",
 ]);
 
 /** True in a signed-in client school, whose records live on the server. */

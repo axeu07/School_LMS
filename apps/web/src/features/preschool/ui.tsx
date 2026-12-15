@@ -79,12 +79,15 @@ const avatarTones = ["#eef4fa", "#e6e9ee", "#f3f4f6", "#b7d1ea", "#cbd2db"];
 const avatarInk = ["#2f4a6d", "#26405f", "#1f3047", "#1f3047", "#1f3047"];
 
 export function initialsOf(name: string) {
-  return name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((part) => part[0].toUpperCase())
-    .join("");
+  return (
+    name
+      .split(/\s+/)
+      // Words only: "Oak & Ivy" is OI.
+      .filter((part) => /^[\p{L}\p{N}]/u.test(part))
+      .slice(0, 2)
+      .map((part) => part[0].toUpperCase())
+      .join("")
+  );
 }
 
 export function Avatar({

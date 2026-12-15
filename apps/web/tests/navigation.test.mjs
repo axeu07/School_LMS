@@ -44,7 +44,15 @@ const { sectionSummary, studentSummary } =
 const { reviewAssignment, submitAssignment } =
   await import("../src/services/assignment-model.ts");
 
-const roles = ["super-admin", "school-admin", "teacher", "student", "parent"];
+const roles = [
+  "super-admin",
+  "school-admin",
+  "teacher",
+  "staff",
+  "student",
+  "parent",
+  "vendor",
+];
 /** The complete K-12 menus, kept in code while preschool mode hides parts. */
 const fullExpected = {
   "super-admin": [
@@ -67,6 +75,13 @@ const fullExpected = {
     "Parents & Guardians",
     "Bulk Import",
     "Exits & Graduation",
+    "Support Staff",
+    "Staff Attendance",
+    "Payroll",
+    "Staff Tasks",
+    "Vendors",
+    "Vendor Orders",
+    "Vendor Messages",
     "Alumni Directory",
     "Alumni Events & Mentoring",
     "Import Alumni",
@@ -99,11 +114,15 @@ const fullExpected = {
     "Leave Requests",
     "School Calendar",
     "Parent Messages",
+    "Support Staff",
+    "Staff Tasks",
     "Assessments & Quizzes",
     "AI Teaching Tools",
     "Class Performance",
     "Announcements",
   ],
+  staff: ["Dashboard", "Tasks", "My Attendance", "My Payslips"],
+  vendor: ["Dashboard", "Orders", "Messages"],
   student: [
     "Dashboard",
     "Anonymous Doubt Board",
@@ -157,6 +176,13 @@ const expected = {
     "Parents & Guardians",
     "Bulk Import",
     "Exits & Graduation",
+    "Support Staff",
+    "Staff Attendance",
+    "Payroll",
+    "Staff Tasks",
+    "Vendors",
+    "Vendor Orders",
+    "Vendor Messages",
     "Announcements",
     "Attendance",
     "Leave Management",
@@ -183,8 +209,12 @@ const expected = {
     "Leave Requests",
     "Announcements",
     "Parent Messages",
+    "Support Staff",
+    "Staff Tasks",
   ],
   student: [],
+  staff: ["Dashboard", "Tasks", "My Attendance", "My Payslips"],
+  vendor: ["Dashboard", "Orders", "Messages"],
   parent: [
     "Dashboard",
     "Daily Diary",

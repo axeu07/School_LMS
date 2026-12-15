@@ -33,10 +33,12 @@ import {
   Network,
   NotebookPen,
   NotebookText,
+  Package,
   Palette,
   School,
   Settings,
   Sparkles,
+  Store,
   Target,
   TrendingUp,
   Users,
@@ -204,6 +206,58 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
           "Exits & Graduation",
           DoorOpen,
           "Graduate final-year classes, record exits and rejoining.",
+        ),
+      ],
+    },
+    {
+      label: "Staff",
+      items: [
+        item(
+          "support-staff",
+          "Support Staff",
+          UserCog,
+          "Guards, wardens, caretakers and other non-teaching staff.",
+        ),
+        item(
+          "staff-attendance",
+          "Staff Attendance",
+          ClipboardCheck,
+          "Mark daily attendance for support staff and see their check-ins.",
+        ),
+        item(
+          "payroll",
+          "Payroll",
+          IndianRupee,
+          "Monthly payslips from salaries and attendance.",
+        ),
+        item(
+          "staff-tasks",
+          "Staff Tasks",
+          ListChecks,
+          "Assign tasks to support staff and approve their requests.",
+        ),
+      ],
+    },
+    {
+      label: "Vendors",
+      items: [
+        item(
+          "vendors",
+          "Vendors",
+          Store,
+          "Companies the school buys books, uniforms and supplies from.",
+        ),
+        item(
+          "vendor-orders",
+          "Vendor Orders",
+          Package,
+          "Place orders with vendors and follow each one until it arrives.",
+        ),
+        item(
+          "vendor-messages",
+          "Vendor Messages",
+          MessagesSquare,
+          "Chat with your vendors.",
         ),
       ],
     },
@@ -445,6 +499,56 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
           MessagesSquare,
           "Conversations with parents of the students you teach.",
         ),
+        item(
+          "support-staff",
+          "Support Staff",
+          UserCog,
+          "Who the school's guards, wardens and caretakers are.",
+        ),
+        item(
+          "staff-tasks",
+          "Staff Tasks",
+          ListChecks,
+          "Assign tasks to support staff and approve their requests.",
+        ),
+      ],
+    },
+  ],
+  // Support staff: guards, wardens, caretakers… (not teachers).
+  // Few pages, so each is its own flat sidebar entry (no collapsing groups).
+  staff: [
+    dashboard("Your day: check in, your tasks, attendance and pay."),
+    {
+      label: "Tasks",
+      items: [
+        item(
+          "tasks",
+          "Tasks",
+          ListChecks,
+          "Tasks given to you, and tasks you assign to other staff.",
+        ),
+      ],
+    },
+    {
+      label: "My Attendance",
+      items: [
+        item(
+          "my-attendance",
+          "My Attendance",
+          ClipboardCheck,
+          "Check in and out, and see your attendance this month.",
+        ),
+      ],
+    },
+    {
+      label: "My Payslips",
+      items: [
+        item(
+          "payslips",
+          "My Payslips",
+          IndianRupee,
+          "Your monthly pay, allowances and deductions.",
+        ),
       ],
     },
   ],
@@ -546,11 +650,62 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
     {
       label: "Alumni",
       items: [
-        item("alumni-profile", "My Profile", UsersRound, "What you do now, and how you can help."),
-        item("alumni-events", "Events & News", CalendarDays, "Reunions, events and school announcements."),
-        item("alumni-opportunities", "Mentoring & Opportunities", BriefcaseBusiness, "Requests from the school you can help with."),
-        item("alumni-network", "Fellow Alumni", Network, "Alumni who chose to be listed."),
-        item("alumni-privacy", "Privacy & Sign-in", ShieldCheck, "Visibility, consent, your data and long-term sign-in."),
+        item(
+          "alumni-profile",
+          "My Profile",
+          UsersRound,
+          "What you do now, and how you can help.",
+        ),
+        item(
+          "alumni-events",
+          "Events & News",
+          CalendarDays,
+          "Reunions, events and school announcements.",
+        ),
+        item(
+          "alumni-opportunities",
+          "Mentoring & Opportunities",
+          BriefcaseBusiness,
+          "Requests from the school you can help with.",
+        ),
+        item(
+          "alumni-network",
+          "Fellow Alumni",
+          Network,
+          "Alumni who chose to be listed.",
+        ),
+        item(
+          "alumni-privacy",
+          "Privacy & Sign-in",
+          ShieldCheck,
+          "Visibility, consent, your data and long-term sign-in.",
+        ),
+      ],
+    },
+  ],
+  // Companies the school buys from. Few pages, so each is its own entry.
+  vendor: [
+    dashboard("Your orders from the school and your messages."),
+    {
+      label: "Orders",
+      items: [
+        item(
+          "vendor-orders",
+          "Orders",
+          Package,
+          "Orders from the school: accept them and report packing and delivery.",
+        ),
+      ],
+    },
+    {
+      label: "Messages",
+      items: [
+        item(
+          "vendor-messages",
+          "Messages",
+          MessagesSquare,
+          "Chat with the school office.",
+        ),
       ],
     },
   ],

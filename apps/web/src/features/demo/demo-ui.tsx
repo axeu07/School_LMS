@@ -7,6 +7,8 @@ import {
   HeartHandshake,
   Presentation,
   ShieldCheck,
+  Truck,
+  UserCog,
 } from "lucide-react";
 import type { School, SchoolId } from "@/types/demo";
 
@@ -14,8 +16,10 @@ export const roleIcons = {
   "super-admin": ShieldCheck,
   "school-admin": Building2,
   teacher: Presentation,
+  staff: UserCog,
   student: GraduationCap,
   parent: HeartHandshake,
+  vendor: Truck,
   alumni: Award,
 };
 

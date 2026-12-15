@@ -85,7 +85,9 @@ export function workspaceView(
  * static routes need.
  */
 export function roleHidden(role: DemoRole, school?: SchoolId | "platform") {
-  if (role === "super-admin" || role === "school-admin") return false;
+  // Support staff and vendors sign in at every school, like the School Admin.
+  if (["super-admin", "school-admin", "staff", "vendor"].includes(role))
+    return false;
   if (school === "platform") return false;
   // Phase 4C: alumni sign in wherever the alumni module is on.
   const hiddenAt = (id: SchoolId) =>

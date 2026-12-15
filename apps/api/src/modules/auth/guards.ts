@@ -68,6 +68,8 @@ const denied = "You don't have access to this.";
  * audited support session or a route marked @AllowPlatform().
  */
 const alumniRoute = /\/school\/(alumni|communication|branding|profile)(\/|$)/;
+/** A vendor is an outside company: its orders and chat, and the school's look. */
+const vendorRoute = /\/school\/(vendors|branding)(\/|$)/;
 
 @Injectable()
 export class PermissionsGuard implements CanActivate {
@@ -97,6 +99,8 @@ export class PermissionsGuard implements CanActivate {
     // Phase 4C: an Alumni profile reaches only its portal, the shared bell
     // and the school's branding, never a module built for current members.
     if (auth.role === "alumni" && !alumniRoute.test(request.path))
+      throw new ForbiddenException(denied);
+    if (auth.role === "vendor" && !vendorRoute.test(request.path))
       throw new ForbiddenException(denied);
 
     if (ownerOnly) {

@@ -2,8 +2,12 @@ export const demoRoles = [
   "super-admin",
   "school-admin",
   "teacher",
+  // Support staff: guards, wardens, caretakers… (not teachers).
+  "staff",
   "student",
   "parent",
+  // Companies the school buys from: books, uniforms, stationery…
+  "vendor",
   // Phase 4C: former students and staff (client schools; a sample in the demo).
   "alumni",
 ] as const;

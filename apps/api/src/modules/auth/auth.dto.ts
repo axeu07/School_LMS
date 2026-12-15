@@ -13,8 +13,10 @@ const signInRoles = [
   "super-admin",
   "school-admin",
   "teacher",
+  "staff",
   "student",
   "parent",
+  "vendor",
   "alumni",
 ] as const;
 const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
