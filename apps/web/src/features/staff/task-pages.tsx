@@ -372,7 +372,7 @@ function CancelButton({
   );
 }
 
-/* ---------- Staff: My Tasks ---------- */
+/* ---------- Staff: tasks given to me ---------- */
 
 /** One of my tasks, with buttons to move it along. */
 function MyTaskRow({
@@ -421,7 +421,7 @@ function MyTaskRow({
   );
 }
 
-export function MyTasksPage() {
+function MyTasks() {
   const { client, view, error } = useTasks();
   const { toast, busy, act } = useAct(client);
   const filter = useFilter();
@@ -481,9 +481,9 @@ export function MyTasksPage() {
   );
 }
 
-/* ---------- Staff: Assigned Tasks ---------- */
+/* ---------- Staff: tasks I assigned ---------- */
 
-export function AssignedTasksPage() {
+function AssignedTasks() {
   const { client, view, error } = useTasks();
   const { toast, busy, act } = useAct(client);
   const [assigning, setAssigning] = useState(false);
@@ -560,6 +560,36 @@ export function AssignedTasksPage() {
         );
       }}
     </Gate>
+  );
+}
+
+/* ---------- Staff: the Tasks page ---------- */
+
+/** One page, two tabs: tasks given to me, and tasks I gave to other staff. */
+export function TasksPage() {
+  const [tab, setTab] = useState<"mine" | "assigned">("mine");
+  return (
+    <div className="pk-stack">
+      <div className="pk-toolbar">
+        <div className="pk-segment" role="group" aria-label="Tasks">
+          <button
+            type="button"
+            aria-pressed={tab === "mine"}
+            onClick={() => setTab("mine")}
+          >
+            My Tasks
+          </button>
+          <button
+            type="button"
+            aria-pressed={tab === "assigned"}
+            onClick={() => setTab("assigned")}
+          >
+            Assigned Tasks
+          </button>
+        </div>
+      </div>
+      {tab === "mine" ? <MyTasks /> : <AssignedTasks />}
+    </div>
   );
 }
 

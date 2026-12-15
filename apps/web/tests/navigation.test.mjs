@@ -117,7 +117,7 @@ const fullExpected = {
     "Class Performance",
     "Announcements",
   ],
-  staff: ["Dashboard", "My Tasks", "Assigned Tasks", "My Attendance", "My Payslips"],
+  staff: ["Dashboard", "Tasks", "My Attendance", "My Payslips"],
   student: [
     "Dashboard",
     "Anonymous Doubt Board",
@@ -205,7 +205,7 @@ const expected = {
     "Staff Tasks",
   ],
   student: [],
-  staff: ["Dashboard", "My Tasks", "Assigned Tasks", "My Attendance", "My Payslips"],
+  staff: ["Dashboard", "Tasks", "My Attendance", "My Payslips"],
   parent: [
     "Dashboard",
     "Daily Diary",

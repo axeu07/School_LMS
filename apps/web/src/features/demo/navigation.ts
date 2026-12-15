@@ -35,7 +35,6 @@ import {
   NotebookText,
   Palette,
   School,
-  Send,
   Settings,
   Sparkles,
   Target,
@@ -498,16 +497,10 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
       label: "Tasks",
       items: [
         item(
-          "my-tasks",
-          "My Tasks",
+          "tasks",
+          "Tasks",
           ListChecks,
-          "Tasks given to you by teachers and the school office.",
-        ),
-        item(
-          "assigned-tasks",
-          "Assigned Tasks",
-          Send,
-          "Give tasks to other staff, approved by a School Admin or teacher.",
+          "Tasks given to you, and tasks you assign to other staff.",
         ),
       ],
     },

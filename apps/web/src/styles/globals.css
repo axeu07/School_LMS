@@ -4103,9 +4103,3 @@ dialog .check-row input[type="checkbox"] {
 .school-switcher small {
   color: var(--muted);
 }
-
-/* A sidebar group that is always open (the Staff menu): a plain heading. */
-.nav-group-toggle[data-static="true"] {
-  cursor: default;
-  pointer-events: none;
-}
