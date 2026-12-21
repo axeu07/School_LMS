@@ -1,5 +1,8 @@
 import type { MetadataRoute } from "next";
 
+// Needed when the web app is exported for the Android app (mobile/).
+export const dynamic = "force-static";
+
 /** The web app manifest (served at /manifest.webmanifest). */
 export default function manifest(): MetadataRoute.Manifest {
   return {

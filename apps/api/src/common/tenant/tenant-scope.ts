@@ -22,6 +22,11 @@ export const schoolScopedModels = new Set([
   "StaffProfile",
   "StaffAttendance",
   "Payslip",
+  "Campus",
+  "CheckInSettings",
+  "TeacherHours",
+  "StaffPunch",
+  "StaffPunchPhoto",
   "StaffTask",
   // Vendors
   "VendorProfile",

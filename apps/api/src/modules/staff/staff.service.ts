@@ -6,6 +6,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
+import type { StaffAttendance } from "../../generated/prisma/client";
 import { AuditService } from "../../common/audit.service";
 import type { SchoolDb } from "../../common/tenant/tenant-scope";
 import { PrismaService } from "../../database/prisma.service";
@@ -20,6 +21,7 @@ import {
   type OpenedProfile,
 } from "../academics/accounts.service";
 import { schoolClock } from "../attendance/leave.service";
+import { monthPay, readRules } from "./lms/day-rules";
 
 export const staffStatuses = [
   "Present",
@@ -78,32 +80,128 @@ export type ViewQuery = { date?: string; month?: string };
 
 type Account = "active" | "invited" | "confirming" | "not-invited" | "no-email";
 
-const datePattern = /^\d{4}-\d{2}-\d{2}$/;
-const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
-const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+export const datePattern = /^\d{4}-\d{2}-\d{2}$/;
+export const monthPattern = /^\d{4}-(0[1-9]|1[0-2])$/;
+export const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
 const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-const uuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-/** A check-in this many minutes after the shift starts counts as Late. */
-const graceMinutes = 15;
+export const uuid =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-function rule(valid: unknown, message: string): asserts valid {
+export function rule(valid: unknown, message: string): asserts valid {
   if (!valid) throw new BadRequestException(message);
 }
-const asDate = (value: string) => new Date(value + "T00:00:00Z");
-const isoDate = (value: Date | null | undefined) =>
+export const asDate = (value: string) => new Date(value + "T00:00:00Z");
+export const isoDate = (value: Date | null | undefined) =>
   value ? value.toISOString().slice(0, 10) : "";
-const minutes = (time: string) =>
-  Number(time.slice(0, 2)) * 60 + Number(time.slice(3, 5));
-const daysIn = (month: string) =>
+export const daysIn = (month: string) =>
   new Date(
     Date.UTC(Number(month.slice(0, 4)), Number(month.slice(5, 7)), 0),
   ).getUTCDate();
-const monthRange = (month: string) => {
+export const monthRange = (month: string) => {
   const start = asDate(month + "-01");
   const end = new Date(start);
   end.setUTCMonth(end.getUTCMonth() + 1);
   return { gte: start, lt: end };
 };
+
+export type MarksInput = { date: string; marks: MarkInput[] };
+
+/** Refuses a day's marks the office can't save (staff and teachers alike). */
+export function checkMarks(input: MarksInput, today: string) {
+  rule(datePattern.test(input.date), "Choose a date.");
+  rule(input.date <= today, "Attendance can't be marked for a future day.");
+  rule(input.marks.length > 0, "Nothing to save.");
+  for (const item of input.marks) {
+    rule(
+      (staffStatuses as readonly string[]).includes(item.status),
+      "Choose Present, Late, Half day, Absent or On leave.",
+    );
+    for (const time of [item.checkIn, item.checkOut])
+      rule(!time || timePattern.test(time), "Enter times as HH:mm.");
+  }
+}
+
+/** An attendance row as the web shows it. `self`: made by their own check-in. */
+export const markOf = (row: StaffAttendance) => ({
+  member: row.membershipId,
+  date: isoDate(row.date),
+  status: row.status as StaffStatus,
+  checkIn: row.checkIn,
+  checkOut: row.checkOut,
+  note: row.note,
+  lateCut: row.lateCut,
+  earlyCut: row.earlyCut,
+  overtime: row.overtime,
+  meals: row.meals,
+  reason: row.reason,
+  self: row.markedByMembershipId === row.membershipId,
+});
+
+/** The office decided the day: nothing the rules worked out stays. */
+export const unjudged = {
+  lateCut: 0,
+  earlyCut: 0,
+  overtime: 0,
+  meals: 0,
+  reason: "",
+};
+
+/**
+ * Saves one day's marks for people already checked to be in the school. A
+ * mark with the same status and times keeps what the rules made of the day.
+ */
+export async function saveMarks(
+  scoped: SchoolDb,
+  auth: AuthContext,
+  schoolId: string,
+  input: MarksInput,
+) {
+  const date = asDate(input.date);
+  await scoped.$transaction(async (tx) => {
+    const saved = await tx.staffAttendance.findMany({
+      where: { date, membershipId: { in: input.marks.map((m) => m.member) } },
+    });
+    for (const item of input.marks) {
+      const before = saved.find((row) => row.membershipId === item.member);
+      if (
+        before?.status === item.status &&
+        before.checkIn === (item.checkIn ?? "") &&
+        before.checkOut === (item.checkOut ?? "")
+      ) {
+        await tx.staffAttendance.update({
+          where: { id: before.id },
+          data: { note: (item.note ?? "").slice(0, 200) },
+        });
+        continue;
+      }
+      const absent = item.status === "Absent" || item.status === "On leave";
+      const fields = {
+        status: item.status,
+        checkIn: absent ? "" : (item.checkIn ?? ""),
+        checkOut: absent ? "" : (item.checkOut ?? ""),
+        note: (item.note ?? "").slice(0, 200),
+        ...unjudged,
+        markedByMembershipId: auth.membershipId,
+      };
+      await tx.staffAttendance.upsert({
+        where: {
+          schoolId_membershipId_date: {
+            schoolId,
+            membershipId: item.member,
+            date,
+          },
+        },
+        create: {
+          schoolId,
+          membershipId: item.member,
+          date,
+          ...fields,
+        },
+        update: fields,
+      });
+    }
+  });
+}
 
 /**
  * Support staff (guards, wardens, caretakers, drivers…): a built-in "staff"
@@ -112,7 +210,7 @@ const monthRange = (month: string) => {
  * - The office (staff.manage) adds and edits staff; each gets an email
  *   invite like a teacher (AcademicsService.person + AccountsService).
  * - Attendance: the office marks any day; a staff member checks themselves
- *   in and out today (Late after their shift start + 15 minutes).
+ *   in and out on campus with a selfie (check-in.service.ts).
  * - Payroll (payroll.manage): a month's Draft payslips come from each
  *   salary and that month's attendance (absences and half days unpaid); the
  *   office adjusts allowances and deductions, then marks them Paid.
@@ -255,14 +353,6 @@ export class StaffService {
           where: { membershipId: { in: ids }, date: asDate(date) },
         })
       : [];
-    const mark = (row: (typeof marks)[number]) => ({
-      member: row.membershipId,
-      date: isoDate(row.date),
-      status: row.status as StaffStatus,
-      checkIn: row.checkIn,
-      checkOut: row.checkOut,
-      note: row.note,
-    });
     const summary: Record<string, Record<StaffStatus, number>> = {};
     for (const row of marks) {
       const counts = (summary[row.membershipId] ??= {
@@ -305,9 +395,9 @@ export class StaffService {
       statuses: staffStatuses,
       staff: self && !office ? members.filter((m) => m.id === me) : members,
       me: self ? (members.find((item) => item.id === me) ?? null) : null,
-      todayMark: todayMark ? mark(todayMark) : null,
-      day: dayMarks.map(mark),
-      monthMarks: self && !office ? marks.map(mark) : [],
+      todayMark: todayMark ? markOf(todayMark) : null,
+      day: dayMarks.map(markOf),
+      monthMarks: self && !office ? marks.map(markOf) : [],
       summary,
       payslips: payslips.map((row) => ({
         id: row.id,
@@ -318,6 +408,8 @@ export class StaffService {
         basic: row.basic,
         allowances: row.allowances,
         deductions: row.deductions,
+        cuts: row.cuts,
+        extras: row.extras,
         net: row.net,
         workingDays: row.workingDays,
         presentDays: row.presentDays,
@@ -410,8 +502,9 @@ export class StaffService {
       const fields = {
         designation,
         employeeCode: (input.employeeCode ?? "").trim().slice(0, 30),
-        shiftStart: input.shiftStart ?? "",
-        shiftEnd: input.shiftEnd ?? "",
+        // Usually set in Attendance Settings: left as they are when not given.
+        shiftStart: input.shiftStart,
+        shiftEnd: input.shiftEnd,
         joinedOn: input.joinedOn ? asDate(input.joinedOn) : null,
         ...(salary !== undefined && salary !== null
           ? { monthlySalary: salary }
@@ -440,24 +533,13 @@ export class StaffService {
   /** The office marks one day's attendance for several people. */
   async mark(
     auth: AuthContext,
-    input: { date: string; marks: MarkInput[] },
+    input: MarksInput,
     query: ViewQuery,
     meta: RequestMeta,
   ) {
     this.require(auth, "staff.manage");
     const school = await this.school(auth);
-    const { date: today } = schoolClock(school.timeZone);
-    rule(datePattern.test(input.date), "Choose a date.");
-    rule(input.date <= today, "Attendance can't be marked for a future day.");
-    rule(input.marks.length > 0, "Nothing to save.");
-    for (const item of input.marks) {
-      rule(
-        (staffStatuses as readonly string[]).includes(item.status),
-        "Choose Present, Late, Half day, Absent or On leave.",
-      );
-      for (const time of [item.checkIn, item.checkOut])
-        rule(!time || timePattern.test(time), "Enter times as HH:mm.");
-    }
+    checkMarks(input, schoolClock(school.timeZone).date);
     const scoped = this.prisma.forRequest(auth);
     const known = await this.staffIds(
       scoped,
@@ -467,113 +549,13 @@ export class StaffService {
       input.marks.every((item) => known.has(item.member)),
       "Unknown member of staff.",
     );
-    const date = asDate(input.date);
-    await scoped.$transaction(async (tx) => {
-      for (const item of input.marks) {
-        const absent = item.status === "Absent" || item.status === "On leave";
-        const fields = {
-          status: item.status,
-          checkIn: absent ? "" : (item.checkIn ?? ""),
-          checkOut: absent ? "" : (item.checkOut ?? ""),
-          note: (item.note ?? "").slice(0, 200),
-          markedByMembershipId: auth.membershipId,
-        };
-        await tx.staffAttendance.upsert({
-          where: {
-            schoolId_membershipId_date: {
-              schoolId: school.id,
-              membershipId: item.member,
-              date,
-            },
-          },
-          create: {
-            schoolId: school.id,
-            membershipId: item.member,
-            date,
-            ...fields,
-          },
-          update: fields,
-        });
-      }
-    });
+    await saveMarks(scoped, auth, school.id, input);
     await this.audit.record({
       action: "staff.attendance.marked",
       ...auditActor(auth, meta),
       detail: { date: input.date, count: input.marks.length },
     });
     return this.view(auth, { ...query, date: input.date });
-  }
-
-  /** A staff member checks themselves in or out today. */
-  async checkIn(
-    auth: AuthContext,
-    action: "in" | "out",
-    query: ViewQuery,
-    meta: RequestMeta,
-  ) {
-    this.require(auth, "staff.self");
-    if (auth.role !== "staff" || !auth.membershipId)
-      throw new ForbiddenException("You don't have access to this.");
-    const school = await this.school(auth);
-    const { date: today, stamp } = schoolClock(school.timeZone);
-    const time = stamp.slice(11);
-    const scoped = this.prisma.forRequest(auth);
-    const me = auth.membershipId;
-    const date = asDate(today);
-    const [profile, current] = await Promise.all([
-      scoped.staffProfile.findFirst({
-        where: { membershipId: me },
-        select: { shiftStart: true },
-      }),
-      scoped.staffAttendance.findFirst({ where: { membershipId: me, date } }),
-    ]);
-    if (action === "in") {
-      if (current?.checkIn)
-        throw new ConflictException(
-          "You checked in at " + current.checkIn + " today.",
-        );
-      rule(
-        !current || !["Absent", "On leave"].includes(current.status),
-        "The office has marked you " +
-          current?.status.toLowerCase() +
-          " today. Ask them to change it.",
-      );
-      const late =
-        !!profile?.shiftStart &&
-        minutes(time) > minutes(profile.shiftStart) + graceMinutes;
-      const status = current?.status ?? (late ? "Late" : "Present");
-      await scoped.staffAttendance.upsert({
-        where: {
-          schoolId_membershipId_date: {
-            schoolId: school.id,
-            membershipId: me,
-            date,
-          },
-        },
-        create: {
-          schoolId: school.id,
-          membershipId: me,
-          date,
-          status,
-          checkIn: time,
-          markedByMembershipId: me,
-        },
-        update: { checkIn: time, markedByMembershipId: me },
-      });
-    } else {
-      rule(current?.checkIn, "Check in first.");
-      rule(!current.checkOut, "You checked out at " + current.checkOut + ".");
-      await scoped.staffAttendance.update({
-        where: { id: current.id },
-        data: { checkOut: time, markedByMembershipId: me },
-      });
-    }
-    await this.audit.record({
-      action: action === "in" ? "staff.checked-in" : "staff.checked-out",
-      ...auditActor(auth, meta),
-      detail: { date: today },
-    });
-    return this.view(auth, query);
   }
 
   /**
@@ -615,36 +597,41 @@ export class StaffService {
       const [marks, existing] = await Promise.all([
         schoolTx.staffAttendance.findMany({
           where: { membershipId: { in: ids }, date: monthRange(month) },
-          select: { membershipId: true, status: true },
+          select: {
+            membershipId: true,
+            status: true,
+            lateCut: true,
+            earlyCut: true,
+            overtime: true,
+            meals: true,
+          },
         }),
         schoolTx.payslip.findMany({
           where: { month, membershipId: { in: ids } },
         }),
       ]);
+      const rules = readRules(
+        (await schoolTx.checkInSettings.findFirst())?.rules,
+      );
       const slipOf = new Map(existing.map((row) => [row.membershipId, row]));
       for (const item of salaried) {
         const slip = slipOf.get(item.membershipId);
         if (slip?.status === "Paid") continue;
-        const own = marks.filter(
-          (row) => row.membershipId === item.membershipId,
-        );
-        const count = (status: string) =>
-          own.filter((row) => row.status === status).length;
-        const presentDays = count("Present") + count("Late");
-        const halfDays = count("Half day");
-        const absentDays = count("Absent");
         const basic = item.membership.staffProfile!.monthlySalary;
-        // Absences and half days are unpaid; approved leave is paid.
-        const unpaid = Math.round((basic / days) * (absentDays + halfDays / 2));
+        // Absences and half days are unpaid; the attendance rules add late
+        // and early cuts, overtime and meals.
+        const pay = monthPay(
+          rules,
+          basic,
+          days,
+          marks.filter((row) => row.membershipId === item.membershipId),
+        );
         const allowances = slip?.allowances ?? 0;
         const fields = {
           basic,
-          deductions: unpaid,
-          net: Math.max(0, basic + allowances - unpaid),
+          ...pay,
+          net: Math.max(0, basic + allowances + pay.extras - pay.deductions),
           workingDays: days,
-          presentDays,
-          halfDays,
-          absentDays,
         };
         if (slip)
           await schoolTx.payslip.update({
@@ -693,7 +680,7 @@ export class StaffService {
     if (!slip) throw new NotFoundException("Unknown payslip.");
     rule(slip.status === "Draft", "A paid payslip can't be changed.");
     rule(
-      input.deductions <= slip.basic + input.allowances,
+      input.deductions <= slip.basic + input.allowances + slip.extras,
       "Deductions can't be more than the pay.",
     );
     await scoped.payslip.update({
@@ -701,7 +688,7 @@ export class StaffService {
       data: {
         allowances: input.allowances,
         deductions: input.deductions,
-        net: slip.basic + input.allowances - input.deductions,
+        net: slip.basic + input.allowances + slip.extras - input.deductions,
         note: (input.note ?? "").slice(0, 200),
       },
     });

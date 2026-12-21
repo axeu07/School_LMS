@@ -27,6 +27,7 @@ import {
   Library,
   Magnet,
   ListChecks,
+  MapPin,
   Megaphone,
   MessageCircleQuestion,
   MessagesSquare,
@@ -43,6 +44,7 @@ import {
   TrendingUp,
   Users,
   UsersRound,
+  UserCheck,
   UserCog,
   Zap,
   type LucideIcon,
@@ -222,7 +224,7 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
           "staff-attendance",
           "Staff Attendance",
           ClipboardCheck,
-          "Mark daily attendance for support staff and see their check-ins.",
+          "Mark staff and teacher attendance, and see their check-ins and photos.",
         ),
         item(
           "payroll",
@@ -384,6 +386,12 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
           "School profile, plan usage, modules and demo data.",
         ),
         item(
+          "attendance-settings",
+          "Attendance Settings",
+          MapPin,
+          "Where and when staff and teachers check in, and what late or early costs.",
+        ),
+        item(
           "branding",
           "School Branding",
           Palette,
@@ -456,6 +464,12 @@ export const fullNavigation: Record<DemoRole, NavGroup[]> = {
           "Attendance",
           ClipboardCheck,
           "Mark and edit daily attendance for your sections.",
+        ),
+        item(
+          "my-attendance",
+          "My Attendance",
+          UserCheck,
+          "Check in and out on campus with a selfie, and see your month.",
         ),
         item(
           "leave-requests",

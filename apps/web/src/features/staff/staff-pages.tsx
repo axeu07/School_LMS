@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, type FormEvent } from "react";
 import {
   CalendarCheck,
@@ -8,15 +9,16 @@ import {
   Clock,
   IndianRupee,
   LogIn,
-  LogOut,
   Pencil,
   Plus,
   ReceiptText,
+  Scale,
   UserCheck,
   UserCog,
   Users,
 } from "lucide-react";
 import { useDemo } from "@/features/demo/demo-context";
+import { roleHref } from "@/features/demo/navigation";
 import { PageHeader } from "@/features/demo/page-header";
 import { useIsClientSchool } from "@/features/demo/school-modules";
 import { useToast } from "@/features/demo/toast";
@@ -42,32 +44,25 @@ import {
   type StaffStatus,
   type StaffView,
 } from "@/services/server-staff";
+import {
+  demoCheckInStore,
+  demoOwnHours,
+  demoSchoolOf,
+  type DemoCheckIns,
+} from "@/services/check-in-demo";
+import { useLocalStore } from "@/services/local-store";
+import { RulesInWords } from "./attendance-settings";
+import { DayResult, MyDays, Proof } from "./check-in";
+import { DayCard, MyDayCard } from "./day-card";
+import { MarkCard } from "./mark-card";
 import { sampleStaffView } from "./staff-demo";
+import { dayLabel, Gate, monthLabel, useAct } from "./staff-shared";
+import { useCheckIn } from "./use-check-in";
 import { MyTasksCard, useOpenTaskCount } from "./task-pages";
 
 /* ---------- Shared ---------- */
 
 const rupees = (value: number) => "₹" + value.toLocaleString("en-IN");
-const monthLabel = (month: string) =>
-  new Date(month + "-01T00:00:00Z").toLocaleDateString("en-IN", {
-    month: "long",
-    year: "numeric",
-    timeZone: "UTC",
-  });
-const dayLabel = (date: string) =>
-  new Date(date + "T00:00:00Z").toLocaleDateString("en-IN", {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
-  });
-const statusTone: Record<StaffStatus, Tone> = {
-  Present: "good",
-  Late: "warn",
-  "Half day": "warn",
-  Absent: "danger",
-  "On leave": "info",
-};
 const accountLabel: Record<StaffAccount, [string, Tone]> = {
   active: ["Signed in", "good"],
   invited: ["Invited", "info"],
@@ -78,52 +73,58 @@ const accountLabel: Record<StaffAccount, [string, Tone]> = {
 const shiftOf = (member: StaffMember) =>
   member.shiftStart && member.shiftEnd
     ? member.shiftStart + "–" + member.shiftEnd
-    : member.shiftStart || "—";
+    : member.shiftStart || "School hours";
 
-const loading = (
-  <div className="pk-loading" aria-busy="true">
-    <span />
-    <span />
-    <span />
-  </div>
-);
-
-/** The server's view for a client school, or the demo sample. */
-function useStaff() {
+/**
+ * The server's view for a client school, or the demo sample with the
+ * check-ins made on this device. `date` picks the demo's day.
+ */
+function useStaff(date?: string) {
   const client = useIsClientSchool();
-  const { role } = useDemo();
+  const { role, schoolId } = useDemo();
   const server = useServerStaff(client);
+  const state = demoSchoolOf(useLocalStore(demoCheckInStore), schoolId);
   return {
     client,
-    view: client ? server.view : sampleStaffView(role),
+    view: client ? server.view : withDevice(sampleStaffView(role, date), state),
     error: client ? server.error : undefined,
   };
 }
 
-function useAct(client: boolean) {
-  const toast = useToast();
-  const [busy, setBusy] = useState(false);
-  const act = async (work: () => Promise<unknown>, success: string) => {
-    if (!client) {
-      toast.show(
-        "This is sample data. Sign in to a client school to save staff records.",
-        "error",
-      );
-      return false;
-    }
-    setBusy(true);
-    try {
-      await work();
-      toast.show(success);
-      return true;
-    } catch (failure) {
-      toast.show((failure as Error).message, "error");
-      return false;
-    } finally {
-      setBusy(false);
-    }
+/** The sample with the check-ins and hours saved on this device in place. */
+function withDevice(view: StaffView, state: DemoCheckIns): StaffView {
+  const merge = (sample: StaffMark[], own: StaffMark[]) => [
+    ...sample.filter(
+      (a) => !own.some((b) => a.member === b.member && a.date === b.date),
+    ),
+    ...own,
+  ];
+  const known = state.marks.filter((mark) =>
+    view.staff.some((member) => member.id === mark.member),
+  );
+  return {
+    ...view,
+    staff: view.staff.map((member) => {
+      const { start, end } = demoOwnHours(state, {
+        id: member.id,
+        start: member.shiftStart,
+        end: member.shiftEnd,
+      });
+      return { ...member, shiftStart: start, shiftEnd: end };
+    }),
+    day: merge(
+      view.day,
+      known.filter(
+        (mark) => view.scope === "office" && mark.date === view.date,
+      ),
+    ),
+    monthMarks: merge(
+      view.monthMarks,
+      known.filter(
+        (mark) => view.scope === "self" && mark.date.startsWith(view.month),
+      ),
+    ),
   };
-  return { toast, busy, act };
 }
 
 function SampleNote({ client }: { client: boolean }) {
@@ -136,20 +137,6 @@ function SampleNote({ client }: { client: boolean }) {
   );
 }
 
-function Gate({
-  view,
-  error,
-  children,
-}: {
-  view: StaffView | undefined;
-  error?: string;
-  children: (view: StaffView) => React.ReactNode;
-}) {
-  if (error) return <Empty>{error}</Empty>;
-  if (!view) return loading;
-  return <>{children(view)}</>;
-}
-
 /* ---------- School Admin / Teacher: Support Staff ---------- */
 
 const blank: StaffInput = {
@@ -158,8 +145,6 @@ const blank: StaffInput = {
   phone: "",
   designation: "",
   employeeCode: "",
-  shiftStart: "",
-  shiftEnd: "",
   joinedOn: "",
   active: true,
 };
@@ -307,8 +292,6 @@ export function SupportStaffPage() {
                                     phone: member.phone,
                                     designation: member.designation,
                                     employeeCode: member.employeeCode,
-                                    shiftStart: member.shiftStart,
-                                    shiftEnd: member.shiftEnd,
                                     joinedOn: member.joinedOn,
                                     monthlySalary: member.monthlySalary,
                                     active: member.status === "Active",
@@ -416,28 +399,15 @@ export function SupportStaffPage() {
                       />
                     </label>
                   </div>
-                  <div className="field-row">
-                    <label>
-                      Shift starts
-                      <input
-                        type="time"
-                        value={editing.shiftStart ?? ""}
-                        onChange={(e) =>
-                          setEditing({ ...editing, shiftStart: e.target.value })
-                        }
-                      />
-                    </label>
-                    <label>
-                      Shift ends
-                      <input
-                        type="time"
-                        value={editing.shiftEnd ?? ""}
-                        onChange={(e) =>
-                          setEditing({ ...editing, shiftEnd: e.target.value })
-                        }
-                      />
-                    </label>
-                  </div>
+                  <p className="pk-muted">
+                    Check-in and check-out times are set in{" "}
+                    <Link
+                      href={roleHref("school-admin", "attendance-settings")}
+                    >
+                      Attendance Settings
+                    </Link>
+                    .
+                  </p>
                   {view.canPayroll && (
                     <label>
                       Monthly salary (₹)
@@ -521,212 +491,144 @@ function Directory({ view }: { view: StaffView }) {
 
 /* ---------- School Admin: Staff Attendance ---------- */
 
-type Draft = Pick<StaffMark, "status" | "checkIn" | "checkOut" | "note">;
-
 export function StaffAttendancePage() {
-  const { client, view, error } = useStaff();
-  const { toast, busy, act } = useAct(client);
-  const [edits, setEdits] = useState<{
-    date: string;
-    marks: Record<string, Draft>;
-  }>({ date: "", marks: {} });
+  const checkIn = useCheckIn();
+  const { client, view, error } = useStaff(checkIn.view?.date);
+  const staff = useAct(client);
+  // Campuses and teacher marks are saved in the demo too, on this device.
+  const own = useAct(true);
   return (
     <Gate view={view} error={error}>
-      {(view) => {
-        const active = view.staff.filter((item) => item.status === "Active");
-        const saved = Object.fromEntries(
-          view.day.map((mark) => [mark.member, mark]),
-        );
-        const changes = edits.date === view.date ? edits.marks : {};
-        const draftOf = (id: string): Draft | undefined =>
-          changes[id] ?? saved[id];
-        const change = (id: string, next: Partial<Draft>) => {
-          const current = draftOf(id) ?? {
-            status: "Present" as StaffStatus,
-            checkIn: "",
-            checkOut: "",
-            note: "",
-          };
-          setEdits({
-            date: view.date,
-            marks: { ...changes, [id]: { ...current, ...next } },
-          });
-        };
-        const unsaved = Object.keys(changes).length;
-        const save = () =>
-          void act(
-            () =>
-              staffServer.mark(
-                view.date,
-                Object.entries(changes).map(([member, mark]) => ({
-                  member,
-                  ...mark,
-                })),
-                { month: view.month },
-              ),
-            "Attendance saved for " + dayLabel(view.date) + ".",
-          ).then((ok) => ok && setEdits({ date: "", marks: {} }));
-        const unmarked = active.filter((item) => !draftOf(item.id));
-        return (
-          <div className="pk-stack">
-            {toast.element}
-            <SampleNote client={client} />
-            <Card
-              title={"Attendance · " + dayLabel(view.date)}
-              icon={ClipboardCheck}
-              subtitle="Staff who check in on their phone appear here with their times. Mark the rest, then save."
-              actions={
-                <div className="pk-toolbar">
-                  <input
-                    type="date"
-                    aria-label="Day"
-                    value={view.date}
-                    max={view.today}
-                    onChange={(e) =>
-                      e.target.value &&
-                      void staffServer.show({
-                        date: e.target.value,
-                        month: view.month,
-                      })
-                    }
-                  />
-                  {view.canManage && unmarked.length > 0 && (
-                    <button
-                      type="button"
-                      className="button button-outline"
-                      onClick={() =>
-                        setEdits({
-                          date: view.date,
-                          marks: {
-                            ...changes,
-                            ...Object.fromEntries(
-                              unmarked.map((item) => [
-                                item.id,
-                                {
-                                  status: "Present" as StaffStatus,
-                                  checkIn: "",
-                                  checkOut: "",
-                                  note: "",
-                                },
-                              ]),
-                            ),
-                          },
-                        })
-                      }
-                    >
-                      Mark the rest present
-                    </button>
-                  )}
-                  {view.canManage && (
-                    <button
-                      type="button"
-                      className="button button-primary"
-                      disabled={busy || !unsaved}
-                      onClick={save}
-                    >
-                      Save{unsaved ? " (" + unsaved + ")" : ""}
-                    </button>
-                  )}
-                </div>
-              }
-            >
-              {active.length ? (
-                <div className="table-scroll">
-                  <table className="pk-table">
-                    <thead>
-                      <tr>
-                        <th>Name</th>
-                        <th>Status</th>
-                        <th>In</th>
-                        <th>Out</th>
-                        <th>Note</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {active.map((member) => {
-                        const mark = draftOf(member.id);
-                        const away =
-                          mark?.status === "Absent" ||
-                          mark?.status === "On leave";
-                        return (
-                          <tr key={member.id}>
-                            <td>
-                              <strong>{member.name}</strong>
-                              <br />
-                              <small className="pk-muted">
-                                {member.designation} · {shiftOf(member)}
-                              </small>
-                            </td>
-                            <td>
-                              <div
-                                className="pk-segment"
-                                role="group"
-                                aria-label={"Status for " + member.name}
-                              >
-                                {staffStatuses.map((status) => (
-                                  <button
-                                    key={status}
-                                    type="button"
-                                    aria-pressed={mark?.status === status}
-                                    disabled={!view.canManage}
-                                    onClick={() =>
-                                      change(member.id, { status })
-                                    }
-                                  >
-                                    {status}
-                                  </button>
-                                ))}
-                              </div>
-                            </td>
-                            <td>
-                              <input
-                                type="time"
-                                aria-label={"Check-in for " + member.name}
-                                value={mark?.checkIn ?? ""}
-                                disabled={!view.canManage || away}
-                                onChange={(e) =>
-                                  change(member.id, { checkIn: e.target.value })
-                                }
-                              />
-                            </td>
-                            <td>
-                              <input
-                                type="time"
-                                aria-label={"Check-out for " + member.name}
-                                value={mark?.checkOut ?? ""}
-                                disabled={!view.canManage || away}
-                                onChange={(e) =>
-                                  change(member.id, {
-                                    checkOut: e.target.value,
-                                  })
-                                }
-                              />
-                            </td>
-                            <td>
-                              <input
-                                aria-label={"Note for " + member.name}
-                                value={mark?.note ?? ""}
-                                maxLength={200}
-                                disabled={!view.canManage}
-                                onChange={(e) =>
-                                  change(member.id, { note: e.target.value })
-                                }
-                              />
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              ) : (
-                <Empty>Add support staff first (People → Support Staff).</Empty>
-              )}
-            </Card>
-            <MonthSummary view={view} />
-          </div>
-        );
-      }}
+      {(view) => (
+        <Gate view={checkIn.view} error={checkIn.error}>
+          {(day) => {
+            // Both lists show the same day.
+            const show = (date: string) => {
+              if (client) void staffServer.show({ date, month: view.month });
+              void checkIn.actions.show({ date });
+            };
+            const proof = (id: string, name: string, marks: StaffMark[]) => (
+              <>
+                <DayResult
+                  mark={marks.find((item) => item.member === id)}
+                  name={name}
+                  onWaive={
+                    day.canManage
+                      ? () =>
+                          void own.act(
+                            async () => {
+                              await checkIn.actions.waive(id, day.date);
+                              // Support staff's days are in the staff records.
+                              if (client)
+                                await staffServer.show({
+                                  date: day.date,
+                                  month: view.month,
+                                });
+                            },
+                            "Cut waived for " + name + ".",
+                          )
+                      : undefined
+                  }
+                />
+                <Proof
+                  name={name}
+                  punches={day.punches.filter((item) => item.member === id)}
+                  load={checkIn.actions.photo}
+                />
+              </>
+            );
+            return (
+              <div className="pk-stack">
+                {staff.toast.element}
+                {own.toast.element}
+                <SampleNote client={client} />
+                <Note>
+                  {day.campuses.length
+                    ? "Check-in works only at " +
+                      day.campuses.map((item) => item.name).join(", ") +
+                      ". "
+                    : "No campus is set, so people can check in from anywhere. "}
+                  <Link href={roleHref("school-admin", "attendance-settings")}>
+                    Attendance settings
+                  </Link>
+                </Note>
+                <MarkCard
+                  title="Support staff"
+                  icon={ClipboardCheck}
+                  subtitle="Staff who check in on campus appear here with their times and photos. Mark the rest, then save."
+                  empty="Add support staff first (People → Support Staff)."
+                  people={view.staff
+                    .filter((item) => item.status === "Active")
+                    .map((item) => ({
+                      id: item.id,
+                      name: item.name,
+                      detail: (
+                        <>
+                          <br />
+                          <small className="pk-muted">
+                            {item.designation} · {shiftOf(item)}
+                          </small>
+                          {proof(item.id, item.name, view.day)}
+                        </>
+                      ),
+                    }))}
+                  marks={view.day}
+                  date={view.date}
+                  today={view.today}
+                  canManage={view.canManage}
+                  busy={staff.busy}
+                  onDate={show}
+                  onSave={(marks) =>
+                    staff.act(
+                      () =>
+                        staffServer.mark(view.date, marks, {
+                          month: view.month,
+                        }),
+                      "Attendance saved for " + dayLabel(view.date) + ".",
+                    )
+                  }
+                />
+                <MarkCard
+                  title="Teachers"
+                  icon={UserCheck}
+                  subtitle="Teachers check in the same way. Mark anyone on duty off campus by hand."
+                  empty="Add teachers first (People → Teachers)."
+                  people={day.teachers.map((item) => ({
+                    id: item.id,
+                    name: item.name,
+                    detail: (
+                      <>
+                        {item.leave && (
+                          <>
+                            <br />
+                            <small className="pk-muted">
+                              Approved leave · {item.leave}
+                            </small>
+                          </>
+                        )}
+                        {proof(item.id, item.name, day.marks)}
+                      </>
+                    ),
+                  }))}
+                  marks={day.marks}
+                  date={day.date}
+                  today={day.today}
+                  canManage={day.canManage}
+                  busy={own.busy}
+                  onDate={show}
+                  onSave={(marks) =>
+                    own.act(
+                      () => checkIn.actions.markTeachers(day.date, marks),
+                      "Attendance saved for " + dayLabel(day.date) + ".",
+                    )
+                  }
+                />
+                <MonthSummary view={view} />
+              </div>
+            );
+          }}
+        </Gate>
+      )}
     </Gate>
   );
 }
@@ -735,7 +637,7 @@ function MonthPicker({
   view,
   onPick,
 }: {
-  view: StaffView;
+  view: Pick<StaffView, "date" | "month" | "today">;
   onPick?: (month: string) => void;
 }) {
   return (
@@ -823,7 +725,7 @@ export function PayrollPage() {
             <Card
               title={"Payroll · " + monthLabel(view.month)}
               icon={IndianRupee}
-              subtitle="Payslips start from each monthly salary. Absent days and half days are unpaid; approved leave is paid. Adjust a draft, then mark it paid."
+              subtitle="Payslips start from each monthly salary, less absent and half days, by the rules in Attendance Settings. Adjust a draft, then mark it paid."
               actions={
                 <div className="pk-toolbar">
                   <MonthPicker
@@ -895,8 +797,28 @@ export function PayrollPage() {
                             </small>
                           </td>
                           <td>{rupees(slip.basic)}</td>
-                          <td>{rupees(slip.allowances)}</td>
-                          <td>{rupees(slip.deductions)}</td>
+                          <td>
+                            {rupees(slip.allowances + (slip.extras ?? 0))}
+                            {!!slip.extras && (
+                              <>
+                                <br />
+                                <small className="pk-muted">
+                                  {rupees(slip.extras)} overtime and meals
+                                </small>
+                              </>
+                            )}
+                          </td>
+                          <td>
+                            {rupees(slip.deductions)}
+                            {!!slip.cuts && (
+                              <>
+                                <br />
+                                <small className="pk-muted">
+                                  {rupees(slip.cuts)} late or early
+                                </small>
+                              </>
+                            )}
+                          </td>
                           <td>
                             <strong>{rupees(slip.net)}</strong>
                           </td>
@@ -972,6 +894,14 @@ export function PayrollPage() {
                     Salary {rupees(editing.basic)} · {editing.presentDays} days
                     present, {editing.halfDays} half days, {editing.absentDays}{" "}
                     absent of {editing.workingDays}.
+                    {!!editing.cuts &&
+                      " Deductions include " +
+                        rupees(editing.cuts) +
+                        " late or early."}
+                    {!!editing.extras &&
+                      " " +
+                        rupees(editing.extras) +
+                        " overtime and meals is added."}
                   </p>
                   <div className="field-row">
                     <label>
@@ -1017,7 +947,10 @@ export function PayrollPage() {
                     Net pay:{" "}
                     <strong>
                       {rupees(
-                        editing.basic + editing.allowances - editing.deductions,
+                        editing.basic +
+                          editing.allowances +
+                          (editing.extras ?? 0) -
+                          editing.deductions,
                       )}
                     </strong>
                   </p>
@@ -1043,104 +976,55 @@ export function PayrollPage() {
 
 /* ---------- Staff: their own day, attendance and payslips ---------- */
 
-function TodayCard({
-  view,
-  busy,
-  act,
-}: {
-  view: StaffView;
-  busy: boolean;
-  act: (work: () => Promise<unknown>, success: string) => Promise<boolean>;
-}) {
-  const mark = view.todayMark;
-  const away = mark?.status === "Absent" || mark?.status === "On leave";
-  return (
-    <Card
-      title={"Today · " + dayLabel(view.today)}
-      icon={Clock}
-      subtitle={
-        view.me?.shiftStart
-          ? "Your shift: " + shiftOf(view.me)
-          : "Check in when you arrive and out when you leave."
-      }
-    >
-      <div className="pk-row">
-        {mark ? (
-          <Pill tone={statusTone[mark.status]}>{mark.status}</Pill>
-        ) : (
-          <Pill tone="muted">Not checked in</Pill>
-        )}
-        {mark?.checkIn && <span>In {mark.checkIn}</span>}
-        {mark?.checkOut && <span>· Out {mark.checkOut}</span>}
-        <span className="pk-spacer" />
-        {!away && !mark?.checkIn && (
-          <button
-            type="button"
-            className="button button-primary"
-            disabled={busy}
-            onClick={() =>
-              void act(
-                () => staffServer.checkIn("in", { month: view.month }),
-                "Checked in. Have a good day!",
-              )
-            }
-          >
-            <LogIn size={16} aria-hidden="true" /> Check in
-          </button>
-        )}
-        {!away && mark?.checkIn && !mark.checkOut && (
-          <button
-            type="button"
-            className="button button-outline"
-            disabled={busy}
-            onClick={() =>
-              void act(
-                () => staffServer.checkIn("out", { month: view.month }),
-                "Checked out. See you tomorrow!",
-              )
-            }
-          >
-            <LogOut size={16} aria-hidden="true" /> Check out
-          </button>
-        )}
-      </div>
-    </Card>
-  );
-}
-
 const countOf = (marks: StaffMark[], ...statuses: StaffStatus[]) =>
   marks.filter((mark) => statuses.includes(mark.status)).length;
 
+/** Support staff and teachers: check in, and their own month. */
 export function MyAttendancePage() {
-  const { client, view, error } = useStaff();
-  const { toast, busy, act } = useAct(client);
+  const { data, role } = useDemo();
+  const { client, view, error, actions } = useCheckIn();
+  const toast = useToast();
   return (
     <Gate view={view} error={error}>
       {(view) => (
         <div className="pk-stack">
           {toast.element}
-          <SampleNote client={client} />
-          <TodayCard view={view} busy={busy} act={act} />
+          {!client && (
+            <Note>
+              Demo: your check-ins and photos stay on this device. For a client
+              school they are saved on the LessonBox server.
+            </Note>
+          )}
+          <DayCard
+            view={view}
+            actions={actions}
+            onSaved={(message) => {
+              // The Staff dashboard's month totals come from these records.
+              if (client && role === "staff")
+                void staffServer.show({ month: view.month });
+              toast.show(message);
+            }}
+          />
           <div className="pk-stats">
             <Stat
               icon={UserCheck}
               label="Days present"
-              value={countOf(view.monthMarks, "Present", "Late")}
+              value={countOf(view.marks, "Present", "Late")}
               hint={monthLabel(view.month)}
               tone="good"
             />
             <Stat
               icon={Clock}
               label="Late"
-              value={countOf(view.monthMarks, "Late")}
+              value={countOf(view.marks, "Late")}
             />
             <Stat
               icon={CalendarCheck}
               label="Half days · absent"
               value={
-                countOf(view.monthMarks, "Half day") +
+                countOf(view.marks, "Half day") +
                 " · " +
-                countOf(view.monthMarks, "Absent")
+                countOf(view.marks, "Absent")
               }
             />
           </div>
@@ -1150,34 +1034,20 @@ export function MyAttendancePage() {
             actions={
               <MonthPicker
                 view={view}
-                onPick={(month) => void staffServer.show({ month })}
+                onPick={(month) => void actions.show({ month })}
               />
             }
           >
-            {view.monthMarks.length ? (
-              <ul className="pk-list">
-                {[...view.monthMarks].reverse().map((mark) => (
-                  <li key={mark.date}>
-                    <span>
-                      <strong>{dayLabel(mark.date)}</strong>
-                      <small>
-                        {[
-                          mark.checkIn && "In " + mark.checkIn,
-                          mark.checkOut && "Out " + mark.checkOut,
-                          mark.note,
-                        ]
-                          .filter(Boolean)
-                          .join(" · ") || "—"}
-                      </small>
-                    </span>
-                    <Pill tone={statusTone[mark.status]}>{mark.status}</Pill>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <Empty>No attendance recorded this month yet.</Empty>
-            )}
+            <MyDays view={view} name={data.person.name} load={actions.photo} />
           </Card>
+          {view.rules.on && (
+            <Card title="Attendance rules" icon={Scale}>
+              <RulesInWords
+                rules={view.rules}
+                own={{ start: view.startsAt, end: view.endsAt }}
+              />
+            </Card>
+          )}
         </div>
       )}
     </Gate>
@@ -1228,9 +1098,18 @@ function PayslipList({ slips }: { slips: Payslip[] }) {
                 <td>Allowances</td>
                 <td>+ {rupees(open.allowances)}</td>
               </tr>
+              {!!open.extras && (
+                <tr>
+                  <td>Overtime and meals</td>
+                  <td>+ {rupees(open.extras)}</td>
+                </tr>
+              )}
               <tr>
                 <td>Deductions</td>
-                <td>− {rupees(open.deductions)}</td>
+                <td>
+                  − {rupees(open.deductions)}
+                  {!!open.cuts && " (" + rupees(open.cuts) + " late or early)"}
+                </td>
               </tr>
               <tr>
                 <td>
@@ -1284,7 +1163,6 @@ export function MyPayslipsPage() {
 /** The Staff dashboard: today, this month, latest pay and tasks. */
 export function StaffHome() {
   const { client, view, error } = useStaff();
-  const { toast, busy, act } = useAct(client);
   const openTasks = useOpenTaskCount();
   return (
     <>
@@ -1295,8 +1173,8 @@ export function StaffHome() {
             const latest = view.payslips[0];
             return (
               <div className="pk-stack">
-                {toast.element}
                 <SampleNote client={client} />
+                <MyDayCard href={roleHref("staff", "my-attendance")} />
                 <div className="pk-stats">
                   <Stat
                     icon={UserCheck}
@@ -1317,7 +1195,6 @@ export function StaffHome() {
                     hint={latest ? monthLabel(latest.month) : undefined}
                   />
                 </div>
-                <TodayCard view={view} busy={busy} act={act} />
                 <div className="pk-columns">
                   <MyTasksCard />
                   <Card title="Payslips" icon={ReceiptText}>

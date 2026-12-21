@@ -14,13 +14,20 @@ import {
   StudentAttendanceCalendar,
   TeacherAttendanceCalendar,
 } from "./attendance-heatmap";
+import { CheckInLogPanel } from "@/features/staff/check-in-log";
+import { useSectionAllowed } from "./school-modules";
 import { ClassTag, Person, Tiles, initialsOf } from "./academic-views";
 
-type Tab = "overview" | "students" | "teachers" | "register";
-const tabs: [Tab, string, "chart" | "students" | "teacher" | "calendar"][] = [
+type Tab = "overview" | "students" | "teachers" | "checkins" | "register";
+const tabs: [
+  Tab,
+  string,
+  "chart" | "students" | "teacher" | "attend" | "calendar",
+][] = [
   ["overview", "Overview", "chart"],
   ["students", "Students", "students"],
   ["teachers", "Teachers", "teacher"],
+  ["checkins", "Check-in logs", "attend"],
   ["register", "Daily register", "calendar"],
 ];
 
@@ -68,6 +75,8 @@ export function AdminAttendance({
     dir: -1,
   });
   const leave = leaveSchool(useLeaveState(), actor.school);
+  // Check-ins need the same access as Staff Attendance.
+  const seesLogs = useSectionAllowed("school-admin")("staff-attendance");
 
   const records = school.attendance.filter(
     (item) => !section || item.section === section,
@@ -181,70 +190,74 @@ export function AdminAttendance({
   return (
     <div className="academic-workspace ax-attendance">
       <nav className="segmented-tabs ax-tabs ax-folder" aria-label="Attendance">
-        {tabs.map(([key, text, icon]) => (
-          <button
-            key={key}
-            type="button"
-            aria-pressed={tab === key}
-            onClick={() => setTab(key)}
-          >
-            <AxIcon name={icon} size={16} />
-            {text}
-            {key === "students" && low.length > 0 && (
-              <span className="tab-count ax-tab-alert">{low.length}</span>
-            )}
-          </button>
-        ))}
+        {tabs
+          .filter(([key]) => key !== "checkins" || seesLogs)
+          .map(([key, text, icon]) => (
+            <button
+              key={key}
+              type="button"
+              aria-pressed={tab === key}
+              onClick={() => setTab(key)}
+            >
+              <AxIcon name={icon} size={16} />
+              {text}
+              {key === "students" && low.length > 0 && (
+                <span className="tab-count ax-tab-alert">{low.length}</span>
+              )}
+            </button>
+          ))}
       </nav>
-      <div className="academic-toolbar">
-        <label>
-          Class{" "}
-          <select
-            value={section}
-            onChange={(event) => setSection(event.target.value)}
-          >
-            <option value="">All classes</option>
-            {school.sections.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.grade} · {item.name}
-              </option>
-            ))}
-          </select>
-        </label>
-        {tab === "students" && (
+      {tab !== "checkins" && (
+        <div className="academic-toolbar">
           <label>
-            Student{" "}
+            Class{" "}
             <select
-              value={pickedStudent}
-              onChange={(event) => setStudent(event.target.value)}
+              value={section}
+              onChange={(event) => setSection(event.target.value)}
             >
-              {students.map((item) => (
+              <option value="">All classes</option>
+              {school.sections.map((item) => (
                 <option key={item.id} value={item.id}>
-                  {item.name}
+                  {item.grade} · {item.name}
                 </option>
               ))}
             </select>
           </label>
-        )}
-        {tab === "teachers" && (
-          <label>
-            Teacher{" "}
-            <select
-              value={pickedTeacher}
-              onChange={(event) => setTeacher(event.target.value)}
-            >
-              {staff.map((item) => (
-                <option key={item.id} value={item.id}>
-                  {item.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        <span className="ax-muted ax-toolbar-note">
-          Late counts as attended
-        </span>
-      </div>
+          {tab === "students" && (
+            <label>
+              Student{" "}
+              <select
+                value={pickedStudent}
+                onChange={(event) => setStudent(event.target.value)}
+              >
+                {students.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          {tab === "teachers" && (
+            <label>
+              Teacher{" "}
+              <select
+                value={pickedTeacher}
+                onChange={(event) => setTeacher(event.target.value)}
+              >
+                {staff.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <span className="ax-muted ax-toolbar-note">
+            Late counts as attended
+          </span>
+        </div>
+      )}
 
       {tab === "overview" && (
         <>
@@ -405,6 +418,11 @@ export function AdminAttendance({
           />
         </section>
       )}
+      {tab === "teachers" && pickedTeacher && seesLogs && (
+        <CheckInLogPanel school={school} person={pickedTeacher} />
+      )}
+
+      {tab === "checkins" && seesLogs && <CheckInLogPanel school={school} />}
 
       {tab === "register" && (
         <section className="ax-panel">

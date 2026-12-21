@@ -13,6 +13,7 @@ import { testStatus, testsFor } from "@/services/learning-model";
 import { pendingApprovals, personName } from "@/services/leave-model";
 import { examsFor } from "@/services/results-model";
 import { visibleAnnouncements } from "@/services/academic-model";
+import { MyDayCard } from "@/features/staff/day-card";
 import { formatDate } from "../format";
 import { ColumnChart, Donut, LineChart, ProgressList } from "./charts";
 import {
@@ -272,6 +273,7 @@ export function TeacherDashboard({ sources }: { sources: DashboardSources }) {
           />
         }
       />
+      <MyDayCard href={href("my-attendance")} />
       <KpiGrid
         items={[
           {

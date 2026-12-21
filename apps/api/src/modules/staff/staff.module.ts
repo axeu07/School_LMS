@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -18,6 +19,8 @@ import {
   IsBoolean,
   IsIn,
   IsInt,
+  IsNumber,
+  IsObject,
   IsOptional,
   IsString,
   MaxLength,
@@ -27,6 +30,7 @@ import type { Request } from "express";
 import { requestMeta, type AuthContext } from "../auth/auth.types";
 import { CurrentAuth, SchoolSession } from "../auth/decorators";
 import { AcademicsModule } from "../academics/academics.module";
+import { CheckInService } from "./check-in.service";
 import { StaffService, staffStatuses, type StaffStatus } from "./staff.service";
 import {
   TasksService,
@@ -72,8 +76,45 @@ class MarksDto {
   marks!: MarkDto[];
 }
 
-class CheckInDto {
+class PunchDto {
   @IsIn(["in", "out"]) action!: "in" | "out";
+  @IsString() @MaxLength(280_000) photo!: string;
+  @IsOptional() @IsNumber() latitude?: number;
+  @IsOptional() @IsNumber() longitude?: number;
+  @IsOptional() @IsNumber() accuracy?: number;
+  @IsOptional() @IsBoolean() mocked?: boolean;
+}
+
+class CampusDto {
+  @IsOptional() @IsString() @MaxLength(40) id?: string;
+  @IsString() @MaxLength(80) name!: string;
+  @IsNumber() latitude!: number;
+  @IsNumber() longitude!: number;
+  @IsInt() radius!: number;
+}
+
+class RulesDto {
+  /** Checked field by field in day-rules.ts. */
+  @IsObject() rules!: object;
+}
+
+class HoursDto {
+  @IsArray()
+  @ArrayMaxSize(1000)
+  @IsString({ each: true })
+  members!: string[];
+  @IsString() @MaxLength(5) start!: string;
+  @IsString() @MaxLength(5) end!: string;
+}
+
+class RecalculateDto {
+  @IsString() @MaxLength(7) month!: string;
+  @IsBoolean() apply!: boolean;
+}
+
+class WaiveDto {
+  @IsString() @MaxLength(40) member!: string;
+  @IsString() @MaxLength(10) date!: string;
 }
 
 class PayrollDto {
@@ -134,19 +175,6 @@ export class StaffController {
     return this.staff.mark(auth, body, query, requestMeta(request));
   }
 
-  /** A staff member checks in or out today. */
-  @SchoolSession()
-  @HttpCode(HttpStatus.OK)
-  @Post("check-in")
-  checkIn(
-    @CurrentAuth() auth: AuthContext,
-    @Body() body: CheckInDto,
-    @Query() query: ViewQueryDto,
-    @Req() request: Request,
-  ) {
-    return this.staff.checkIn(auth, body.action, query, requestMeta(request));
-  }
-
   /** Draft payslips for a month. */
   @SchoolSession()
   @HttpCode(HttpStatus.OK)
@@ -184,6 +212,138 @@ export class StaffController {
     @Req() request: Request,
   ) {
     return this.staff.adjust(auth, id, body, query, requestMeta(request));
+  }
+}
+
+/**
+ * Geofenced check-in for support staff and teachers (check-in.service.ts).
+ * Every route but the photo returns the caller's view.
+ */
+@Controller("school/check-in")
+export class CheckInController {
+  constructor(private readonly checkIns: CheckInService) {}
+
+  @SchoolSession()
+  @Get()
+  view(@CurrentAuth() auth: AuthContext, @Query() query: ViewQueryDto) {
+    return this.checkIns.view(auth, query);
+  }
+
+  /** Everyone's check-ins of one month, for the office. */
+  @SchoolSession()
+  @Get("log")
+  log(@CurrentAuth() auth: AuthContext, @Query() query: ViewQueryDto) {
+    return this.checkIns.log(auth, query.month ?? "");
+  }
+
+  /** Checks the caller in or out: on campus, with a selfie. */
+  @SchoolSession()
+  @HttpCode(HttpStatus.OK)
+  @Post()
+  punch(
+    @CurrentAuth() auth: AuthContext,
+    @Body() body: PunchDto,
+    @Query() query: ViewQueryDto,
+    @Req() request: Request,
+  ) {
+    return this.checkIns.punch(auth, body, query, requestMeta(request));
+  }
+
+  /** One check-in's selfie. */
+  @SchoolSession()
+  @Get("photos/:id")
+  photo(@CurrentAuth() auth: AuthContext, @Param("id") id: string) {
+    return this.checkIns.photo(auth, id);
+  }
+
+  /** Adds a campus, or edits one when `id` is given. */
+  @SchoolSession()
+  @Put("campuses")
+  saveCampus(
+    @CurrentAuth() auth: AuthContext,
+    @Body() body: CampusDto,
+    @Query() query: ViewQueryDto,
+    @Req() request: Request,
+  ) {
+    return this.checkIns.saveCampus(auth, body, query, requestMeta(request));
+  }
+
+  @SchoolSession()
+  @Delete("campuses/:id")
+  removeCampus(
+    @CurrentAuth() auth: AuthContext,
+    @Param("id") id: string,
+    @Query() query: ViewQueryDto,
+    @Req() request: Request,
+  ) {
+    return this.checkIns.removeCampus(auth, id, query, requestMeta(request));
+  }
+
+  /** The attendance rules: hours, late and early cuts, overtime, meals. */
+  @SchoolSession()
+  @Put("rules")
+  saveRules(
+    @CurrentAuth() auth: AuthContext,
+    @Body() body: RulesDto,
+    @Query() query: ViewQueryDto,
+    @Req() request: Request,
+  ) {
+    return this.checkIns.saveRules(
+      auth,
+      body.rules,
+      query,
+      requestMeta(request),
+    );
+  }
+
+  /** Check-in and check-out times for one or many people. */
+  @SchoolSession()
+  @Put("hours")
+  saveHours(
+    @CurrentAuth() auth: AuthContext,
+    @Body() body: HoursDto,
+    @Query() query: ViewQueryDto,
+    @Req() request: Request,
+  ) {
+    return this.checkIns.saveHours(auth, body, query, requestMeta(request));
+  }
+
+  /** What today's rules would change in a month; saved with `apply`. */
+  @SchoolSession()
+  @HttpCode(HttpStatus.OK)
+  @Post("recalculate")
+  recalculate(
+    @CurrentAuth() auth: AuthContext,
+    @Body() body: RecalculateDto,
+    @Req() request: Request,
+  ) {
+    return this.checkIns.recalculate(auth, body, requestMeta(request));
+  }
+
+  /** Forgives one day's cut. */
+  @SchoolSession()
+  @HttpCode(HttpStatus.OK)
+  @Post("waive")
+  waive(
+    @CurrentAuth() auth: AuthContext,
+    @Body() body: WaiveDto,
+    @Query() query: ViewQueryDto,
+    @Req() request: Request,
+  ) {
+    return this.checkIns.waive(auth, body, query, requestMeta(request));
+  }
+
+  /** The office marks one day's attendance for teachers. */
+  @SchoolSession()
+  @HttpCode(HttpStatus.OK)
+  @Post("teachers")
+  markTeachers(
+    @CurrentAuth() auth: AuthContext,
+    @Body() body: MarksDto,
+    @Query() query: ViewQueryDto,
+    @Req() request: Request,
+  ) {
+    return this.checkIns.markTeachers(auth, body, query, requestMeta(request));
   }
 }
 
@@ -273,7 +433,7 @@ export class TasksController {
 
 @Module({
   imports: [AcademicsModule],
-  controllers: [StaffController, TasksController],
-  providers: [StaffService, TasksService],
+  controllers: [StaffController, CheckInController, TasksController],
+  providers: [StaffService, CheckInService, TasksService],
 })
 export class StaffModule {}

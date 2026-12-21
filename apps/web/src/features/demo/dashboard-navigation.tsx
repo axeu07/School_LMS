@@ -594,7 +594,9 @@ export function DashboardHeader({ onOpenMenu }: { onOpenMenu: () => void }) {
   const notificationsHref =
     findNavItem(role, "announcements") && allowed("announcements")
       ? roleHref(role, "announcements")
-      : roleHref(role, "schools");
+      : findNavItem(role, "schools")
+        ? roleHref(role, "schools")
+        : undefined;
   const initials = data.person.name
     .split(" ")
     .slice(0, 2)

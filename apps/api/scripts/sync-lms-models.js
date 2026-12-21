@@ -52,7 +52,9 @@ const files = {
   "demo-types.ts": ["types/demo.ts", ""],
   "mocks.ts": [
     "mocks/academics.ts",
-    lines('import type { DemoRow, DemoRole, Learner, Person, SchoolId } from "./demo-types";'),
+    lines(
+      'import type { DemoRow, DemoRole, Learner, Person, SchoolId } from "./demo-types";',
+    ),
   ],
   "attendance-model.ts": [
     "services/attendance-model.ts",
@@ -209,6 +211,10 @@ const files = {
   ],
   // 4B.4 pickup and 4B.6 transport: the rules both ends apply (no imports).
   "pickup-rules.ts": ["services/care/pickup-rules.ts", "", "pickup/lms"],
+  // Geofenced staff and teacher check-in (no imports).
+  "check-in-rules.ts": ["services/care/check-in-rules.ts", "", "staff/lms"],
+  // Attendance rules: late and early cuts, half days, overtime (no imports).
+  "day-rules.ts": ["services/care/day-rules.ts", "", "staff/lms"],
   "transport-rules.ts": [
     "services/care/transport-rules.ts",
     "",
@@ -219,7 +225,9 @@ const files = {
 /** Where the server copy of a file in `files` is written. */
 function target(file) {
   const dir = files[file][2];
-  return dir ? path.join(__dirname, "../src/modules", dir, file) : path.join(out, file);
+  return dir
+    ? path.join(__dirname, "../src/modules", dir, file)
+    : path.join(out, file);
 }
 
 if (require.main === module) {

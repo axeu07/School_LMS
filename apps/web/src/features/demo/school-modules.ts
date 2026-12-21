@@ -93,10 +93,13 @@ export const sectionPermissions: Record<string, string[]> = {
   // Support staff
   "support-staff": ["staff.read", "staff.manage", "payroll.manage"],
   "staff-attendance": ["staff.manage"],
+  "attendance-settings": ["staff.manage"],
   payroll: ["payroll.manage"],
   "staff-tasks": ["staff.read"],
   tasks: ["staff.self"],
   "my-attendance": ["staff.self"],
+  // Every teacher checks in, whatever their custom role allows.
+  "teacher/my-attendance": [],
   payslips: ["staff.self"],
   // Vendors
   vendors: ["vendors.manage"],
@@ -114,7 +117,9 @@ export function useSectionPermitted(role: DemoRole) {
   return (slug: string) => {
     const needed =
       sectionPermissions[role + "/" + slug] ?? sectionPermissions[slug];
-    return !custom || !needed || needed.some((code) => custom.includes(code));
+    return (
+      !custom || !needed?.length || needed.some((code) => custom.includes(code))
+    );
   };
 }
 
@@ -208,6 +213,7 @@ export const serverReadySections = new Set([
   // Support staff (modules/staff on the server)
   "support-staff",
   "staff-attendance",
+  "attendance-settings",
   "payroll",
   "staff-tasks",
   "tasks",

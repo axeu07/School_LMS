@@ -50,7 +50,8 @@ function statusOn(person: number, day: number): StaffStatus {
   return "Present";
 }
 
-export function sampleStaffView(role: DemoRole): StaffView {
+/** `date` is the day the office looks at (today when omitted). */
+export function sampleStaffView(role: DemoRole, date?: string): StaffView {
   const now = new Date();
   const today = iso(now);
   const month = today.slice(0, 7);
@@ -135,8 +136,8 @@ export function sampleStaffView(role: DemoRole): StaffView {
       scope: "self",
       staff: [me],
       me,
-      todayMark: mine.find((mark) => mark.date === today) ?? null,
-      monthMarks: mine,
+      // Today is left open: the visitor can check in for real.
+      monthMarks: mine.filter((mark) => mark.date !== today),
       payslips: payslips.filter((slip) => slip.member === me.id),
     };
   }
@@ -146,7 +147,8 @@ export function sampleStaffView(role: DemoRole): StaffView {
       scope: "office",
       staff: people,
       me: null,
-      day: marks.filter((mark) => mark.date === today),
+      date: date ?? today,
+      day: marks.filter((mark) => mark.date === (date ?? today)),
       summary,
       // This month's payroll, still to be checked and paid.
       payslips: payslips.map((slip) => ({

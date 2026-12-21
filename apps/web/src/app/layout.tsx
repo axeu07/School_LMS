@@ -32,6 +32,10 @@ import "@/styles/admin-ui.css";
 import "@/styles/oak-ivy.css";
 // The public landing page's brighter colours (scoped to .marketing-page).
 import "@/styles/landing.css";
+// Staff and teacher check-in (camera, location, photos).
+import "@/styles/check-in.css";
+// Phone layout fixes (max-width: 625px): after everything they adjust.
+import "@/styles/phone.css";
 import { MotionLayer } from "@/components/common/motion-layer";
 
 // Self-hosted variable fonts (next/font): Inter for body and UI, Plus Jakarta

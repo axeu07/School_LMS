@@ -59,6 +59,7 @@ const pages: Record<string, IconName> = {
   // Support staff
   "support-staff": "user",
   "staff-attendance": "attend",
+  "attendance-settings": "attend",
   payroll: "rupee",
   tasks: "ok",
   "staff-tasks": "ok",

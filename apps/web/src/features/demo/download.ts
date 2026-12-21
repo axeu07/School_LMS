@@ -5,11 +5,22 @@ import {
   pushNotification,
   type NotificationInput,
 } from "@/services/notification-model";
+import { androidApp } from "@/services/android-app";
 import type { SchoolId } from "@/types/demo";
 
-/** Saves a file in the browser. */
+/** Saves a file: a browser download, or to Downloads in the Android app. */
 export function downloadFile(name: string, data: BlobPart, type: string) {
-  const url = URL.createObjectURL(new Blob([data], { type }));
+  const blob = new Blob([data], { type });
+  const app = androidApp();
+  if (app) {
+    const reader = new FileReader();
+    // A data URL: the content follows the first comma.
+    reader.onload = () =>
+      app.saveFile(name, type, String(reader.result).split(",")[1] ?? "");
+    reader.readAsDataURL(blob);
+    return;
+  }
+  const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.href = url;
   link.download = name;

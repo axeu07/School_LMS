@@ -16,6 +16,7 @@ import {
   GuardianAlumniPage,
 } from "@/features/alumni/alumni-portal";
 import { ExitsPage } from "@/features/alumni/exits";
+import { AttendanceSettingsPage } from "@/features/staff/attendance-settings";
 import {
   MyAttendancePage,
   MyPayslipsPage,
@@ -322,6 +323,8 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
       return <SupportStaffPage />;
     case "school-admin/staff-attendance":
       return <StaffAttendancePage />;
+    case "school-admin/attendance-settings":
+      return <AttendanceSettingsPage />;
     case "school-admin/payroll":
       return <PayrollPage />;
     case "school-admin/staff-tasks":
@@ -330,6 +333,7 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
     case "staff/tasks":
       return <TasksPage />;
     case "staff/my-attendance":
+    case "teacher/my-attendance":
       return <MyAttendancePage />;
     case "staff/payslips":
       return <MyPayslipsPage />;

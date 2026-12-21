@@ -153,6 +153,10 @@ model School {
   staffAttendance     StaffAttendance[]
   payslips            Payslip[]
   staffTasks          StaffTask[]
+  campuses            Campus[]
+  checkInSettings     CheckInSettings?
+  teacherHours        TeacherHours[]
+  staffPunches        StaffPunch[]
   // Vendors (books, uniforms…): company details, orders and chat
   vendorProfiles      VendorProfile[]
   vendorOrders        VendorOrder[]
@@ -267,6 +271,8 @@ model SchoolMembership {
   staffProfile            StaffProfile?                 @relation("StaffMember")
   staffAttendance         StaffAttendance[]             @relation("StaffAttendanceMember")
   staffMarksGiven         StaffAttendance[]             @relation("StaffAttendanceMarker")
+  staffPunches            StaffPunch[]                  @relation("StaffPunchMember")
+  teacherHours            TeacherHours?                 @relation("TeacherHoursMember")
   payslips                Payslip[]                     @relation("PayslipMember")
   tasksAssigned           StaffTask[]                   @relation("StaffTaskAssignee")
   tasksCreated            StaffTask[]                   @relation("StaffTaskCreator")
@@ -2104,7 +2110,14 @@ model StaffAttendance {
   checkIn              String            @default("") @db.VarChar(5)
   checkOut             String            @default("") @db.VarChar(5)
   note                 String            @default("") @db.VarChar(200)
-  /// Who saved it last; the staff member themselves for a check-in.
+  /// What the rules made of the day. Whole rupees; overtime in days.
+  lateCut              Int               @default(0)
+  earlyCut             Int               @default(0)
+  overtime             Float             @default(0)
+  meals                Int               @default(0)
+  reason               String            @default("") @db.VarChar(200)
+  /// Who decided it: the person themselves for a check-in judged by the
+  /// rules, else the office. The rules never change what the office decided.
   markedByMembershipId String?           @db.Uuid
   school               School            @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   member               SchoolMembership  @relation("StaffAttendanceMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -2114,6 +2127,95 @@ model StaffAttendance {
 
   @@unique([schoolId, membershipId, date])
   @@index([schoolId, date])
+}
+
+/// A place staff and teachers may check in: a circle on the map
+/// (check-in-rules.ts). With none set, location isn't checked.
+model Campus {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId  String   @db.Uuid
+  name      String   @db.VarChar(80)
+  latitude  Float
+  longitude Float
+  /// Metres from the centre.
+  radius    Int
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+}
+
+/// The school's attendance rules (day-rules.ts): hours, late and early cuts,
+/// half days, overtime and meals. Set in Administration → Attendance Settings.
+model CheckInSettings {
+  schoolId  String   @id @db.Uuid
+  rules     Json     @default("{}")
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+/// A teacher's own hours, when they differ from the school's. Support staff
+/// have theirs on StaffProfile.
+model TeacherHours {
+  schoolId     String           @db.Uuid
+  membershipId String           @db.Uuid
+  start        String           @db.VarChar(5)
+  end          String           @db.VarChar(5)
+  school       School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member       SchoolMembership @relation("TeacherHoursMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, membershipId])
+}
+
+/// The proof behind a self check-in or check-out: when, where and a selfie.
+/// StaffAttendance holds the day's result, which the office may correct.
+model StaffPunch {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId     String           @db.Uuid
+  membershipId String           @db.Uuid
+  date         DateTime         @db.Date
+  /// in or out.
+  kind         String           @db.VarChar(3)
+  /// "HH:mm" school time.
+  time         String           @db.VarChar(5)
+  latitude     Float?
+  longitude    Float?
+  /// The phone's own error estimate, in metres.
+  accuracy     Int?
+  /// Metres from the campus centre; null when no campus was set.
+  distance     Int?
+  campusName   String           @default("") @db.VarChar(80)
+  /// The phone reported a fake-location app: accepted, flagged to the office.
+  mocked       Boolean          @default(false)
+  school       School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member       SchoolMembership @relation("StaffPunchMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  photo        StaffPunchPhoto?
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, membershipId, date, kind])
+  @@index([schoolId, date])
+}
+
+/// The selfie, private to the office and the person (served only inside
+/// authenticated API responses). Deleted after 90 days.
+model StaffPunchPhoto {
+  schoolId  String     @db.Uuid
+  punchId   String     @db.Uuid
+  /// data:image/<png|jpeg|webp>;base64,… (validated; at most 200 KB).
+  data      String
+  bytes     Int
+  punch     StaffPunch @relation(fields: [schoolId, punchId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, punchId])
+  @@index([schoolId, createdAt])
 }
 
 /// A month's pay for a member of support staff. Generated as a Draft from the
@@ -2128,6 +2230,10 @@ model Payslip {
   basic        Int
   allowances   Int              @default(0)
   deductions   Int              @default(0)
+  /// Late and early cuts, part of the deductions when it was generated.
+  cuts         Int              @default(0)
+  /// Overtime days and meal money, on top of the salary.
+  extras       Int              @default(0)
   net          Int
   /// Days in the month, days present (Present or Late), half days and absences.
   workingDays  Int
@@ -2188,27 +2294,27 @@ model StaffTask {
 /// MembershipRole of the built-in "vendor" role. The row also carries the
 /// school-vendor conversation's state, so lists and badges never count messages.
 model VendorProfile {
-  id                    String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  schoolId              String             @db.Uuid
-  membershipId          String             @db.Uuid
-  company               String             @db.VarChar(120)
+  id                    String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId              String           @db.Uuid
+  membershipId          String           @db.Uuid
+  company               String           @db.VarChar(120)
   /// What they supply: Books, Uniforms, Stationery… (free text, suggested in the app).
-  category              String             @db.VarChar(60)
-  address               String             @default("") @db.VarChar(300)
-  gstin                 String             @default("") @db.VarChar(15)
-  lastMessageAt         DateTime?          @db.Timestamptz(3)
+  category              String           @db.VarChar(60)
+  address               String           @default("") @db.VarChar(300)
+  gstin                 String           @default("") @db.VarChar(15)
+  lastMessageAt         DateTime?        @db.Timestamptz(3)
   /// The start of the latest message, for the conversation list.
-  lastMessageText       String             @default("") @db.VarChar(140)
-  lastMessageFromVendor Boolean            @default(false)
+  lastMessageText       String           @default("") @db.VarChar(140)
+  lastMessageFromVendor Boolean          @default(false)
   /// Messages the other side sent that this side hasn't opened yet.
-  unreadBySchool        Int                @default(0)
-  unreadByVendor        Int                @default(0)
-  school                School             @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  member                SchoolMembership   @relation("VendorMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  unreadBySchool        Int              @default(0)
+  unreadByVendor        Int              @default(0)
+  school                School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member                SchoolMembership @relation("VendorMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
   orders                VendorOrder[]
   messages              VendorMessage[]
-  createdAt             DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt             DateTime           @updatedAt @db.Timestamptz(3)
+  createdAt             DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime         @updatedAt @db.Timestamptz(3)
 
   @@unique([schoolId, id])
   @@unique([schoolId, membershipId])
