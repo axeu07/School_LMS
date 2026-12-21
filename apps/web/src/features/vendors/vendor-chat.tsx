@@ -267,7 +267,8 @@ function Thread({
             // Too much was missed while away: start again from the latest.
             const last = current?.[current.length - 1]?.seq ?? 0;
             const gap = page.more && (page.messages[0]?.seq ?? 0) > last;
-            return gap ? page.messages : merge(current ?? [], page.messages);
+            const sent = (current ?? []).filter((item) => !item.waiting);
+            return gap ? page.messages : merge(sent, page.messages);
           });
           if (first) setMore(page.more);
           setFailure("");
@@ -456,7 +457,12 @@ function Thread({
                     <time dateTime={message.createdAt}>
                       {clockLabel(message.createdAt)}
                     </time>
-                    {own && (message.readAt ? " · Seen" : " · Sent")}
+                    {own &&
+                      (message.waiting
+                        ? " · Waiting to be sent"
+                        : message.readAt
+                          ? " · Seen"
+                          : " · Sent")}
                   </span>
                 </div>
               </li>

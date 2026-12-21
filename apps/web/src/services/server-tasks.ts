@@ -77,7 +77,20 @@ export const useServerTasks = store.useView;
 export const tasksServer = {
   create: (input: TaskInput) => store.run("", "POST", input),
   progress: (id: string, status: WorkStatus, note?: string) =>
-    store.run("/" + id + "/status", "POST", { status, note }),
+    store.run(
+      "/" + id + "/status",
+      "POST",
+      { status, note },
+      undefined,
+      (view) => ({
+        ...view,
+        mine: view.mine.map((task) =>
+          task.id === id
+            ? { ...task, status, progressNote: note ?? task.progressNote }
+            : task,
+        ),
+      }),
+    ),
   decide: (id: string, approve: boolean, note?: string) =>
     store.run("/" + id + "/decision", "POST", { approve, note }),
   cancel: (id: string) => store.run("/" + id + "/cancel", "POST"),

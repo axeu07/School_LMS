@@ -34,6 +34,8 @@ import "@/styles/oak-ivy.css";
 import "@/styles/landing.css";
 // Staff and teacher check-in (camera, location, photos).
 import "@/styles/check-in.css";
+// The offline bar and its list of changes.
+import "@/styles/offline.css";
 // Phone layout fixes (max-width: 625px): after everything they adjust.
 import "@/styles/phone.css";
 import { MotionLayer } from "@/components/common/motion-layer";

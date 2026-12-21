@@ -5,6 +5,7 @@ import {
   HttpException,
   NotFoundException,
 } from "@nestjs/common";
+import { changeTime } from "../../common/offline/made-at";
 import type { SchoolDb } from "../../common/tenant/tenant-scope";
 import type { PrismaService } from "../../database/prisma.service";
 import { Prisma } from "../../generated/prisma/client";
@@ -39,7 +40,7 @@ export async function clientSchool(
  * imported from there, because academics.service imports this module for
  * erasure and leave.service imports academics.service).
  */
-export function clockOf(school: CareSchool, now = new Date()) {
+export function clockOf(school: CareSchool, now = changeTime()) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-CA", {
       timeZone: school.timeZone,

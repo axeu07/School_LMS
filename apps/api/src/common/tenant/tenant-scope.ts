@@ -18,6 +18,7 @@ import type { PrismaClient } from "../../generated/prisma/client";
  * cross-school reference a nested write might attempt.
  */
 export const schoolScopedModels = new Set([
+  "OfflineChange",
   // Support staff
   "StaffProfile",
   "StaffAttendance",

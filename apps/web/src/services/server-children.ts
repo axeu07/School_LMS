@@ -7,6 +7,7 @@ import {
   profileEpoch,
   StaleResponseError,
 } from "./api-client";
+import { onRefreshViews } from "./offline-outbox";
 
 /**
  * A signed-in parent's linked children in a client school, from the server
@@ -24,6 +25,10 @@ onProfileChange(() => {
   current = null;
   loading = null;
   emit();
+});
+
+onRefreshViews(() => {
+  if (current?.epoch === profileEpoch()) void load(current.epoch);
 });
 
 function emit() {

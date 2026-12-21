@@ -10,6 +10,13 @@ import {
 import { updateAuthState, useAuthState } from "@/services/auth-store";
 import { logAudit } from "@/services/audit-store";
 import * as remote from "@/services/api-client";
+import {
+  endOffline,
+  isUnreachable,
+  offlineAllowed,
+  unsentCount,
+  watchConnection,
+} from "@/services/offline-outbox";
 import { refreshSessionModules } from "@/services/api-session";
 import type { DemoRole, SchoolId } from "@/types/demo";
 
@@ -26,9 +33,26 @@ export function signOutTo(
   session: Session,
   reason: "signedOut" | "expired",
 ) {
+  const unsent = session.api && reason === "signedOut" ? unsentCount() : 0;
+  if (
+    unsent &&
+    !window.confirm(
+      (unsent === 1
+        ? "1 change hasn't reached the school yet."
+        : unsent + " changes haven't reached the school yet.") +
+        " If you sign out now, " +
+        (unsent === 1 ? "it" : "they") +
+        " will be deleted. Sign out anyway?",
+    )
+  )
+    return;
   // API sessions are audited by the server.
-  if (session.api) void remote.logout().catch(() => {});
-  else
+  // An expired one is already over there, and changes not sent yet stay for
+  // when the same person signs in again.
+  if (session.api) {
+    if (reason === "signedOut") void remote.logout().catch(() => {});
+    else void endOffline(false);
+  } else
     logAudit(
       session.school,
       "Access",
@@ -63,8 +87,17 @@ export function SessionGuard({
     remote
       .refresh()
       .then(refreshSessionModules)
-      .catch(() => signOutTo(router, session, "expired"));
+      .catch((error: unknown) => {
+        // No internet isn't signed out: they carry on for up to a week.
+        if (isUnreachable(error) && (offlineAllowed() || !session.api?.client))
+          return;
+        const status = (error as { status?: number }).status ?? 0;
+        if (status >= 500 || status === 429) return;
+        signOutTo(router, session, "expired");
+      });
   }, [api, session, router]);
+
+  useEffect(() => (api ? watchConnection() : undefined), [api]);
 
   useEffect(() => {
     if (!account) return;

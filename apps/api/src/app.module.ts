@@ -10,6 +10,7 @@ import { accountTracker, ipTracker } from "./common/security/request-tracking";
 import { mailConfig } from "./config/mail.config";
 import { AuditController } from "./common/audit.controller";
 import { AuditModule } from "./common/audit.service";
+import { OfflineModule } from "./common/offline/offline.interceptor";
 import { HealthController } from "./common/health.controller";
 import { DatabaseModule } from "./database/database.module";
 import { AuthModule } from "./modules/auth/auth.module";
@@ -64,6 +65,8 @@ import { VendorsModule } from "./modules/vendors/vendors.module";
     DatabaseModule,
     AuditModule,
     AccessModule,
+    // Changes made offline: saved once, with the time they were made
+    OfflineModule,
     AuthModule,
     InstitutionsModule,
     PlatformModule,

@@ -9,6 +9,7 @@ import {
 } from "./api-client";
 import type { CommunicationSchool } from "./communication-model";
 import type { Doubt } from "./doubt-model";
+import { onRefreshViews, QueuedChange } from "./offline-outbox";
 import { syncErrorEvent } from "./server-academics";
 
 /**
@@ -44,6 +45,11 @@ function serverStore<T>(
     current = null;
     loading = null;
     emit();
+  });
+
+  onRefreshViews(() => {
+    if (current && isCurrent(current.slug, current.epoch))
+      void load(current.slug, true);
   });
 
   async function load(slug: string, force = false) {
@@ -90,11 +96,17 @@ function serverStore<T>(
       }
       current = { slug, epoch, doc: next };
       emit();
-      api<T>(path + "/changes", { method: "POST", body: { changes } })
+      api<T>(path + "/changes", {
+        method: "POST",
+        body: { changes },
+        offline: { before, view: { path, next } },
+      })
         .then((doc) => {
           if (isCurrent(slug, epoch)) current = { slug, epoch, doc };
         })
         .catch((error: unknown) => {
+          // Kept on this device: the change stays on screen and is sent later.
+          if (error instanceof QueuedChange) return;
           if (error instanceof StaleResponseError || epoch !== profileEpoch())
             return;
           if (isCurrent(slug, epoch)) current = { slug, epoch, doc: before };
@@ -140,7 +152,12 @@ export const serverCommunication = serverStore<CommunicationSchool>(
     // Notifications are created by the server's rules; only reading them
     // is sent (reminders the browser adds on opening are never posted).
     for (const record of changedRows(before.notifications, after.notifications))
-      if (before.notifications.some((item) => item.id === record.id))
+      if (
+        record.readAt &&
+        before.notifications.some(
+          (item) => item.id === record.id && !item.readAt,
+        )
+      )
         changes.push({ table: "notifications", record });
     return changes;
   },

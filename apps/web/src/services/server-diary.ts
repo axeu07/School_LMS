@@ -10,6 +10,14 @@ import {
   profileEpoch,
   StaleResponseError,
 } from "./api-client";
+import {
+  isUnreachable,
+  onRefreshViews,
+  QueuedChange,
+  readView,
+  saveView,
+} from "./offline-outbox";
+import { deviceClock } from "./offline-rules";
 
 /**
  * A client school's daily diary lives on the server (modules/diary). The
@@ -51,15 +59,40 @@ const keyOf = (date: string | undefined) => profileEpoch() + "|" + (date ?? "");
 const messageOf = (error: unknown, fallback: string) =>
   error instanceof ApiError ? error.message : fallback;
 
+const pathOf = (date?: string) =>
+  "/school/diary" + (date ? "?date=" + encodeURIComponent(date) : "");
+
+/**
+ * Offline, today's page may never have been opened (it is a new day): staff
+ * start from an empty one. If a colleague wrote a diary meanwhile, sending
+ * this one asks which to keep (offline-rules.ts).
+ */
+async function blankToday(date: string | undefined) {
+  const kept = await readView<DiaryView>("/school/diary");
+  if (!kept?.date) return null;
+  const { today } = deviceClock(new Date(), kept.timeZone);
+  if ((date ?? today) !== today) return null;
+  return { ...kept, today, date: today, diaries: [], absent: [] };
+}
+
+/** The page was saved on an earlier day: it isn't today's. */
+const isOld = (view: DiaryView, date: string | undefined) =>
+  !date && !!view.date && view.date !== view.today;
+
 async function load(date: string | undefined) {
   const key = keyOf(date);
   if (loading.has(key)) return;
   loading.add(key);
   const epoch = profileEpoch();
   try {
-    const view = await api<DiaryView>(
-      "/school/diary" + (date ? "?date=" + encodeURIComponent(date) : ""),
-    );
+    let view: DiaryView | null;
+    try {
+      view = await api<DiaryView>(pathOf(date));
+      if (isOld(view, date)) view = (await blankToday(date)) ?? view;
+    } catch (error) {
+      view = isUnreachable(error) ? await blankToday(date) : null;
+      if (!view) throw error;
+    }
     if (epoch === profileEpoch()) {
       views.set(key, view);
       failed.delete(key);
@@ -110,18 +143,51 @@ function refresh() {
   for (const date of new Set(dates)) void load(date);
 }
 
-/** Runs a change; resolves with an error message, or null when it worked. */
-async function change(run: () => Promise<unknown>, fallback: string) {
+// Back online, or diaries were sent: load the school's version again.
+onRefreshViews(refresh);
+
+/** Shows a change made offline on every page that has the diary. */
+async function showOffline(edit: (diaries: Diary[], date?: string) => Diary[]) {
+  const saves: Promise<void>[] = [];
+  for (const [key, view] of views) {
+    if (!key.startsWith(profileEpoch() + "|")) continue;
+    const next = { ...view, diaries: edit(view.diaries, view.date) };
+    views.set(key, next);
+    const date = key.slice(key.indexOf("|") + 1);
+    saves.push(saveView(pathOf(date || undefined), next));
+    // Today's page opens with and without its date.
+    if (date && date === view.today)
+      saves.push(saveView(pathOf(), next));
+  }
+  emit();
+  await Promise.all(saves);
+}
+
+/**
+ * Runs a change; resolves with an error message, or null when it worked or
+ * was kept on this device for later (`offline` then shows it).
+ */
+async function change(
+  run: () => Promise<unknown>,
+  fallback: string,
+  offline?: (diaries: Diary[], date?: string) => Diary[],
+) {
   const epoch = profileEpoch();
+  let waiting = false;
   try {
     await run();
     return null;
   } catch (error) {
+    if (error instanceof QueuedChange) {
+      waiting = true;
+      if (offline) await showOffline(offline);
+      return null;
+    }
     if (error instanceof StaleResponseError || epoch !== profileEpoch())
       return null;
     return messageOf(error, fallback);
   } finally {
-    if (epoch === profileEpoch()) refresh();
+    if (epoch === profileEpoch() && !waiting) refresh();
   }
 }
 
@@ -139,16 +205,60 @@ export function saveServerDiary(input: DiaryInput, send: boolean) {
     note: input.note,
     send,
   };
+  const before = [...views.values()]
+    .flatMap((view) => view.diaries)
+    .find((row) => row.student === input.student && row.date === input.date);
   return change(
-    () => api("/school/diary", { method: "PUT", body }),
+    () =>
+      api("/school/diary", {
+        method: "PUT",
+        body,
+        offline: { base: { diary: before ?? null } },
+      }),
     "The diary couldn't be saved.",
+    (diaries, date) =>
+      date && date !== input.date
+        ? diaries
+        : [
+            ...diaries.filter(
+              (row) =>
+                row.student !== input.student || row.date !== input.date,
+            ),
+            {
+              author: "You",
+              ...before,
+              ...input,
+              id: before?.id ?? "offline-" + input.student,
+              status:
+                send || before?.status === "Sent"
+                  ? ("Sent" as const)
+                  : ("Draft" as const),
+              sentVersion: before?.sentVersion ?? 0,
+            } as Diary,
+          ],
   );
 }
 
-export function sendServerDrafts(ids: string[]) {
+export async function sendServerDrafts(all: string[]) {
+  const made = [...views.values()].flatMap((view) => view.diaries);
+  const ids: string[] = [];
+  for (const id of new Set(all)) {
+    // A draft made offline has no server ID yet: it is saved as sent.
+    const draft = id.startsWith("offline-") && made.find((row) => row.id === id);
+    if (!draft) ids.push(id);
+    else {
+      const failure = await saveServerDiary(draft, true);
+      if (failure) return failure;
+    }
+  }
+  if (!ids.length) return null;
   return change(
     () => api("/school/diary/send", { method: "POST", body: { ids } }),
     "The diaries couldn't be sent.",
+    (diaries) =>
+      diaries.map((row) =>
+        ids.includes(row.id) ? { ...row, status: "Sent" as const } : row,
+      ),
   );
 }
 
@@ -163,6 +273,12 @@ export function markServerDiaryRead(id: string) {
   return change(
     () => api("/school/diary/" + id + "/read", { method: "POST" }),
     "The diary couldn't be marked as read.",
+    (diaries) =>
+      diaries.map((row) =>
+        row.id === id
+          ? { ...row, readAt: row.readAt ?? new Date().toISOString() }
+          : row,
+      ),
   );
 }
 
@@ -174,6 +290,7 @@ export function replyToServerDiary(id: string, reply: string) {
         body: { reply },
       }),
     "The reply couldn't be sent.",
+    (diaries) => diaries.map((row) => (row.id === id ? { ...row, reply } : row)),
   );
 }
 

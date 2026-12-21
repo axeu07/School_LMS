@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { AuditService } from "../../common/audit.service";
+import { changeTime } from "../../common/offline/made-at";
 import type { SchoolDb } from "../../common/tenant/tenant-scope";
 import { PrismaService } from "../../database/prisma.service";
 import { Prisma } from "../../generated/prisma/client";
@@ -45,7 +46,7 @@ const day = (date: Date | null) => date?.toISOString().slice(0, 10);
 const asDate = (value: string) => new Date(value + "T00:00:00Z");
 
 /** The school's calendar date and "YYYY-MM-DDTHH:mm" time (School.timeZone). */
-export function schoolClock(timeZone: string, now = new Date()) {
+export function schoolClock(timeZone: string, now = changeTime()) {
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat("en-CA", {
       timeZone,

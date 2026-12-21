@@ -1,6 +1,7 @@
 import { ConflictException, Injectable, NotFoundException } from "@nestjs/common";
 import { AccessPolicyService } from "../../common/access/access-policy.service";
 import { AuditService } from "../../common/audit.service";
+import { lateNote } from "../../common/offline/made-at";
 import type { SchoolDb } from "../../common/tenant/tenant-scope";
 import { PrismaService } from "../../database/prisma.service";
 import {
@@ -711,7 +712,8 @@ export class PickupService {
         child +
         " was checked in at " +
         clock.time +
-        (input.method === "School bus" ? " (school bus)." : " by " + person + "."),
+        (input.method === "School bus" ? " (school bus)." : " by " + person + ".") +
+        lateNote(school.timeZone),
       href,
     });
     await this.audit.record({

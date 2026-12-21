@@ -3,6 +3,7 @@
 import type { AcademicSchool } from "./academic-model";
 import { academicTables } from "./academic-model";
 import { getAuthSnapshot } from "./auth-store";
+import { onRefreshViews, QueuedChange } from "./offline-outbox";
 import {
   api,
   ApiError,
@@ -60,10 +61,10 @@ export function serverRecords(slug: string) {
   return current && isCurrent(slug, current.epoch) ? current.doc : undefined;
 }
 
-export async function loadServerAcademics(slug: string) {
+export async function loadServerAcademics(slug: string, force = false) {
   const epoch = profileEpoch();
   const key = slug + "#" + epoch;
-  if (loading === key) return;
+  if (loading === key && !force) return;
   // Phase 4C: an Alumni profile reads no current school records, only its
   // portal, and a vendor only its orders and chat (the API refuses
   // /school/academics to both).
@@ -93,6 +94,12 @@ export async function loadServerAcademics(slug: string) {
     emit();
   }
 }
+
+// Back online, or changes were sent: load the school's version again.
+onRefreshViews(() => {
+  if (current && isCurrent(current.slug, current.epoch))
+    void loadServerAcademics(current.slug, true);
+});
 
 /** Replaces the loaded records, e.g. with the server's reply to a save. */
 export function replaceServerAcademics(slug: string, doc: AcademicSchool) {
@@ -191,12 +198,18 @@ export function saveServerAcademics(slug: string, next: AcademicSchool) {
   emit();
   api<AcademicSchool>(
     work.length ? "/school/assignments/changes" : "/school/academics/changes",
-    { method: "POST", body: { changes } },
+    {
+      method: "POST",
+      body: { changes },
+      offline: { before, view: { path: "/school/academics", next } },
+    },
   )
     .then((doc) => {
       if (isCurrent(slug, epoch)) current = { slug, epoch, doc };
     })
     .catch((error: unknown) => {
+      // Kept on this device: the change stays on screen and is sent later.
+      if (error instanceof QueuedChange) return;
       if (error instanceof StaleResponseError || epoch !== profileEpoch())
         return;
       if (isCurrent(slug, epoch)) current = { slug, epoch, doc: before };

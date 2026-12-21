@@ -1,6 +1,7 @@
 import { Injectable, NotFoundException } from "@nestjs/common";
 import { AccessPolicyService } from "../../common/access/access-policy.service";
 import { AuditService } from "../../common/audit.service";
+import { lateNote } from "../../common/offline/made-at";
 import type { SchoolDb } from "../../common/tenant/tenant-scope";
 import { PrismaService } from "../../database/prisma.service";
 import { Prisma } from "../../generated/prisma/client";
@@ -666,9 +667,10 @@ export class TransportService {
         event: "trip:" + trip.id,
         title: kind === "Boarded" ? "On the bus" : "Dropped at stop",
         body:
-          kind === "Boarded"
+          (kind === "Boarded"
             ? child + " boarded " + rider.vehicle.label + " at " + stopName + " (" + clock.time + ")."
-            : child + " was dropped at " + stopName + " at " + clock.time + ".",
+            : child + " was dropped at " + stopName + " at " + clock.time + ".") +
+          lateNote(school.timeZone),
         href,
         only: (parent) => !muted.has(parent),
       });

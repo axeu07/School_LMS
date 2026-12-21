@@ -8,6 +8,7 @@ import type {
 } from "./care/transport-model";
 import type { TrackingStatus } from "./care/transport-rules";
 import { createServerStore } from "./care/server-store";
+import { deviceClock } from "./offline-rules";
 
 /**
  * Phase 4B.6: a client school's transport records live on the server
@@ -65,7 +66,27 @@ export const transportServer = {
   assign: (student: string, vehicle: string | null, stop?: string) =>
     store.run("/riders", "POST", { student, vehicle, stop }),
   recordTrip: (student: string, kind: string) =>
-    store.run("/trips", "POST", { student, kind }),
+    store.run("/trips", "POST", { student, kind }, undefined, (view) => {
+      const vehicle =
+        view.riders.find((item) => item.student === student)?.vehicle ?? "";
+      const { today, time } = deviceClock(new Date());
+      return {
+        ...view,
+        trips: [
+          ...view.trips,
+          {
+            id: "offline-" + student + kind,
+            student,
+            vehicle,
+            date: today,
+            time,
+            kind: kind as TripEvent["kind"],
+            stop: "",
+            by: "",
+          },
+        ],
+      };
+    }),
   preferences: (boardDrop: boolean) =>
     store.run("/preferences", "PUT", { boardDrop }),
 };

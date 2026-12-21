@@ -6,6 +6,7 @@ import type {
   PickupPerson,
 } from "./care/pickup-model";
 import { createServerStore } from "./care/server-store";
+import { deviceClock } from "./offline-rules";
 
 /**
  * Phase 4B.4: a client school's pickup records live on the server
@@ -85,7 +86,28 @@ export const pickupServer = {
   unlockPass: (id: string, reason: string) =>
     store.run("/passes/" + id + "/unlock", "POST", { reason }),
   checkIn: (body: { student: string; method: string; collector?: string }) =>
-    store.run("/gate/check-in", "POST", body),
+    store.run("/gate/check-in", "POST", body, undefined, (view) => {
+      const { today, time } = deviceClock(new Date());
+      const collector =
+        view.guardians.find((item) => item.id === body.collector) ??
+        view.pickupPeople.find((item) => item.id === body.collector);
+      return {
+        ...view,
+        gate: [
+          ...view.gate,
+          {
+            id: "offline-" + body.student,
+            student: body.student,
+            date: today,
+            time,
+            kind: "in",
+            person: collector?.name ?? "School bus",
+            method: body.method as GateEvent["method"],
+            by: "",
+          },
+        ],
+      };
+    }),
   checkOut: (body: { student: string; collector: string; idChecked: boolean }) =>
     store.run("/gate/check-out", "POST", body),
   verify: (body: { student: string; secret: string; idChecked: boolean }) =>

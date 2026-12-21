@@ -301,6 +301,14 @@ export class AcademicsService {
         status: item.status,
         ...(item.marks === null ? {} : { marks: item.marks }),
         ...(item.feedback === null ? {} : { feedback: item.feedback }),
+        ...(item.writtenAt && item.submittedAt
+          ? {
+              offline: {
+                written: item.writtenAt.toISOString(),
+                received: item.submittedAt.toISOString(),
+              },
+            }
+          : {}),
       })),
       attendance: [...attendance.values()],
     };

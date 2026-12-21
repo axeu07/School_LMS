@@ -3,6 +3,12 @@
 import { useEffect, useSyncExternalStore } from "react";
 import { api, ApiError, apiStream, onProfileChange } from "./api-client";
 import { createServerStore } from "./care/server-store";
+import {
+  onRefreshViews,
+  QueuedChange,
+  readView,
+  saveView,
+} from "./offline-outbox";
 
 /**
  * Vendors (books, uniforms, stationery…) for a client school, from the
@@ -124,6 +130,8 @@ export type ChatMessage = {
   order: { id: string; number: string; title: string } | null;
   createdAt: string;
   readAt: string;
+  /** Written offline, not sent yet. */
+  waiting?: boolean;
 };
 
 export type VendorInput = {
@@ -197,10 +205,23 @@ export const vendorsServer = {
     api<VendorOrderDetail>(path + "/orders/" + id + "/status", {
       method: "POST",
       body: { status, note },
-    }).then((order) => {
-      refresh();
-      return order;
-    }),
+    }).then(
+      (order) => {
+        refresh();
+        return order;
+      },
+      async (error: unknown) => {
+        const order =
+          error instanceof QueuedChange
+            ? await readView<VendorOrderDetail>(path + "/orders/" + id)
+            : null;
+        if (!order) throw error;
+        // The next step waits until the server has confirmed this one.
+        const next = { ...order, status, next: [] };
+        await saveView(path + "/orders/" + id, next);
+        return next;
+      },
+    ),
   seen: (id: string) =>
     api(path + "/orders/" + id + "/seen", { method: "POST" }).then(refresh),
   messages: (vendor: string, before?: number) =>
@@ -211,6 +232,30 @@ export const vendorsServer = {
     api<ChatMessage>(path + "/threads/" + vendor, {
       method: "POST",
       body: { body, order },
+    }).catch(async (error: unknown) => {
+      if (!(error instanceof QueuedChange)) throw error;
+      const thread = path + "/threads/" + vendor;
+      const page = await readView<{ more: boolean; messages: ChatMessage[] }>(
+        thread,
+      );
+      const messages = page?.messages ?? [];
+      const message: ChatMessage = {
+        id: "offline-" + crypto.randomUUID(),
+        seq: (messages.at(-1)?.seq ?? 0) + 0.001,
+        vendor,
+        fromVendor: view.peek()?.side === "vendor",
+        sender: "You",
+        body,
+        order: null,
+        createdAt: new Date().toISOString(),
+        readAt: "",
+        waiting: true,
+      };
+      await saveView(thread, {
+        more: page?.more ?? false,
+        messages: [...messages, message],
+      });
+      return message;
     }),
   read: (vendor: string) =>
     api(path + "/threads/" + vendor + "/read", { method: "POST" }).then(
@@ -261,6 +306,9 @@ function announce(event: LiveEvent) {
   refresh();
   hearers.forEach((listener) => listener(event));
 }
+
+// Messages and orders sent from this device's waiting list are now real.
+onRefreshViews(() => announce({ type: "ready" }));
 
 /**
  * Keeps one live connection open while `account` is set and the tab is

@@ -9,7 +9,12 @@ import {
   profileEpoch,
   StaleResponseError,
 } from "./api-client";
-import { replaceServerAcademics, syncErrorEvent } from "./server-academics";
+import { onRefreshViews, QueuedChange } from "./offline-outbox";
+import {
+  replaceServerAcademics,
+  serverRecords,
+  syncErrorEvent,
+} from "./server-academics";
 
 /**
  * A client school's leave requests and notices live on the server. The
@@ -75,6 +80,12 @@ export async function loadServerLeave(slug: string, force = false) {
   }
 }
 
+// Back online, or changes were sent: load the school's version again.
+onRefreshViews(() => {
+  if (current && isCurrent(current.slug, current.epoch))
+    void loadServerLeave(current.slug, true);
+});
+
 type Change = { table: "requests" | "notifications"; record: object };
 
 function changesBetween(before: LeaveSchool, after: LeaveSchool) {
@@ -105,11 +116,14 @@ export function saveServerLeave(slug: string, next: LeaveSchool) {
   api<LeaveSchool>("/school/leave/changes", {
     method: "POST",
     body: { changes },
+    offline: { before, view: { path: "/school/leave", next } },
   })
     .then((doc) => {
       if (isCurrent(slug, epoch)) current = { slug, epoch, doc };
     })
     .catch((error: unknown) => {
+      // Kept on this device: the change stays on screen and is sent later.
+      if (error instanceof QueuedChange) return;
       if (error instanceof StaleResponseError || epoch !== profileEpoch())
         return;
       if (isCurrent(slug, epoch)) current = { slug, epoch, doc: before };
@@ -127,17 +141,24 @@ export function saveServerAttendance(
   section: string,
   date: string,
   marks: Record<string, AttendanceStatus>,
+  /** The marks saved before, if any: tells if someone else changed them. */
+  before: Record<string, AttendanceStatus> | undefined,
 ) {
   return api<AcademicSchool>("/school/attendance", {
     method: "POST",
     body: { section, date, marks },
+    offline: {
+      base: { marks: before ?? null },
+      view: { path: "/school/academics", next: serverRecords(slug) },
+    },
   })
     .then((doc) => {
       replaceServerAcademics(slug, doc);
       void loadServerLeave(slug, true);
     })
     .catch((error: unknown) => {
-      if (error instanceof StaleResponseError) return;
+      if (error instanceof StaleResponseError || error instanceof QueuedChange)
+        return;
       announce(error, "The attendance couldn't be saved.");
       throw error;
     });

@@ -4,6 +4,7 @@ import { api } from "./api-client";
 import type { Campus, Fix } from "./care/check-in-rules";
 import type { DayRules, Hours } from "./care/day-rules";
 import { createServerStore } from "./care/server-store";
+import { deviceClock } from "./offline-rules";
 import type { StaffMark } from "./server-staff";
 
 /**
@@ -25,6 +26,8 @@ export type Punch = {
   located: boolean;
   weak: boolean;
   mocked: boolean;
+  /** Made without internet: the time is the phone's own. */
+  offline?: boolean;
   /** Whether its selfie is still kept. */
   photo: boolean;
 };
@@ -117,19 +120,68 @@ const query = (at: At) => {
   return params ? "?" + params : "";
 };
 
+/** The day as it looks until a check-in made offline reaches the school. */
+function punchedOffline(
+  view: CheckInView,
+  action: "in" | "out",
+  fix: Fix | null,
+): CheckInView {
+  const { today, time } = deviceClock(new Date());
+  const mark: StaffMark = {
+    ...(view.todayMark ?? {
+      member: "",
+      date: today,
+      status: "Present",
+      checkIn: "",
+      checkOut: "",
+      note: "",
+    }),
+    ...(action === "in" ? { checkIn: time } : { checkOut: time }),
+  };
+  return {
+    ...view,
+    todayMark: mark,
+    marks: [...view.marks.filter((item) => item.date !== today), mark],
+    punches: [
+      ...view.punches,
+      {
+        id: "offline-" + action,
+        member: mark.member,
+        date: today,
+        kind: action,
+        time,
+        campus: "",
+        distance: null,
+        accuracy: fix?.accuracy ?? null,
+        located: !!fix,
+        weak: false,
+        mocked: false,
+        offline: true,
+        photo: false,
+      },
+    ],
+  };
+}
+
 export const checkInServer: CheckInActions = {
   show: (at) => store.load(query(at), true),
   punch: (action, photo, fix, at) =>
-    store.run(query(at), "POST", {
-      action,
-      photo,
-      ...(fix && {
-        latitude: fix.latitude,
-        longitude: fix.longitude,
-        accuracy: fix.accuracy ?? undefined,
-        mocked: fix.mocked,
-      }),
-    }),
+    store.run(
+      query(at),
+      "POST",
+      {
+        action,
+        photo,
+        ...(fix && {
+          latitude: fix.latitude,
+          longitude: fix.longitude,
+          accuracy: fix.accuracy ?? undefined,
+          mocked: fix.mocked,
+        }),
+      },
+      undefined,
+      (view) => punchedOffline(view, action, fix),
+    ),
   photo: async (id) =>
     (await api<{ photo: string }>("/school/check-in/photos/" + id)).photo,
   log: (month) => api<CheckInLog>("/school/check-in/log?month=" + month),

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>You're offline | LessonBox</title>
+    <style>
+      body {
+        display: grid;
+        place-content: center;
+        min-height: 100vh;
+        margin: 0;
+        padding: 1.5rem;
+        background: #fff;
+        color: #1f3047;
+        font: 1rem/1.5 system-ui, sans-serif;
+        text-align: center;
+      }
+      h1 {
+        margin: 0 0 0.5rem;
+        font-size: 1.4rem;
+      }
+      p {
+        max-width: 26rem;
+        margin: 0 auto 1.25rem;
+      }
+      button {
+        padding: 0.65rem 1.2rem;
+        border: 0;
+        border-radius: 10px;
+        background: #2f4a6d;
+        color: #fff;
+        font: inherit;
+        cursor: pointer;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>You're offline</h1>
+      <p>
+        This page isn't saved on this device yet. Connect to the internet once
+        to open it, or go back to a page you have used before.
+      </p>
+      <button type="button" onclick="location.reload()">Try again</button>
+    </main>
+  </body>
+</html>

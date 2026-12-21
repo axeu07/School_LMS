@@ -16,6 +16,7 @@ import { presetOf } from "@/services/branding-model";
 import { isPlayfulWorkspace } from "@/services/student-stage";
 import { brandStyle } from "../brand/school-brand";
 import { SessionGuard } from "./session-guard";
+import { OfflineStatus } from "./offline-status";
 import {
   ClientSchoolGate,
   SupportBanner,
@@ -138,6 +139,7 @@ function Shell({ role, children }: { role: DemoRole; children: ReactNode }) {
       <div className="dashboard-stage">
         <DashboardHeader onOpenMenu={() => menu.current?.showModal()} />
         {apiSession?.api?.support && <SupportBanner session={apiSession} />}
+        <OfflineStatus role={role} />
         <SyncErrorNotice />
         {emergency && <UrgentBanner />}
         <main

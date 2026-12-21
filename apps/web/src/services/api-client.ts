@@ -6,6 +6,33 @@
  * with refresh().
  */
 
+import {
+  findRow,
+  isQuiet,
+  isReadable,
+  isSavable,
+  labelOf,
+  rowKey,
+  withoutNoise,
+  withToday,
+  type RowChange,
+} from "./offline-rules";
+import {
+  confirmOwner,
+  connectOutbox,
+  endOffline,
+  forgetView,
+  hasWaiting,
+  hold,
+  isUnreachable,
+  QueuedChange,
+  readView,
+  saveView,
+  setConnected,
+  sync,
+  type SendInit,
+} from "./offline-outbox";
+
 export const apiBase = (process.env.NEXT_PUBLIC_API_URL ?? "").replace(
   /\/+$/,
   "",
@@ -194,6 +221,7 @@ export function tokenAge() {
 }
 
 function remember(profile: ApiProfile) {
+  signOutWaits(false);
   accessToken = profile.accessToken;
   tokenIssuedAt = Date.now();
   setProfileKey(
@@ -203,6 +231,20 @@ function remember(profile: ApiProfile) {
       profile.profileId ?? profile.role,
       profile.support ? "support" : "",
     ].join(":"),
+  );
+  // Only a client school's own people work offline: demo schools already
+  // keep their records here, and support sessions leave nothing behind.
+  confirmOwner(
+    profile.school &&
+      !profile.school.isDemo &&
+      !profile.support &&
+      profile.membershipId
+      ? [
+          profile.user.id,
+          profile.school.id,
+          profile.profileId ?? profile.role,
+        ].join(":")
+      : null,
   );
   return profile;
 }
@@ -224,9 +266,10 @@ function messageOf(body: unknown, status: number) {
 
 async function send<T>(
   path: string,
-  init: { method?: string; body?: unknown; auth?: boolean },
+  init: SendInit & { auth?: boolean },
 ): Promise<T> {
   let response: Response;
+  let text: string;
   try {
     response = await fetch(requestBase() + path, {
       method: init.method ?? "GET",
@@ -238,16 +281,25 @@ async function send<T>(
         ...(init.auth && accessToken
           ? { authorization: "Bearer " + accessToken }
           : {}),
+        ...init.headers,
       },
       body: init.body === undefined ? undefined : JSON.stringify(init.body),
+      ...(init.timeout ? { signal: AbortSignal.timeout(init.timeout) } : {}),
     });
+    text = await response.text();
   } catch {
+    setConnected(false);
     throw new ApiError(
       "Can't reach the LessonBox server. Check your connection.",
       0,
     );
   }
-  const text = await response.text();
+  if ([502, 503, 504].includes(response.status)) {
+    // A gateway answered for a server that is down or restarting.
+    setConnected(false);
+    throw new ApiError(messageOf(null, response.status), response.status);
+  }
+  setConnected(true);
   const body = text ? (JSON.parse(text) as unknown) : null;
   if (!response.ok)
     throw new ApiError(messageOf(body, response.status), response.status);
@@ -255,14 +307,11 @@ async function send<T>(
 }
 
 /**
- * A signed-in request. Refreshes the access token once if it expired. If
+ * A signed-in request to the server. Refreshes the access token once if it expired. If
  * the profile changes while it runs, it throws StaleResponseError instead
  * of returning (or retrying as) the new profile.
  */
-export async function api<T>(
-  path: string,
-  init: { method?: string; body?: unknown } = {},
-): Promise<T> {
+async function request<T>(path: string, init: SendInit = {}): Promise<T> {
   const started = epoch;
   const current = <R>(value: R) => {
     if (epoch !== started) throw new StaleResponseError();
@@ -275,6 +324,106 @@ export async function api<T>(
     if (!(error instanceof ApiError) || error.status !== 401) throw error;
     current(await refresh());
     return current(await send<T>(path, { ...init, auth: true }));
+  }
+}
+
+connectOutbox(request, () =>
+  send("/health", { timeout: 8_000 }).then(
+    () => {},
+    () => {},
+  ),
+);
+
+/** Sends waiting changes first, so a load or save sees them; not for long. */
+const catchUp = () =>
+  Promise.race([sync(), new Promise((settle) => setTimeout(settle, 10_000))]);
+
+/** What a save tells the device, in case it has to wait there. */
+export type OfflineHint = {
+  /** The records before the change, to notice someone else's. */
+  before?: unknown;
+  /** Extra records by name ("marks", "diary"). */
+  base?: Record<string, Record<string, unknown> | null>;
+  /** The records with the change in, shown until it is sent. */
+  view?: { path: string; next: unknown };
+};
+
+/**
+ * A signed-in request that also works offline where it can
+ * (offline-rules.ts): records come from this device's saved copy, and a
+ * change waits on the device and throws QueuedChange, which means "saved,
+ * will be sent". Anything else fails as before.
+ */
+export async function api<T>(
+  path: string,
+  init: { method?: string; body?: unknown; offline?: OfflineHint } = {},
+): Promise<T> {
+  const { method = "GET", body, offline } = init;
+  if (method === "GET" && isReadable(path)) return read<T>(path);
+  if (!isSavable(method, path, body) || !globalThis.crypto?.randomUUID)
+    return request<T>(path, { method, body });
+
+  const id = crypto.randomUUID();
+  const madeAt = new Date().toISOString();
+  const wait = async (error: unknown, attempted = false): Promise<never> => {
+    const kept = withoutNoise(path, body, offline?.before);
+    const rows = (kept as { changes?: RowChange[] } | undefined)?.changes;
+    const base = { ...offline?.base };
+    for (const row of rows ?? [])
+      base[rowKey(row)] = findRow(offline?.before, row);
+    const saved =
+      rows?.length === 0 ||
+      (await hold({
+        id,
+        method,
+        path,
+        body: kept,
+        madeAt,
+        label: labelOf(path, kept),
+        quiet: isQuiet(path, kept, offline?.before),
+        base,
+        attempted,
+      }));
+    if (!saved) throw error;
+    if (offline?.view) await saveView(offline.view.path, offline.view.next);
+    throw new QueuedChange();
+  };
+  if (hasWaiting()) {
+    // Earlier changes go first; if they can't, this one queues behind them.
+    await catchUp();
+    if (hasWaiting())
+      return wait(new ApiError("Earlier changes are still waiting.", 0));
+  }
+  // With no network at all, nothing can have reached the server.
+  const online = navigator.onLine !== false;
+  try {
+    return await request<T>(path, {
+      method,
+      body,
+      headers: { "x-change-id": id },
+      timeout: 45_000,
+    });
+  } catch (error) {
+    if (!isUnreachable(error)) throw error;
+    return wait(error, online);
+  }
+}
+
+async function read<T>(path: string): Promise<T> {
+  const started = epoch;
+  if (hasWaiting()) await catchUp();
+  try {
+    const doc = await request<T>(path, { timeout: 20_000 });
+    void saveView(path, doc);
+    return doc;
+  } catch (error) {
+    if (error instanceof ApiError && error.status === 403)
+      void forgetView(path);
+    if (!isUnreachable(error)) throw error;
+    const kept = await readView<T>(path);
+    if (epoch !== started) throw new StaleResponseError();
+    if (kept === null) throw error;
+    return withToday(kept, new Date());
   }
 }
 
@@ -354,7 +503,10 @@ export function onRefresh(listener: (profile: ApiProfile) => void) {
  * that really ended is refused again.
  */
 export function refresh(): Promise<ApiProfile> {
-  const swap = () => send<ApiProfile>("/auth/refresh", { method: "POST" });
+  const swap = async () => {
+    await finishSignOut();
+    return send<ApiProfile>("/auth/refresh", { method: "POST" });
+  };
   refreshing ??= swap()
     .catch((error: unknown) => {
       if (!(error instanceof ApiError) || error.status !== 401) throw error;
@@ -367,8 +519,12 @@ export function refresh(): Promise<ApiProfile> {
       refreshListeners.forEach((listener) => listener(profile));
       return profile;
     })
-    .catch((error) => {
+    .catch((error: unknown) => {
+      const status = error instanceof ApiError ? error.status : 0;
+      // No answer doesn't mean signed out: keep the session for offline use.
+      if (isUnreachable(error) || status >= 500 || status === 429) throw error;
       forgetToken();
+      if (status === 401) void endOffline(false);
       throw error;
     })
     .finally(() => {
@@ -458,9 +614,33 @@ export const completeWithCode = (
     body,
   });
 
+/**
+ * Signing out without internet: this device forgets everything at once, and
+ * the server's session is ended before anything else is asked of it.
+ */
+const signOutKey = "lessonbox-sign-out";
+const signOutWaits = (next?: boolean) => {
+  try {
+    if (next) localStorage.setItem(signOutKey, "1");
+    else if (next === false) localStorage.removeItem(signOutKey);
+    return localStorage.getItem(signOutKey) === "1";
+  } catch {
+    return false;
+  }
+};
+async function finishSignOut() {
+  if (!signOutWaits()) return;
+  await send("/auth/logout", { method: "POST" });
+  signOutWaits(false);
+}
+
 export async function logout() {
+  await endOffline(true);
   try {
     await send("/auth/logout", { method: "POST" });
+  } catch (error) {
+    if (isUnreachable(error)) signOutWaits(true);
+    throw error;
   } finally {
     forgetToken();
   }

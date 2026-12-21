@@ -5,6 +5,7 @@ import {
   NotFoundException,
 } from "@nestjs/common";
 import { AuditService } from "../../common/audit.service";
+import { offlineMadeAt } from "../../common/offline/made-at";
 import type { SchoolDb } from "../../common/tenant/tenant-scope";
 import type { StaffPunch } from "../../generated/prisma/client";
 import { PrismaService } from "../../database/prisma.service";
@@ -301,6 +302,7 @@ export class CheckInService {
       located: row.latitude !== null,
       weak: row.latitude !== null && isWeakFix(this.fixOf(row)),
       mocked: row.mocked,
+      offline: row.offline,
       photo: !!row.photo,
     };
   }
@@ -472,6 +474,7 @@ export class CheckInService {
             distance: verdict.distance,
             campusName: verdict.campus?.name ?? "",
             mocked: fix?.mocked ?? false,
+            offline: !!offlineMadeAt(),
             photo: {
               create: {
                 data: input.photo,

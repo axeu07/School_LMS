@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useState, type FormEvent, type ReactNode } from "react";
+import { useOfflineNotice } from "./offline-status";
 import { Card } from "@/components/ui/card";
 import { FormSteps } from "@/features/demo/form-steps";
 import type { AcademicSchool, Assignment } from "@/services/academic-model";
@@ -15,6 +16,14 @@ import {
   type AssignmentActor,
 } from "@/services/assignment-model";
 
+const stampLabel = (iso: string) =>
+  new Date(iso).toLocaleString("en-IN", {
+    day: "numeric",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+
 export function AssignmentWorkspace({
   school,
   actor,
@@ -26,6 +35,7 @@ export function AssignmentWorkspace({
   const [filter, setFilter] = useState("");
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  useOfflineNotice(setNotice);
   const teacher = actor.role === "teacher";
   const person = actor.role === "parent" ? actor.child : actor.person;
   const allocations = activeAllocations(school, actor);
@@ -337,6 +347,14 @@ export function AssignmentWorkspace({
                       )?.name
                     }{" "}
                     · {item.status}
+                    {item.offline && (
+                      <small>
+                        {" "}
+                        Written offline {stampLabel(item.offline.written)} (by
+                        the student&apos;s device), received{" "}
+                        {stampLabel(item.offline.received)}
+                      </small>
+                    )}
                   </h3>
                   <p>{item.text}</p>
                   {item.feedback && (

@@ -7,6 +7,7 @@ import {
   type FormEvent,
   type ReactNode,
 } from "react";
+import { useOfflineNotice } from "./offline-status";
 import { Card } from "@/components/ui/card";
 import { attendancePercentage } from "@/services/attendance-model";
 import {
@@ -284,6 +285,7 @@ export function AcademicWorkspace({
   const [detail, setDetail] = useState<string>();
   const [error, setError] = useState("");
   const [notice, setNotice] = useState("");
+  useOfflineNotice(setNotice);
   const [confirmation, setConfirmation] = useState<string>();
   const [typedEmail, setTypedEmail] = useState("");
   const formDialog = useRef<HTMLDialogElement>(null);

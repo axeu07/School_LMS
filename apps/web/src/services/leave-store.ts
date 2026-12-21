@@ -115,6 +115,9 @@ export function recordAttendance(
 ) {
   const slug = getClientSchool();
   if (slug && serverRecords(slug)) {
+    const before = serverRecords(slug)?.attendance.find(
+      (item) => item.section === section && item.date === date,
+    )?.marks;
     const saved = saveAttendance(
       getAcademicSnapshot(),
       actor,
@@ -124,8 +127,8 @@ export function recordAttendance(
     );
     const doc = (saved.schools as Record<string, AcademicSchool>)[slug];
     if (doc) replaceServerAcademics(slug, doc);
-    void saveServerAttendance(slug, section, date, marks).catch(() =>
-      loadServerAcademics(slug),
+    void saveServerAttendance(slug, section, date, marks, before).catch(
+      () => loadServerAcademics(slug),
     );
     return;
   }

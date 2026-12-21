@@ -1,6 +1,7 @@
 ﻿"use client";
 
 import { useState } from "react";
+import { useOfflineNotice } from "./offline-status";
 import { Card } from "@/components/ui/card";
 import type {
   AcademicSchool,
@@ -54,6 +55,7 @@ export function AttendanceWorkspace({
   );
   const [date, setDate] = useState(localCalendarDate);
   const [notice, setNotice] = useState("");
+  useOfflineNotice(setNotice);
   const [error, setError] = useState("");
   const [pickedStudent, setPickedStudent] = useState("");
   const visible = attendanceFor(school, actor)

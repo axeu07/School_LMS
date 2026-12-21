@@ -61,6 +61,8 @@ export type Submission = {
   status: "Draft" | "Submitted" | "Graded" | "Revision required";
   marks?: number;
   feedback?: string;
+  /** Handed in offline: when it was written, and when it arrived. */
+  offline?: { written: string; received: string };
 };
 export type AttendanceStatus = "Present" | "Absent" | "Late";
 export type Attendance = {

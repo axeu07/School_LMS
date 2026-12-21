@@ -1,0 +1,60 @@
+/* The offline bar and its list (features/demo/offline-status.tsx). */
+.offline-bar {
+  margin-block: 0.6rem 0;
+}
+.offline-bar[data-tone="offline"] {
+  border-color: #fedf89;
+  background: var(--lb-warning-soft, #fffaeb);
+}
+.offline-bar[data-tone="stuck"] {
+  border-color: #fecdca;
+  background: var(--lb-error-soft, #fef3f2);
+}
+.offline-list {
+  display: grid;
+  gap: 0.6rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.offline-list > li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0.35rem 0.75rem;
+  align-items: center;
+  padding: 0.7rem 0.85rem;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  overflow-wrap: anywhere;
+}
+.offline-list > li[data-stuck] {
+  border-color: #fecdca;
+}
+.offline-list small {
+  display: block;
+  color: var(--muted);
+}
+.offline-state {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+.offline-list > li[data-stuck] .offline-state {
+  color: var(--lb-error, #b42318);
+}
+.offline-problem {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 0.5rem;
+}
+.offline-problem :is(p, ul) {
+  margin: 0;
+}
+.offline-problem ul {
+  padding-left: 1.1rem;
+}
+.offline-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}

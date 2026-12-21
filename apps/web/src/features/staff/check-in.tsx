@@ -18,6 +18,9 @@ function Flags({ punch }: { punch: Punch }) {
   return (
     <>
       {punch.mocked && <Pill tone="danger">Fake location app</Pill>}
+      {punch.offline && (
+        <Pill tone="warn">Offline: phone&apos;s time</Pill>
+      )}
       {punch.weak && <Pill tone="warn">Weak GPS</Pill>}
     </>
   );
@@ -103,7 +106,9 @@ export function Proof({
   const [open, setOpen] = useState(false);
   if (!punches.length) return null;
   const flagged =
-    punches.find((item) => item.mocked) ?? punches.find((item) => item.weak);
+    punches.find((item) => item.mocked) ??
+    punches.find((item) => item.offline) ??
+    punches.find((item) => item.weak);
   return (
     <span className="check-in-flags">
       <button

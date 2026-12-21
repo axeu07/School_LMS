@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { useOfflineNotice } from "../offline-status";
 import { EyeOff, Send, ThumbsUp } from "lucide-react";
 import { activeAllocations } from "@/services/assignment-model";
 import {
@@ -26,6 +27,7 @@ export function DoubtBoard() {
   const [filter, setFilter] = useState("");
   const [subject, setSubject] = useState("");
   const [notice, setNotice] = useState("");
+  useOfflineNotice(setNotice);
   const [error, setError] = useState("");
   const teacher = role === "teacher";
   const allocations = activeAllocations(records, actor);

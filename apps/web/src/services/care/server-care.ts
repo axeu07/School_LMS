@@ -8,6 +8,7 @@ import {
   profileEpoch,
   StaleResponseError,
 } from "../api-client";
+import { onRefreshViews, QueuedChange } from "../offline-outbox";
 import { syncErrorEvent } from "../server-academics";
 
 /**
@@ -63,6 +64,12 @@ export function createServerSlice<T>(path: string, empty: T, what: string) {
     }
   }
 
+  // Back online, or changes were sent: load the school's version again.
+  onRefreshViews(() => {
+    if (current && isCurrent(current.slug, current.epoch))
+      void load(current.slug, true);
+  });
+
   /** The loaded records, or undefined until loaded (loading starts here). */
   function get(slug: string) {
     if (current && isCurrent(slug, current.epoch)) return current.doc;
@@ -97,10 +104,13 @@ export function createServerSlice<T>(path: string, empty: T, what: string) {
       const doc = await api<T>(request.path, {
         method: request.method,
         body: request.body,
+        offline: { before, view: { path, next: current.doc } },
       });
       if (isCurrent(slug, epoch)) current = { slug, epoch, doc };
       return true;
     } catch (error) {
+      // Kept on this device: the change stays on screen and is sent later.
+      if (error instanceof QueuedChange) return true;
       if (error instanceof StaleResponseError || epoch !== profileEpoch())
         return false;
       if (isCurrent(slug, epoch)) current = { slug, epoch, doc: before };

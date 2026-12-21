@@ -8,6 +8,7 @@ import {
   profileEpoch,
   StaleResponseError,
 } from "./api-client";
+import { onRefreshViews, QueuedChange } from "./offline-outbox";
 import { syncErrorEvent } from "./server-academics";
 
 /**
@@ -89,6 +90,12 @@ export async function loadServerFees(slug: string, force = false) {
   }
 }
 
+// Back online, or changes were sent: load the school's version again.
+onRefreshViews(() => {
+  if (current && isCurrent(current.slug, current.epoch))
+    void loadServerFees(current.slug, true);
+});
+
 type Change = {
   table: "structure" | "invoices" | "payments" | "reminders";
   record: object;
@@ -133,9 +140,12 @@ export function saveServerFees(slug: string, next: FeeSchool) {
   api<FeeSchool>("/school/fees/changes", {
     method: "POST",
     body: { changes },
+    offline: { before, view: { path: "/school/fees", next } },
   })
     .then((doc) => replace(slug, epoch, doc))
     .catch((error: unknown) => {
+      // Kept on this device: the change stays on screen and is sent later.
+      if (error instanceof QueuedChange) return;
       if (error instanceof StaleResponseError || epoch !== profileEpoch())
         return;
       if (isCurrent(slug, epoch)) current = { slug, epoch, doc: before };

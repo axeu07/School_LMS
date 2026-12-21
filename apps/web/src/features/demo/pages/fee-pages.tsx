@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useOfflineNotice, useUnsentIds } from "../offline-status";
 import {
   BellRing,
   Ban,
@@ -76,6 +77,7 @@ const statusPill: Record<InvoiceStatus, string> = {
 
 function useMessages() {
   const [notice, setNotice] = useState("");
+  useOfflineNotice(setNotice);
   const [error, setError] = useState("");
   const run = (action: () => void, message: string) => {
     setError("");
@@ -1208,6 +1210,7 @@ function Payments() {
   const today = useToday();
   const [form, setForm] = useState<FormConfig>();
   const { messages, setNotice } = useMessages();
+  const unsent = useUnsentIds("payments");
   const payments = [...fees.payments].sort((a, b) =>
     b.receipt.localeCompare(a.receipt),
   );
@@ -1243,7 +1246,8 @@ function Payments() {
                 return (
                   <tr key={payment.id}>
                     <th scope="row">
-                      {payment.receipt}
+                      {/* The school numbers receipts once it has the payment. */}
+                      {unsent.has(payment.id) ? "Not sent yet" : payment.receipt}
                       <small>{invoice?.number}</small>
                     </th>
                     <td>
@@ -1292,6 +1296,12 @@ function Payments() {
                         <button
                           type="button"
                           className="text-button"
+                          disabled={unsent.has(payment.id)}
+                          title={
+                            unsent.has(payment.id)
+                              ? "Ready once the payment reaches the school"
+                              : undefined
+                          }
                           onClick={() => setReceipt(payment)}
                         >
                           Receipt

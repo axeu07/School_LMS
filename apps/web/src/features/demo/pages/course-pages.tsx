@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { useOfflineNotice } from "../offline-status";
 import Link from "next/link";
 import {
   ExternalLink,
@@ -49,6 +50,7 @@ export function Courses() {
   const [picked, setPicked] = useState("");
   const [form, setForm] = useState<FormConfig>();
   const [notice, setNotice] = useState("");
+  useOfflineNotice(setNotice);
   const [error, setError] = useState("");
   const subject = subjects.includes(picked) ? picked : subjects[0];
   const student = learnerFor(records, actor);

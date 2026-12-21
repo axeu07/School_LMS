@@ -7,6 +7,7 @@ import {
 } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { AuditService } from "../../common/audit.service";
+import { offlineMadeAt } from "../../common/offline/made-at";
 import type { SchoolDb } from "../../common/tenant/tenant-scope";
 import { PrismaService } from "../../database/prisma.service";
 import {
@@ -36,6 +37,8 @@ export type WorkChange = {
 const asDate = (value: string) => new Date(value + "T00:00:00Z");
 const key = (item: Submission) => item.assignment + "|" + item.student;
 
+const uuid =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** Longest values the database keeps. */
 const limits = { title: 200, instructions: 5000, text: 20000, feedback: 2000 };
 
@@ -115,9 +118,18 @@ export class AssignmentsService {
             can("assignments.manage");
             const id = text("id");
             const existing = before.assignments.some((item) => item.id === id);
+            // The device's own ID is kept, so homework set offline and sent
+            // twice is still one record.
+            const keep =
+              existing ||
+              (uuid.test(id) &&
+                !(await this.prisma.db.assignment.findUnique({
+                  where: { id },
+                  select: { id: true },
+                })));
             state = this.rules(() =>
               saveAssignment(state, actor, {
-                id: existing ? id : randomUUID(),
+                id: keep ? id : randomUUID(),
                 allocation: text("allocation"),
                 title: short(text("title"), limits.title),
                 instructions: short(text("instructions"), limits.instructions),
@@ -219,7 +231,7 @@ export class AssignmentsService {
         marks: item.marks ?? null,
         feedback: item.feedback ?? null,
         ...(item.status === "Submitted" && old?.status !== "Submitted"
-          ? { submittedAt: now }
+          ? { submittedAt: now, writtenAt: offlineMadeAt() }
           : {}),
         ...(reviewed ? { reviewedByMembershipId: me, reviewedAt: now } : {}),
       };
