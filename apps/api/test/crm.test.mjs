@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { randomBytes } from "node:crypto";
 import { createRequire } from "node:module";
+import process from "node:process";
 import { after, before, test } from "node:test";
 
 // CRM phase 1: the module switch, website keys, newsletter signup with
