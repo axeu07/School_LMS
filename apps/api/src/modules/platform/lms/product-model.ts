@@ -35,6 +35,12 @@ export const careModules = [
 ] as const;
 export type CareModule = (typeof careModules)[number];
 
+/**
+ * Modules no product switches on by itself: the Super Admin opts each
+ * school in (the CRM, which needs the school's website connected).
+ */
+export const optInModules = ["crm"] as const;
+
 export const productCatalog = {
   school: {
     label: "School LMS",
@@ -104,6 +110,7 @@ export const demoSchoolProducts: Record<SchoolId, ProductType> = {
 export function moduleOnByDefault(key: string, product: unknown) {
   const defaults = productCatalog[productOf(product)];
   if ((defaults.modulesOff as readonly string[]).includes(key)) return false;
+  if ((optInModules as readonly string[]).includes(key)) return false;
   if ((careModules as readonly string[]).includes(key))
     return (defaults.modulesOn as readonly string[]).includes(key);
   return true;

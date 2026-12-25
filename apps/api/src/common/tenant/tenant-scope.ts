@@ -34,6 +34,16 @@ export const schoolScopedModels = new Set([
   "VendorOrderItem",
   "VendorOrderEvent",
   "VendorMessage",
+  // CRM (CrmSiteKey is looked up by its hash across schools: the key decides
+  // the school, see modules/crm/crm-public.service.ts)
+  "CrmSettings",
+  "CrmSiteKey",
+  "CrmContact",
+  "CrmLead",
+  "CrmActivity",
+  "CrmConsent",
+  "CrmSubscriber",
+  "CrmJob",
   "SchoolMembership",
   "Role",
   "RolePermission",
