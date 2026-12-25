@@ -51,6 +51,12 @@ import { PlatformAdminsPanel } from "./pages/platform-admins-api";
 import { ServerAuditTrail } from "./pages/server-audit";
 import { PageHeader } from "./page-header";
 import {
+  CrmLeadsPage,
+  CrmNewsletterPage,
+  CrmOverviewPage,
+  CrmSettingsPage,
+} from "@/features/crm/crm-pages";
+import {
   AcademicPage,
   AdminAssignments,
   SchoolPerformance,
@@ -337,6 +343,16 @@ function renderSection(role: DemoRole, slug: string): ReactNode {
       return <MyAttendancePage />;
     case "staff/payslips":
       return <MyPayslipsPage />;
+
+    // CRM
+    case "school-admin/crm-overview":
+      return <CrmOverviewPage />;
+    case "school-admin/crm-leads":
+      return <CrmLeadsPage />;
+    case "school-admin/crm-newsletter":
+      return <CrmNewsletterPage />;
+    case "school-admin/crm-settings":
+      return <CrmSettingsPage />;
 
     // Vendors
     case "school-admin/vendors":

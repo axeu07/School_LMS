@@ -25,6 +25,7 @@ import "@/styles/dashboard.css";
 import "@/styles/theme.css";
 import "@/styles/preschool.css";
 import "@/styles/vendors.css";
+import "@/styles/crm.css";
 import "@/styles/brand-theme.css";
 // The school design system ([data-ui="ax"], docs/ui-redesign/design-system.md).
 import "@/styles/admin-ui.css";

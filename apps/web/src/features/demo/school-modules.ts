@@ -105,6 +105,11 @@ export const sectionPermissions: Record<string, string[]> = {
   vendors: ["vendors.manage"],
   "vendor-orders": ["vendors.manage", "vendors.self"],
   "vendor-messages": ["vendors.manage", "vendors.self"],
+  // CRM
+  "crm-overview": ["crm.read"],
+  "crm-leads": ["crm.read"],
+  "crm-newsletter": ["crm.read"],
+  "crm-settings": ["crm.settings"],
 };
 
 /** Whether this workspace's custom role holds a permission that opens the page. */
@@ -223,6 +228,11 @@ export const serverReadySections = new Set([
   "vendors",
   "vendor-orders",
   "vendor-messages",
+  // CRM (modules/crm on the server)
+  "crm-overview",
+  "crm-leads",
+  "crm-newsletter",
+  "crm-settings",
 ]);
 
 /** True in a signed-in client school, whose records live on the server. */

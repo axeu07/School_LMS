@@ -28,7 +28,7 @@ const source = (path) =>
 const { fullNavigation, navigationFor, navItems, findNavItem, roleHref } =
   await import("../src/features/demo/navigation.ts");
 const { menuFor } = await import("../src/features/demo/section-modules.ts");
-const { demoView, roleHidden } =
+const { demoView, roleHidden, sessionView } =
   await import("../src/features/preschool/config.ts");
 const { academicSeed } = await import("../src/services/academic-seed.ts");
 const {
@@ -82,6 +82,10 @@ const fullExpected = {
     "Vendors",
     "Vendor Orders",
     "Vendor Messages",
+    "CRM Overview",
+    "Leads",
+    "Newsletter",
+    "Website Settings",
     "Alumni Directory",
     "Alumni Events & Mentoring",
     "Import Alumni",
@@ -185,6 +189,10 @@ const expected = {
     "Vendors",
     "Vendor Orders",
     "Vendor Messages",
+    "CRM Overview",
+    "Leads",
+    "Newsletter",
+    "Website Settings",
     "Announcements",
     "Attendance",
     "Leave Management",
@@ -291,13 +299,18 @@ test("the preschool hides the student workspace and K-12 pages", () => {
   assert.equal(menu("parent", P)[1].slug, "daily-diary");
 });
 
+/** Opt-in pages: no product has the CRM until the Super Admin switches it on. */
+const optInTitles = ["CRM Overview", "Leads", "Newsletter", "Website Settings"];
+
 test("Senior School Demo gets the full K-12 menus and no preschool pages", () => {
   for (const role of roles)
     assert.deepEqual(
       menu(role, K12)
         .map((item) => item.title)
         .sort(),
-      [...fullExpected[role]].sort(),
+      [...fullExpected[role]]
+        .filter((title) => role !== "school-admin" || !optInTitles.includes(title))
+        .sort(),
       role,
     );
   for (const slug of ["doubt-board", "assessments", "ai-tools", "courses"])
@@ -538,4 +551,25 @@ test("insights reflect graded work and attendance from shared records", () => {
     sectionSummary(academicSeed.schools.westfield, "westfield-class-0").average,
     undefined,
   );
+});
+
+test("the CRM is off unless switched on, and then replaces the Leads preview", () => {
+  const crmPages = ["crm-overview", "crm-leads", "crm-newsletter", "crm-settings"];
+  // The Senior School Demo keeps the Insights preview and has no CRM.
+  for (const slug of crmPages) assert.ok(!inMenu("school-admin", slug, K12), slug);
+  assert.ok(inMenu("school-admin", "leads", K12));
+  // The Oak & Ivy Demo shows the CRM with sample records.
+  for (const slug of crmPages) assert.ok(inMenu("school-admin", slug, P), slug);
+  assert.equal(inMenu("school-admin", "crm-leads", P).group, "CRM");
+  // A signed-in school: only what the Super Admin switched on.
+  const signed = (modules) =>
+    menuFor("school-admin", sessionView({ product: "school", modules })).flatMap(
+      (group) => group.items.map((item) => item.slug),
+    );
+  const without = signed(["insights", "people"]);
+  assert.ok(without.includes("leads"));
+  assert.ok(!without.includes("crm-leads"));
+  const withCrm = signed(["insights", "people", "crm"]);
+  assert.ok(!withCrm.includes("leads"), "one Leads page, in the CRM");
+  for (const slug of crmPages) assert.ok(withCrm.includes(slug), slug);
 });

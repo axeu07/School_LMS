@@ -60,7 +60,18 @@ export const sectionModules: Record<string, string> = {
   "alumni-opportunities": "alumni",
   "alumni-network": "alumni",
   "alumni-privacy": "alumni",
+  // CRM (off unless the Super Admin switches it on for the school)
+  "crm-overview": "crm",
+  "crm-leads": "crm",
+  "crm-newsletter": "crm",
+  "crm-settings": "crm",
 };
+
+/**
+ * Pages another module replaces when it is on: a school with the CRM has
+ * one Leads page, in the CRM, instead of the Insights preview.
+ */
+export const replacedBy: Record<string, string> = { leads: "crm" };
 
 /** Every module a page belongs to. */
 export const pageModules = [...new Set(Object.values(sectionModules))];
@@ -68,6 +79,8 @@ export const pageModules = [...new Set(Object.values(sectionModules))];
 /** Whether a page's module is switched on for the school. */
 export function pageOpen(view: ProductView, slug: string) {
   const key = sectionModules[slug];
+  const replacement = replacedBy[slug];
+  if (replacement && view.moduleOn(replacement)) return false;
   return !key || view.moduleOn(key);
 }
 
