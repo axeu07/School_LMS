@@ -104,7 +104,7 @@ export function CrmOverviewPage() {
               )}
             </div>
             <div className="pk-stats">
-              <Stat icon={Users} label="Open leads" value={view.leads.total} hint={view.leads.newThisWeek + " new this week"} />
+              <Stat icon={Users} label="Leads" value={view.leads.total} hint={view.leads.newThisWeek + " new this week"} />
               <Stat
                 icon={CalendarClock}
                 label="Follow-ups due"
