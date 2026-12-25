@@ -17,6 +17,7 @@ const {
   switchesFor,
 } = require("../dist/modules/platform/modules.js");
 const {
+  demoSchoolModulesOn,
   demoSchoolProducts,
 } = require("../dist/modules/platform/lms/product-model.js");
 const {
@@ -272,12 +273,14 @@ test("demo schools run as the product the browser demo shows", async (t) => {
   assert.ok(demo.length >= 3);
   for (const school of demo) {
     // Same product as services/product-model.ts in the web app, and no
-    // stored choices: the product's defaults, as the demo shows them.
+    // stored choices: the product's defaults, as the demo shows them, plus
+    // any module the demo shows samples of (the Oak & Ivy Demo's CRM).
     assert.equal(school.productType, demoSchoolProducts[school.slug]);
     assert.equal(school.experience, null);
+    const extra = demoSchoolModulesOn[school.slug] ?? [];
     assert.deepEqual(
-      enabledModules(school.moduleSwitches, school.productType),
-      productModules(school.productType),
+      [...enabledModules(school.moduleSwitches, school.productType)].sort(),
+      [...new Set([...productModules(school.productType), ...extra])].sort(),
     );
   }
   // The K-12 demo schools keep exactly the School LMS's previous defaults.
