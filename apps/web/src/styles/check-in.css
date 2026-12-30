@@ -1,0 +1,713 @@
+/* ==========================================================================
+   Staff and teacher check-in: the day card, the camera and photo proof
+   ========================================================================== */
+.check-in-place {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.55rem;
+  margin: 0;
+  padding: 0.65rem 0.8rem;
+  border-radius: 10px;
+  background: #eef4fa;
+  color: #26405f;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.check-in-place svg {
+  flex: none;
+  margin-top: 0.1rem;
+}
+.check-in-place small {
+  display: block;
+  margin-top: 0.2rem;
+  font-weight: 500;
+}
+.check-in-place[data-tone="good"] {
+  background: #e7f5ec;
+  color: #1c6137;
+}
+.check-in-place[data-tone="danger"] {
+  background: #fcecea;
+  color: #97301f;
+}
+/* A photo that is loading or no longer kept. */
+.check-in-frame {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 3;
+  border-radius: 14px;
+  background: #1f3047;
+}
+.check-in-frame p {
+  margin: 0;
+  padding: 1rem;
+  color: #ffffff;
+  text-align: center;
+  font-size: 0.9rem;
+}
+
+/* ---------- The camera: round, inside a ring of ticks ---------- */
+.check-in-form {
+  display: grid;
+  justify-items: center;
+  gap: 0.8rem;
+  text-align: center;
+}
+.check-in-round {
+  position: relative;
+  width: min(19rem, 72vw, 44dvh);
+  aspect-ratio: 1;
+}
+.check-in-ticks {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.check-in-ticks line {
+  stroke: #cbd2db;
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  transition: stroke 0.25s;
+}
+.check-in-ticks line[data-lit] {
+  stroke: #067647;
+}
+.check-in-lens {
+  position: absolute;
+  inset: 7.5%;
+  overflow: hidden;
+  border-radius: 50%;
+  background: #1f3047;
+}
+.check-in-lens :is(video, img) {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* A mirror, as people expect; the saved photo is not flipped. */
+.check-in-lens video {
+  transform: scaleX(-1);
+}
+.check-in-count {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #ffffff;
+  font-size: 5rem;
+  font-weight: 700;
+  text-shadow: 0 2px 14px #1f3047;
+}
+.check-in-hint {
+  margin: 0;
+  color: #1f3047;
+  font-size: 1.05rem;
+  font-weight: 650;
+}
+.check-in-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0;
+  padding: 0.35rem 0.8rem;
+  border-radius: 999px;
+  background: #eef4fa;
+  color: #26405f;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.check-in-chip svg {
+  flex: none;
+}
+.check-in-chip[data-tone="good"] {
+  background: #ecfdf3;
+  color: #05603a;
+}
+.check-in-chip[data-tone="warn"] {
+  background: #fffaeb;
+  color: #93370d;
+}
+.check-in-chip[data-tone="danger"] {
+  background: #fef3f2;
+  color: #b42318;
+}
+.check-in-problem {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.6rem 0.75rem;
+  width: 100%;
+  padding: 0.9rem;
+  border: 1px solid #f3c6c1;
+  border-radius: 14px;
+  background: #fef3f2;
+  text-align: left;
+}
+.check-in-problem > svg {
+  color: #b42318;
+}
+.check-in-problem strong {
+  color: #1f3047;
+}
+.check-in-problem p {
+  margin: 0.15rem 0 0;
+  color: #40536d;
+  font-size: 0.9rem;
+}
+.check-in-problem .button {
+  grid-column: 1 / -1;
+  justify-content: center;
+  background: #ffffff;
+}
+.check-in-send {
+  width: 100%;
+  min-height: 48px;
+  justify-content: center;
+}
+
+/* ---------- The day card: dial, buttons, month ---------- */
+.day-card {
+  container-type: inline-size;
+}
+.day-card-main,
+.day-card-side {
+  display: grid;
+  gap: 0.9rem;
+  align-content: center;
+  min-width: 0;
+}
+.day-card-side {
+  margin-top: 1rem;
+}
+.day-card-caption {
+  margin: 0;
+  color: #596e8a;
+  font-size: 0.9rem;
+  font-weight: 550;
+  text-align: center;
+}
+.day-dial {
+  position: relative;
+  width: 100%;
+  max-width: 300px;
+  aspect-ratio: 1;
+  margin-inline: auto;
+}
+.day-dial > svg {
+  width: 100%;
+  height: 100%;
+}
+.day-dial-face {
+  fill: #ffffff;
+  stroke: #e6e9ee;
+}
+.day-dial text {
+  fill: #596e8a;
+  font-size: 12px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.day-dial-track,
+.day-dial-worked {
+  fill: none;
+  stroke-width: 22;
+  stroke-linecap: round;
+}
+.day-dial-track {
+  stroke: #e6ebf1;
+}
+.day-dial-worked {
+  stroke: color-mix(in srgb, var(--primary) 70%, #ffffff);
+}
+.day-dial[data-done] .day-dial-worked {
+  stroke: #067647;
+}
+.day-dial-end {
+  fill: #ffffff;
+  stroke: #8292a7;
+  stroke-width: 2;
+}
+.day-dial-glow {
+  fill: #e9a93a59;
+}
+.day-dial-sun {
+  fill: #e9a93a;
+}
+.day-dial > img {
+  position: absolute;
+  width: 11%;
+  aspect-ratio: 1;
+  border: 3px solid #ffffff;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 1px 4px #1f304740;
+  transform: translate(-50%, -50%);
+}
+.day-dial-core {
+  position: absolute;
+  inset: 27%;
+  display: grid;
+}
+.day-dial-button,
+.day-dial-text {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.15rem;
+  min-width: 0;
+  border-radius: 50%;
+  text-align: center;
+}
+.day-dial-button {
+  position: relative;
+  padding: 0.4rem;
+  border: 0;
+  background: linear-gradient(
+    135deg,
+    var(--primary),
+    color-mix(in srgb, var(--primary) 82%, #ffffff)
+  );
+  box-shadow: 0 8px 18px -6px
+    color-mix(in srgb, var(--primary) 50%, transparent);
+  color: #ffffff;
+  cursor: pointer;
+  /* Holding must not select text or open the long-press menu. */
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.day-dial-button:active {
+  transform: scale(0.98);
+}
+.day-dial-button:focus-visible {
+  outline: 3px solid #6fa3d6;
+  outline-offset: 3px;
+}
+.day-dial-button strong {
+  font-size: 1.35rem;
+  line-height: 1.15;
+}
+.day-dial-button small,
+.day-dial-button em {
+  font-size: 0.74rem;
+  font-style: normal;
+}
+.day-dial-button em {
+  padding: 0.15rem 0.55rem;
+  border-radius: 999px;
+  background: #ffffff2e;
+}
+.day-dial-button svg {
+  position: absolute;
+  inset: -6%;
+  width: 112%;
+  height: 112%;
+  pointer-events: none;
+  transform: rotate(-90deg);
+}
+.day-dial-button circle {
+  fill: none;
+  stroke: #12a06a;
+  stroke-width: 6;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition: stroke-dashoffset 0.15s;
+}
+.day-dial-button[data-holding] circle {
+  stroke-dashoffset: 0;
+  opacity: 1;
+  transition: stroke-dashoffset 1s linear;
+}
+.day-dial-text {
+  color: #1f3047;
+}
+.day-dial-text small {
+  color: #067647;
+  font-size: 0.85rem;
+  font-weight: 650;
+}
+.day-dial-text strong {
+  font-size: 1.6rem;
+  line-height: 1.15;
+}
+.day-card-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.6rem;
+}
+.day-card-buttons .button {
+  justify-content: center;
+  min-height: 52px;
+  padding-inline: 0.6rem;
+}
+.day-card-buttons small {
+  display: block;
+  font-size: 0.78rem;
+  font-weight: 500;
+}
+.day-strip p,
+.day-card-foot {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin: 0;
+  font-size: 0.85rem;
+}
+.day-strip p span,
+.day-card-foot span {
+  color: #596e8a;
+}
+.day-card-foot a {
+  color: var(--primary);
+  font-weight: 650;
+}
+.day-strip ol {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  height: 28px;
+  margin: 0.35rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+.day-strip li {
+  flex: 1;
+  height: 18px;
+  border-radius: 3px;
+  background: #edf0f4;
+}
+.day-strip li[data-when="later"] {
+  border: 1px dashed #cbd2db;
+  background: none;
+}
+.day-strip li[data-status="Present"] {
+  background: #2c8a5f;
+}
+.day-strip li:is([data-status="Late"], [data-status="Half day"]) {
+  background: #e9a93a;
+}
+.day-strip li[data-status="Absent"] {
+  background: #c0392b;
+}
+.day-strip li[data-status="On leave"] {
+  background: #6fa3d6;
+}
+.day-strip li[data-when="today"] {
+  height: 28px;
+  outline: 2px solid var(--primary);
+}
+/* Beside each other when the card is wide: the dial, then the rest. */
+@container (min-width: 620px) {
+  .day-card-main {
+    float: left;
+    width: 46%;
+  }
+  .day-card-side {
+    min-height: 330px;
+    margin: 0 0 0 50%;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .check-in-ticks line {
+    transition: none;
+  }
+}
+
+.check-in-start {
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.check-in-start input {
+  min-height: 38px;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid #b7d1ea;
+  border-radius: 10px;
+  background: #ffffff;
+}
+.check-in-flags {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.4rem;
+}
+.check-in-flags .text-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+.check-in-proofs {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 1rem;
+}
+.check-in-proof {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  margin: 0;
+}
+.check-in-proof > img {
+  width: 100%;
+  border-radius: 14px;
+}
+.check-in-proof figcaption {
+  display: grid;
+  justify-items: start;
+  gap: 0.25rem;
+  font-size: 0.85rem;
+}
+
+/* ---------- Attendance Settings ---------- */
+.hours-school,
+.hours-tools,
+.hours-bulk,
+.hours-people li,
+.rule-switch,
+.rule-number {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+.hours-school {
+  justify-content: space-between;
+  padding: 0.75rem 0.9rem;
+  border-radius: 12px;
+  background: #eef4fa;
+}
+.hours-school small,
+.hours-people small,
+.rule-switch small {
+  display: block;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 500;
+}
+.hours-tools {
+  flex-wrap: wrap;
+  margin-top: 1rem;
+}
+.hours-tools input,
+.rule-number input {
+  min-height: 40px;
+  padding: 0.3rem 0.7rem;
+  border: 1px solid #b7d1ea;
+  border-radius: 10px;
+  background: #ffffff;
+}
+.hours-tools input {
+  flex: 1 1 11rem;
+  min-width: 0;
+}
+.hours-bulk {
+  flex-wrap: wrap;
+  margin-top: 0.75rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+.hours-bulk label,
+.hours-people label {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  min-height: 40px;
+  cursor: pointer;
+}
+.hours-bulk input,
+.hours-people input {
+  flex: none;
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.hours-people {
+  max-height: 30rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+}
+.hours-people li {
+  padding: 0.45rem 0;
+  border-top: 1px solid #dfe9f3;
+}
+.hours-people label {
+  flex: 1;
+  min-width: 0;
+}
+.hours-of {
+  color: var(--muted);
+  font-size: 0.85rem;
+  text-align: right;
+}
+.hours-of[data-own] {
+  color: #1f3047;
+  font-weight: 650;
+}
+.rules-form,
+.rules-form fieldset {
+  display: grid;
+  gap: 1rem;
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+.rules-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
+  gap: 0.9rem;
+}
+.rule-group {
+  display: grid;
+  align-content: start;
+  gap: 0.8rem;
+  min-width: 0;
+  padding: 0.9rem;
+  border: 1px solid #d5e3f0;
+  border-radius: 12px;
+}
+.rule-title {
+  margin: 0;
+}
+.rule-group .pk-segment {
+  justify-self: start;
+}
+.rule-switch {
+  justify-content: space-between;
+  cursor: pointer;
+}
+.rule-switch input {
+  flex: none;
+  position: relative;
+  width: 2.6rem;
+  height: 1.5rem;
+  margin: 0;
+  border-radius: 999px;
+  background: #b4c4d4;
+  appearance: none;
+  cursor: pointer;
+  transition: background 0.15s;
+}
+.rule-switch input::before {
+  content: "";
+  position: absolute;
+  top: 0.2rem;
+  left: 0.2rem;
+  width: 1.1rem;
+  height: 1.1rem;
+  border-radius: 50%;
+  background: #ffffff;
+  transition: transform 0.15s;
+}
+.rule-switch input:checked {
+  background: #1d5fa8;
+}
+.rule-switch input:checked::before {
+  transform: translateX(1.1rem);
+}
+.rule-switch input:focus-visible {
+  outline: 3px solid #6fa3d6;
+  outline-offset: 2px;
+}
+.rule-number {
+  justify-content: space-between;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+.rule-number input {
+  flex: none;
+  width: 6.5rem;
+}
+.rule-number input[type="time"] {
+  width: 8.5rem;
+}
+.rule-group .field-row .rule-number {
+  display: grid;
+  justify-content: stretch;
+  gap: 0.3rem;
+}
+.rule-group .field-row .rule-number input {
+  width: 100%;
+}
+.rule-meal {
+  display: grid;
+  gap: 0.7rem;
+  padding-left: 0.8rem;
+  border-left: 3px solid #d5e3f0;
+}
+.rules-words {
+  padding: 0.85rem 1rem;
+  border-radius: 12px;
+  background: #eef4fa;
+  color: #26405f;
+  font-size: 0.9rem;
+}
+.rules-words ul {
+  display: grid;
+  gap: 0.3rem;
+  margin: 0.45rem 0 0;
+  padding-left: 1.1rem;
+  list-style: disc;
+}
+.recalculated {
+  margin: 0.9rem 0 0.4rem;
+  font-weight: 600;
+}
+.recalculated-to {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem;
+}
+.day-result {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 0.6rem;
+  max-width: 22rem;
+}
+.day-result small {
+  color: var(--muted);
+}
+@media (prefers-reduced-motion: reduce) {
+  .rule-switch input,
+  .rule-switch input::before {
+    transition: none;
+  }
+}
+
+/* ---------- Operations → Attendance: the check-in log ---------- */
+.check-in-log > .pk-note {
+  margin: 0.8rem 1rem;
+}
+.check-in-log-tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin-left: auto;
+}
+.check-in-log-tools :is(select, input) {
+  min-height: 38px;
+  max-width: 100%;
+  padding: 0.3rem 0.6rem;
+  border: 1px solid #b7d1ea;
+  border-radius: 10px;
+  background: #ffffff;
+  font-weight: 600;
+}
+.check-in-log td {
+  vertical-align: top;
+}
+.check-in-log td > b,
+.check-in-log td > small:not(.check-in-log-why),
+.check-in-time {
+  white-space: nowrap;
+}
+.check-in-log-why {
+  display: block;
+  max-width: 20rem;
+  margin-top: 0.25rem;
+}

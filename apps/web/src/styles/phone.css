@@ -1,0 +1,231 @@
+/* ==========================================================================
+   Phones (up to 625px): the Android app (mobile/) and phone browsers.
+   Loaded last. Wider screens never use these rules.
+   ========================================================================== */
+@media (max-width: 625px) {
+  /* Hidden labels inside a scrolling table are positioned against the page.
+     Without a left edge they sit past the screen and widen the whole page. */
+  :is(th, td) .sr-only {
+    left: 0;
+  }
+
+  /* ---------- Public pages: logo and buttons on one line ---------- */
+  .site-nav {
+    gap: 0.6rem;
+  }
+  .site-nav .lb-logo {
+    zoom: 0.7;
+  }
+  .site-nav .brand {
+    flex: none;
+  }
+  .site-nav .button {
+    padding-inline: 0.7rem;
+    font-size: 0.8rem;
+    white-space: nowrap;
+  }
+  .site-nav .card-actions {
+    flex-wrap: nowrap;
+    gap: 0.4rem;
+  }
+  .site-nav .text-link svg {
+    flex: none;
+  }
+
+  /* ---------- Workspace header: one row ---------- */
+  .app-shell .dashboard-header,
+  .app-shell .header-actions {
+    flex-wrap: nowrap;
+  }
+  .app-shell .header-actions {
+    flex: 1;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+  .app-shell .header-actions > .popover,
+  .app-shell .dashboard-header > .icon-button {
+    flex: none;
+  }
+  .app-shell .search-trigger {
+    flex: none;
+  }
+  .app-shell .search-trigger kbd {
+    display: none;
+  }
+  .app-shell .header-actions .context-controls {
+    order: 0;
+    flex: 0 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+  .app-shell .header-actions .context-controls:has(.child-selector) {
+    flex: 1 1 auto;
+  }
+  .app-shell[data-ui="ax"] .dashboard-header .child-selector select {
+    padding-right: 1.5rem;
+    padding-left: 0.5rem;
+    font-size: 0.8rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .app-shell[data-ui="ax"] .dashboard-header .child-selector {
+    flex: 1 1 8rem;
+    max-width: 10rem;
+  }
+  .app-shell[data-ui="ax"]
+    .dashboard-header
+    .school-selector:not(.child-selector) {
+    flex: none;
+  }
+  .app-shell .dashboard-header .school-selector select {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  /* Notifications and profile panels span the screen under the header. */
+  .app-shell .dashboard-header .popover {
+    position: static;
+  }
+  .app-shell .dashboard-header .popover-panel {
+    top: calc(100% + 4px);
+    right: 0.75rem;
+    left: 0.75rem;
+    width: auto;
+    max-height: calc(100dvh - 6rem);
+    overflow-y: auto;
+  }
+
+  /* ---------- Tabs: one row that scrolls sideways ---------- */
+  .app-shell .segmented-tabs {
+    flex-wrap: nowrap;
+    max-width: 100%;
+    overflow: auto hidden;
+    scrollbar-width: none;
+  }
+  .app-shell .segmented-tabs > * {
+    flex: none;
+  }
+
+  /* ---------- Headings with controls: controls drop below the title ---------- */
+  .pk-card-head {
+    flex-wrap: wrap;
+  }
+  .pk-card-titles {
+    flex: 1 1 9.5rem;
+  }
+  .pk-card-actions,
+  .pk-card-actions > .pk-row {
+    max-width: 100%;
+  }
+  .widget-header {
+    flex-wrap: wrap;
+  }
+  .widget-header > div:first-child {
+    flex: 1 1 9.5rem;
+    min-width: 0;
+  }
+  .widget-header .inline-search {
+    flex: 1 1 100%;
+  }
+
+  /* ---------- Rows: pills and buttons wrap under the text ---------- */
+  .pk-list > li,
+  .pk-alert,
+  .pk-contacts li {
+    flex-wrap: wrap;
+  }
+  .pk-list > li > span:not(.pk-pill):not(.pk-avatar):not(.pk-time-badge) {
+    flex: 1 1 10rem;
+  }
+  .pk-alert-copy {
+    flex: 1 1 11rem;
+  }
+  .pk-alert-card {
+    flex-wrap: wrap;
+  }
+  .pk-alert-card > div {
+    flex: 1 1 11rem;
+  }
+  /* Four statuses in a table cell: two by two, so all fit on the screen. */
+  .pk-table td .pk-segment {
+    display: grid;
+    grid-template-columns: repeat(2, max-content);
+    width: max-content;
+  }
+  .pk-table td .pk-segment button {
+    justify-content: center;
+    white-space: nowrap;
+  }
+  /* The banner stacks: its text takes its own height, not a 16rem column. */
+  .app-shell .page-header.page-hero .page-header-copy {
+    flex: none;
+  }
+  /* Alumni pages: cards apart, each tick box beside its label. */
+  .pk-grid-2 {
+    display: grid;
+    gap: 1rem;
+  }
+  .app-shell .pk-form > label.checkbox-label {
+    /* The shared form rule above it stacks every label. */
+    display: flex !important;
+    align-items: flex-start;
+    gap: 0.55rem;
+  }
+  .app-shell .pk-form > label.checkbox-label input {
+    flex: none;
+    width: auto;
+    margin-top: 0.25rem;
+  }
+  .empty-state svg {
+    flex: none;
+  }
+
+  .msg-thread-title {
+    flex: 1 1 9.5rem;
+  }
+  /* Long topic names wrap instead of widening the question card. */
+  .review-list .pill,
+  .question-list .pill {
+    max-width: 100%;
+    white-space: normal;
+  }
+  .option-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* ---------- Charts and tables ---------- */
+  .app-shell[data-ui="ax"] :is(.ax-fee-insights, .ax-exam-insights) {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell[data-ui="ax"] .ax-panel > .ax-simple {
+    display: block;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  /* Keep the last row clear of the floating assistant. */
+  .app-shell:has(.chat-launcher) .dashboard-main {
+    padding-bottom: 6.5rem;
+  }
+}
+
+/* Very small phones (320px) */
+@media (max-width: 345px) {
+  .site-nav .button {
+    white-space: normal;
+  }
+  .app-shell
+    .dashboard-main
+    :is(.academic-workspace, .academic-toolbar, .dash-card),
+  .app-shell .dashboard-main .academic-toolbar label {
+    min-width: 0;
+    max-width: 100%;
+  }
+  .app-shell .academic-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .app-shell .dashboard-main select {
+    max-width: 100%;
+  }
+}

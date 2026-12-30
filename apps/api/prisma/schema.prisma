@@ -153,12 +153,25 @@ model School {
   staffAttendance     StaffAttendance[]
   payslips            Payslip[]
   staffTasks          StaffTask[]
+  campuses            Campus[]
+  checkInSettings     CheckInSettings?
+  teacherHours        TeacherHours[]
+  staffPunches        StaffPunch[]
   // Vendors (books, uniforms…): company details, orders and chat
   vendorProfiles      VendorProfile[]
   vendorOrders        VendorOrder[]
   vendorOrderItems    VendorOrderItem[]
   vendorOrderEvents   VendorOrderEvent[]
   vendorMessages      VendorMessage[]
+  // CRM: the back office of the school's website
+  crmSettings         CrmSettings?
+  crmSiteKeys         CrmSiteKey[]
+  crmContacts         CrmContact[]
+  crmLeads            CrmLead[]
+  crmActivities       CrmActivity[]
+  crmConsents         CrmConsent[]
+  crmSubscribers      CrmSubscriber[]
+  crmJobs             CrmJob[]
   alumniPosts         AlumniPost[]
   alumniOpportunities AlumniOpportunity[]
 }
@@ -267,6 +280,8 @@ model SchoolMembership {
   staffProfile            StaffProfile?                 @relation("StaffMember")
   staffAttendance         StaffAttendance[]             @relation("StaffAttendanceMember")
   staffMarksGiven         StaffAttendance[]             @relation("StaffAttendanceMarker")
+  staffPunches            StaffPunch[]                  @relation("StaffPunchMember")
+  teacherHours            TeacherHours?                 @relation("TeacherHoursMember")
   payslips                Payslip[]                     @relation("PayslipMember")
   tasksAssigned           StaffTask[]                   @relation("StaffTaskAssignee")
   tasksCreated            StaffTask[]                   @relation("StaffTaskCreator")
@@ -276,6 +291,12 @@ model SchoolMembership {
   vendorOrdersPlaced      VendorOrder[]                 @relation("VendorOrderCreator")
   vendorOrderUpdates      VendorOrderEvent[]            @relation("VendorOrderEventAuthor")
   vendorMessagesSent      VendorMessage[]               @relation("VendorMessageSender")
+  // CRM
+  crmSiteKeysCreated      CrmSiteKey[]                  @relation("CrmSiteKeyCreator")
+  crmContactsOwned        CrmContact[]                  @relation("CrmContactOwner")
+  crmLeadsOwned           CrmLead[]                     @relation("CrmLeadOwner")
+  crmLeadsCreated         CrmLead[]                     @relation("CrmLeadCreator")
+  crmActivities           CrmActivity[]                 @relation("CrmActivityAuthor")
 
   @@unique([schoolId, id])
   @@unique([schoolId, userId])
@@ -2104,7 +2125,14 @@ model StaffAttendance {
   checkIn              String            @default("") @db.VarChar(5)
   checkOut             String            @default("") @db.VarChar(5)
   note                 String            @default("") @db.VarChar(200)
-  /// Who saved it last; the staff member themselves for a check-in.
+  /// What the rules made of the day. Whole rupees; overtime in days.
+  lateCut              Int               @default(0)
+  earlyCut             Int               @default(0)
+  overtime             Float             @default(0)
+  meals                Int               @default(0)
+  reason               String            @default("") @db.VarChar(200)
+  /// Who decided it: the person themselves for a check-in judged by the
+  /// rules, else the office. The rules never change what the office decided.
   markedByMembershipId String?           @db.Uuid
   school               School            @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
   member               SchoolMembership  @relation("StaffAttendanceMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
@@ -2114,6 +2142,95 @@ model StaffAttendance {
 
   @@unique([schoolId, membershipId, date])
   @@index([schoolId, date])
+}
+
+/// A place staff and teachers may check in: a circle on the map
+/// (check-in-rules.ts). With none set, location isn't checked.
+model Campus {
+  id        String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId  String   @db.Uuid
+  name      String   @db.VarChar(80)
+  latitude  Float
+  longitude Float
+  /// Metres from the centre.
+  radius    Int
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+}
+
+/// The school's attendance rules (day-rules.ts): hours, late and early cuts,
+/// half days, overtime and meals. Set in Administration → Attendance Settings.
+model CheckInSettings {
+  schoolId  String   @id @db.Uuid
+  rules     Json     @default("{}")
+  school    School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime @updatedAt @db.Timestamptz(3)
+}
+
+/// A teacher's own hours, when they differ from the school's. Support staff
+/// have theirs on StaffProfile.
+model TeacherHours {
+  schoolId     String           @db.Uuid
+  membershipId String           @db.Uuid
+  start        String           @db.VarChar(5)
+  end          String           @db.VarChar(5)
+  school       School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member       SchoolMembership @relation("TeacherHoursMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, membershipId])
+}
+
+/// The proof behind a self check-in or check-out: when, where and a selfie.
+/// StaffAttendance holds the day's result, which the office may correct.
+model StaffPunch {
+  id           String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId     String           @db.Uuid
+  membershipId String           @db.Uuid
+  date         DateTime         @db.Date
+  /// in or out.
+  kind         String           @db.VarChar(3)
+  /// "HH:mm" school time.
+  time         String           @db.VarChar(5)
+  latitude     Float?
+  longitude    Float?
+  /// The phone's own error estimate, in metres.
+  accuracy     Int?
+  /// Metres from the campus centre; null when no campus was set.
+  distance     Int?
+  campusName   String           @default("") @db.VarChar(80)
+  /// The phone reported a fake-location app: accepted, flagged to the office.
+  mocked       Boolean          @default(false)
+  school       School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member       SchoolMembership @relation("StaffPunchMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  photo        StaffPunchPhoto?
+  createdAt    DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime         @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, membershipId, date, kind])
+  @@index([schoolId, date])
+}
+
+/// The selfie, private to the office and the person (served only inside
+/// authenticated API responses). Deleted after 90 days.
+model StaffPunchPhoto {
+  schoolId  String     @db.Uuid
+  punchId   String     @db.Uuid
+  /// data:image/<png|jpeg|webp>;base64,… (validated; at most 200 KB).
+  data      String
+  bytes     Int
+  punch     StaffPunch @relation(fields: [schoolId, punchId], references: [schoolId, id], onDelete: Cascade, onUpdate: Restrict)
+  createdAt DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@id([schoolId, punchId])
+  @@index([schoolId, createdAt])
 }
 
 /// A month's pay for a member of support staff. Generated as a Draft from the
@@ -2128,6 +2245,10 @@ model Payslip {
   basic        Int
   allowances   Int              @default(0)
   deductions   Int              @default(0)
+  /// Late and early cuts, part of the deductions when it was generated.
+  cuts         Int              @default(0)
+  /// Overtime days and meal money, on top of the salary.
+  extras       Int              @default(0)
   net          Int
   /// Days in the month, days present (Present or Late), half days and absences.
   workingDays  Int
@@ -2188,27 +2309,27 @@ model StaffTask {
 /// MembershipRole of the built-in "vendor" role. The row also carries the
 /// school-vendor conversation's state, so lists and badges never count messages.
 model VendorProfile {
-  id                    String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  schoolId              String             @db.Uuid
-  membershipId          String             @db.Uuid
-  company               String             @db.VarChar(120)
+  id                    String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId              String           @db.Uuid
+  membershipId          String           @db.Uuid
+  company               String           @db.VarChar(120)
   /// What they supply: Books, Uniforms, Stationery… (free text, suggested in the app).
-  category              String             @db.VarChar(60)
-  address               String             @default("") @db.VarChar(300)
-  gstin                 String             @default("") @db.VarChar(15)
-  lastMessageAt         DateTime?          @db.Timestamptz(3)
+  category              String           @db.VarChar(60)
+  address               String           @default("") @db.VarChar(300)
+  gstin                 String           @default("") @db.VarChar(15)
+  lastMessageAt         DateTime?        @db.Timestamptz(3)
   /// The start of the latest message, for the conversation list.
-  lastMessageText       String             @default("") @db.VarChar(140)
-  lastMessageFromVendor Boolean            @default(false)
+  lastMessageText       String           @default("") @db.VarChar(140)
+  lastMessageFromVendor Boolean          @default(false)
   /// Messages the other side sent that this side hasn't opened yet.
-  unreadBySchool        Int                @default(0)
-  unreadByVendor        Int                @default(0)
-  school                School             @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
-  member                SchoolMembership   @relation("VendorMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  unreadBySchool        Int              @default(0)
+  unreadByVendor        Int              @default(0)
+  school                School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  member                SchoolMembership @relation("VendorMember", fields: [schoolId, membershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
   orders                VendorOrder[]
   messages              VendorMessage[]
-  createdAt             DateTime           @default(now()) @db.Timestamptz(3)
-  updatedAt             DateTime           @updatedAt @db.Timestamptz(3)
+  createdAt             DateTime         @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime         @updatedAt @db.Timestamptz(3)
 
   @@unique([schoolId, id])
   @@unique([schoolId, membershipId])
@@ -2309,4 +2430,220 @@ model VendorMessage {
   createdAt          DateTime         @default(now()) @db.Timestamptz(3)
 
   @@index([schoolId, vendorMembershipId, seq])
+}
+
+// ---------- CRM: the back office of the school's public website ----------
+
+/// One school's CRM settings. Created with defaults on first use.
+model CrmSettings {
+  id           String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId     String   @unique @db.Uuid
+  /// The school's public website, e.g. https://oakandivy.in. Email links point here.
+  websiteUrl   String   @default("") @db.VarChar(200)
+  /// soft-launch | revealed | registration-open (enforced by the server).
+  releaseStage String   @default("soft-launch") @db.VarChar(20)
+  intakeOpen   Boolean  @default(false)
+  contactHours String   @default("") @db.VarChar(120)
+  /// The name parents see in emails, e.g. "Oak & Ivy".
+  brandName    String   @default("") @db.VarChar(60)
+  senderName   String   @default("") @db.VarChar(60)
+  senderEmail  String   @default("") @db.VarChar(254)
+  replyTo      String   @default("") @db.VarChar(254)
+  /// Email wording by key: { subject, body, approved }.
+  emails       Json     @default("{}")
+  /// Signs unsubscribe links (base64url, 32 random bytes). Never sent out.
+  linkKey      String   @db.VarChar(64)
+  school       School   @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt    DateTime @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime @updatedAt @db.Timestamptz(3)
+}
+
+/// A key the school's website server sends in X-Site-Key. Only its hash is kept.
+model CrmSiteKey {
+  id                    String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId              String           @db.Uuid
+  label                 String           @db.VarChar(60)
+  /// The first characters, to tell keys apart on screen.
+  prefix                String           @db.VarChar(12)
+  keyHash               String           @unique @db.VarChar(64)
+  createdByMembershipId String           @db.Uuid
+  lastUsedAt            DateTime?        @db.Timestamptz(3)
+  revokedAt             DateTime?        @db.Timestamptz(3)
+  school                School           @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy             SchoolMembership @relation("CrmSiteKeyCreator", fields: [schoolId, createdByMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt             DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+}
+
+/// An adult who contacted the school (a parent, usually). Matched on email or phone.
+model CrmContact {
+  id                String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId          String            @db.Uuid
+  name              String            @default("") @db.VarChar(120)
+  /// Lower-case, trimmed. Unique per school when set.
+  email             String?           @db.VarChar(254)
+  /// Digits with country code, e.g. 919876543210.
+  phone             String?           @db.VarChar(20)
+  /// email | phone | whatsapp
+  preferredChannel  String            @default("email") @db.VarChar(10)
+  ownerMembershipId String?           @db.Uuid
+  /// Email and phone matched two different contacts: staff decide.
+  needsReview       Boolean           @default(false)
+  reviewNote        String            @default("") @db.VarChar(300)
+  school            School            @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  owner             SchoolMembership? @relation("CrmContactOwner", fields: [schoolId, ownerMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  leads             CrmLead[]
+  activities        CrmActivity[]
+  consents          CrmConsent[]
+  subscriber        CrmSubscriber?
+  createdAt         DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, email])
+  @@index([schoolId, phone])
+}
+
+/// Something a contact wants from the school (a visit, a call, a question).
+model CrmLead {
+  id                    String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId              String            @db.Uuid
+  contactId             String            @db.Uuid
+  /// visit | callback | question | phone | walk-in | other
+  intent                String            @db.VarChar(20)
+  programme             String            @default("") @db.VarChar(80)
+  /// The child's age band, e.g. "2-3 years". Never a name or birth date.
+  ageBand               String            @default("") @db.VarChar(30)
+  page                  String            @default("") @db.VarChar(200)
+  /// website | phone | walk-in | referral | social | event | other
+  source                String            @db.VarChar(20)
+  campaign              String            @default("") @db.VarChar(80)
+  stage                 String            @default("New") @db.VarChar(30)
+  ownerMembershipId     String?           @db.Uuid
+  nextAction            String            @default("") @db.VarChar(200)
+  nextActionDue         DateTime?         @db.Timestamptz(3)
+  createdByMembershipId String?           @db.Uuid
+  lastActivityAt        DateTime          @default(now()) @db.Timestamptz(3)
+  school                School            @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  contact               CrmContact        @relation(fields: [schoolId, contactId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  owner                 SchoolMembership? @relation("CrmLeadOwner", fields: [schoolId, ownerMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdBy             SchoolMembership? @relation("CrmLeadCreator", fields: [schoolId, createdByMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  activities            CrmActivity[]
+  createdAt             DateTime          @default(now()) @db.Timestamptz(3)
+  updatedAt             DateTime          @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@index([schoolId, stage, nextActionDue])
+  @@index([schoolId, contactId])
+}
+
+/// The timeline: added to, never changed (a database trigger refuses updates).
+model CrmActivity {
+  id                 String            @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  seq                Int               @default(autoincrement())
+  schoolId           String            @db.Uuid
+  contactId          String            @db.Uuid
+  leadId             String?           @db.Uuid
+  /// form | call | note | stage | assigned | email | subscriber | review | created
+  kind               String            @db.VarChar(20)
+  body               String            @default("") @db.VarChar(2000)
+  authorMembershipId String?           @db.Uuid
+  school             School            @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  contact            CrmContact        @relation(fields: [schoolId, contactId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  lead               CrmLead?          @relation(fields: [schoolId, leadId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  author             SchoolMembership? @relation("CrmActivityAuthor", fields: [schoolId, authorMembershipId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt          DateTime          @default(now()) @db.Timestamptz(3)
+
+  @@index([schoolId, contactId, seq])
+  @@index([schoolId, leadId, seq])
+}
+
+/// Permission to contact someone for one purpose, with the wording version they saw.
+model CrmConsent {
+  id           String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId     String     @db.Uuid
+  contactId    String     @db.Uuid
+  /// newsletter (phase 1)
+  purpose      String     @db.VarChar(20)
+  channel      String     @default("email") @db.VarChar(10)
+  /// The wording version shown, e.g. "newsletter-v1".
+  version      String     @db.VarChar(40)
+  source       String     @default("") @db.VarChar(60)
+  requestedAt  DateTime   @default(now()) @db.Timestamptz(3)
+  /// Set when the person confirms (double opt-in).
+  grantedAt    DateTime?  @db.Timestamptz(3)
+  withdrawnAt  DateTime?  @db.Timestamptz(3)
+  /// link | one-click | staff
+  withdrawnVia String     @default("") @db.VarChar(20)
+  school       School     @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  contact      CrmContact @relation(fields: [schoolId, contactId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+
+  @@index([schoolId, contactId, requestedAt])
+}
+
+/// A newsletter subscriber. Not a sales lead: its status is separate from any lead's stage.
+model CrmSubscriber {
+  id                String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId          String     @db.Uuid
+  contactId         String     @db.Uuid
+  email             String     @db.VarChar(254)
+  firstName         String     @default("") @db.VarChar(60)
+  /// pending | confirmed | unsubscribed | bounced
+  status            String     @default("pending") @db.VarChar(20)
+  source            String     @default("") @db.VarChar(60)
+  noticeVersion     String     @default("") @db.VarChar(40)
+  /// sha256 of the single-use confirmation token (the email holds the token).
+  confirmTokenHash  String?    @unique @db.VarChar(64)
+  confirmExpiresAt  DateTime?  @db.Timestamptz(3)
+  confirmUsedAt     DateTime?  @db.Timestamptz(3)
+  confirmSentAt     DateTime?  @db.Timestamptz(3)
+  /// Confirmation emails sent since `confirmCountSince` (a resend limit).
+  confirmSends      Int        @default(0)
+  confirmCountSince DateTime?  @db.Timestamptz(3)
+  /// Counts each confirmed subscription, so a re-subscriber gets a new series of emails.
+  series            Int        @default(0)
+  confirmedAt       DateTime?  @db.Timestamptz(3)
+  unsubscribedAt    DateTime?  @db.Timestamptz(3)
+  bouncedAt         DateTime?  @db.Timestamptz(3)
+  bounceNote        String     @default("") @db.VarChar(300)
+  school            School     @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  contact           CrmContact @relation(fields: [schoolId, contactId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  jobs              CrmJob[]
+  createdAt         DateTime   @default(now()) @db.Timestamptz(3)
+  updatedAt         DateTime   @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, id])
+  @@unique([schoolId, email])
+  @@unique([schoolId, contactId])
+  @@index([schoolId, status])
+}
+
+/// A scheduled email. `uniqueKey` stops the same email being queued twice.
+model CrmJob {
+  id           String         @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  schoolId     String         @db.Uuid
+  subscriberId String?        @db.Uuid
+  /// The email's wording key: confirm | welcome | day3 | day7
+  template     String         @db.VarChar(30)
+  uniqueKey    String         @db.VarChar(120)
+  dueAt        DateTime       @db.Timestamptz(3)
+  /// queued | sending | sent | failed | cancelled | unknown
+  status       String         @default("queued") @db.VarChar(20)
+  attempts     Int            @default(0)
+  /// Why a queued job is waiting, e.g. "Waiting for approved wording".
+  waitingFor   String         @default("") @db.VarChar(120)
+  lastError    String         @default("") @db.VarChar(300)
+  lockedUntil  DateTime?      @db.Timestamptz(3)
+  sentAt       DateTime?      @db.Timestamptz(3)
+  /// Development without SMTP: printed to the API log, not delivered.
+  logged       Boolean        @default(false)
+  school       School         @relation(fields: [schoolId], references: [id], onDelete: Restrict, onUpdate: Restrict)
+  subscriber   CrmSubscriber? @relation(fields: [schoolId, subscriberId], references: [schoolId, id], onDelete: Restrict, onUpdate: Restrict)
+  createdAt    DateTime       @default(now()) @db.Timestamptz(3)
+  updatedAt    DateTime       @updatedAt @db.Timestamptz(3)
+
+  @@unique([schoolId, uniqueKey])
+  @@index([status, dueAt])
+  @@index([schoolId, subscriberId])
 }

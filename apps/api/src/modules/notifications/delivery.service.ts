@@ -9,6 +9,27 @@ export interface OutgoingEmail {
   text: string;
 }
 
+/** An email with an HTML part, its own sender and extra headers. */
+export interface RichEmail extends OutgoingEmail {
+  html?: string;
+  /** "Name <address>"; the default sender when left out. */
+  from?: string;
+  replyTo?: string;
+  headers?: Record<string, string>;
+}
+
+/**
+ * What happened to one email. `logged`: printed to the console because SMTP
+ * isn't set up (development only). `permanent`: the server refused it for
+ * good (a 5xx reply), so retrying won't help.
+ */
+export interface DeliveryResult {
+  sent: boolean;
+  logged: boolean;
+  permanent: boolean;
+  error?: string;
+}
+
 export interface OutgoingSms {
   to: string;
   text: string;
@@ -82,6 +103,57 @@ export class DeliveryService {
         error instanceof Error ? error.message : undefined,
       );
       return false;
+    }
+  }
+
+  /**
+   * Sends one email and says exactly what happened, for callers that retry
+   * and record failures (the CRM's email queue). Never throws.
+   */
+  async deliverEmail(message: RichEmail): Promise<DeliveryResult> {
+    if (!this.transport) {
+      if (this.isProduction) {
+        this.logger.error("Email not sent: SMTP is not configured.");
+        return {
+          sent: false,
+          logged: false,
+          permanent: false,
+          error: "Email sending is not configured.",
+        };
+      }
+      this.logger.warn(
+        "[dev email, SMTP not configured] From: " +
+          (message.from || this.mail.from) +
+          " | To: " +
+          message.to +
+          " | " +
+          message.subject +
+          " | " +
+          message.text,
+      );
+      return { sent: true, logged: true, permanent: false };
+    }
+    try {
+      await this.transport.sendMail({
+        from: message.from || this.mail.from,
+        to: message.to,
+        replyTo: message.replyTo || undefined,
+        subject: message.subject,
+        text: message.text,
+        html: message.html,
+        headers: message.headers,
+      });
+      return { sent: true, logged: false, permanent: false };
+    } catch (error) {
+      const code = Number((error as { responseCode?: number }).responseCode);
+      const permanent = code >= 500 && code < 600;
+      // The reason only: the address stays out of the log.
+      const reason = (
+        (Number.isFinite(code) ? "SMTP " + code + ": " : "") +
+        (error instanceof Error ? error.message : "unknown error")
+      ).slice(0, 500);
+      this.logger.error("An email could not be sent. " + reason);
+      return { sent: false, logged: false, permanent, error: reason };
     }
   }
 

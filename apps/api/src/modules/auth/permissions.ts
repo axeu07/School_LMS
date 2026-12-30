@@ -71,6 +71,10 @@ export const permissionCatalog = {
   // Vendors (books, uniforms, stationery…)
   "vendors.manage": "Add vendors, place and track orders, and message vendors",
   "vendors.self": "See and update your own orders, and message the school",
+  // CRM: the school website's enquiries, leads and newsletter
+  "crm.read": "View website enquiries, leads and newsletter subscribers",
+  "crm.manage": "Add, assign and follow up leads; manage subscribers",
+  "crm.settings": "Change website settings and create or revoke site keys",
 } as const;
 
 export type PermissionCode = keyof typeof permissionCatalog;

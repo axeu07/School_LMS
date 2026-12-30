@@ -1,0 +1,9 @@
+{
+  "appId": "com.lessonbox.app",
+  "appName": "LessonBox",
+  "webDir": "www",
+  "backgroundColor": "#FFFFFF",
+  "plugins": {
+    "SystemBars": { "style": "LIGHT" }
+  }
+}

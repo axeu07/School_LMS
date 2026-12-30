@@ -180,6 +180,10 @@
   font-weight: 600;
   color: var(--oi-deep);
 }
+/* "… is safely in school" sits on a dark card. */
+.app-shell[data-theme="oak-ivy"] .pk-today h2 {
+  color: #ffffff;
+}
 .app-shell[data-theme="oak-ivy"] :focus-visible,
 .auth-page[data-theme="oak-ivy"] :focus-visible {
   outline: 2px solid var(--oi-cobalt);

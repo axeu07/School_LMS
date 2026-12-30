@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">LessonBox</string>
+    <string name="title_activity_main">LessonBox</string>
+    <string name="package_name">com.lessonbox.app</string>
+    <string name="custom_url_scheme">com.lessonbox.app</string>
+</resources>

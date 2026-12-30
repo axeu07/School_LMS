@@ -41,6 +41,14 @@ export type StaffMark = {
   checkIn: string;
   checkOut: string;
   note: string;
+  /** What the attendance rules made of the day (care/day-rules.ts). */
+  lateCut?: number;
+  earlyCut?: number;
+  overtime?: number;
+  meals?: number;
+  reason?: string;
+  /** Decided by the rules from their own check-in, not by the office. */
+  self?: boolean;
 };
 
 export type Payslip = {
@@ -52,6 +60,10 @@ export type Payslip = {
   basic: number;
   allowances: number;
   deductions: number;
+  /** Late and early cuts, part of the deductions. */
+  cuts?: number;
+  /** Overtime days and meal money, on top of the salary. */
+  extras?: number;
   net: number;
   workingDays: number;
   presentDays: number;
@@ -120,8 +132,6 @@ export const staffServer = {
     >[],
     at: { month?: string },
   ) => store.run("/attendance" + query(at), "POST", { date, marks }),
-  checkIn: (action: "in" | "out", at: { month?: string }) =>
-    store.run("/check-in" + query(at), "POST", { action }),
   generate: (month: string) => store.run("/payroll", "POST", { month }),
   adjust: (
     id: string,

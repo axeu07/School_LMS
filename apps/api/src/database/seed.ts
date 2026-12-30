@@ -10,7 +10,17 @@ import {
   rolePermissions,
   schoolRoles,
 } from "../modules/auth/permissions";
+import { demoSchoolModulesOn } from "../modules/platform/lms/product-model";
 import { demoPassword, platformOwner, seedSchools } from "./seed-data";
+
+/** Modules a demo school shows besides its product's (e.g. the CRM samples). */
+function demoSwitches(slug: string) {
+  const extra =
+    demoSchoolModulesOn[slug as keyof typeof demoSchoolModulesOn] ?? [];
+  return extra.length
+    ? Object.fromEntries(extra.map((key) => [key, true]))
+    : Prisma.DbNull;
+}
 
 /**
  * Seeds permissions, roles, the demo schools and the demo accounts.
@@ -102,10 +112,10 @@ async function main() {
         plan: source.plan,
         status: source.status,
         featureOverrides: source.featureOverrides ?? {},
-        // The demo school's product, with its defaults (no stored module
-        // or experience choices), as the browser demo shows it.
+        // The demo school's product, with its defaults (no other stored
+        // module or experience choices), as the browser demo shows it.
         productType: source.productType,
-        moduleSwitches: Prisma.DbNull,
+        moduleSwitches: demoSwitches(source.slug),
         experience: Prisma.DbNull,
         // Demo schools keep their records in the browser demo only.
         isDemo: true,

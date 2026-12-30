@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { Pencil, Plus, Printer } from "lucide-react";
+import { printPage } from "@/services/android-app";
 import { activeAllocations } from "@/services/assignment-model";
 import { attendanceRoster } from "@/services/attendance-model";
 import { sectionLabel, subjectName } from "@/services/insights";
@@ -40,7 +41,7 @@ import { roleHref } from "../navigation";
 import { SectionCard } from "../page-header";
 
 function printReport() {
-  window.print();
+  printPage();
 }
 
 /* ======================= School Admin ======================= */

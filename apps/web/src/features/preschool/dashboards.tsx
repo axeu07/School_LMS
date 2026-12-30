@@ -45,6 +45,7 @@ import {
 import { greetingFor, relativeDay } from "@/features/demo/dashboard/metrics";
 import type { DashboardSources } from "@/features/demo/dashboard/use-dashboard";
 import { formatDate } from "@/features/demo/format";
+import { MyDayCard } from "@/features/staff/day-card";
 import { moodOf } from "./daily-diary";
 import { TransportMap } from "./transport";
 import { friendlyTime } from "./ui";
@@ -495,6 +496,7 @@ export function PreschoolTeacherDashboard({
           />
         }
       />
+      <MyDayCard href={href("my-attendance")} />
       <KpiGrid
         items={[
           {

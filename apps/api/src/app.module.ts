@@ -33,6 +33,7 @@ import { TransportModule } from "./modules/transport/transport.module";
 import { AlumniModule } from "./modules/alumni/alumni.module";
 import { StaffModule } from "./modules/staff/staff.module";
 import { VendorsModule } from "./modules/vendors/vendors.module";
+import { CrmModule } from "./modules/crm/crm.module";
 
 @Module({
   imports: [
@@ -86,6 +87,7 @@ import { VendorsModule } from "./modules/vendors/vendors.module";
     StaffModule,
     // Vendors: orders and the live chat with the school office
     VendorsModule,
+    CrmModule,
   ],
   controllers: [HealthController, AuditController],
   providers: [

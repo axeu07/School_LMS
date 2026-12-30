@@ -1,5 +1,6 @@
 import type { Session } from "@/services/auth-model";
 import {
+  demoSchoolModulesOn,
   demoSchoolProducts,
   moduleOnByDefault,
   productCatalog,
@@ -43,7 +44,9 @@ export function demoView(
   const defaults = productCatalog[product];
   return {
     product,
-    moduleOn: (key) => moduleOnByDefault(key, product),
+    moduleOn: (key) =>
+      !!demoSchoolModulesOn[school as SchoolId]?.includes(key) ||
+      moduleOnByDefault(key, product),
     signInRoles: defaults.signInRoles,
     dashboard: defaults.dashboard,
     preschool: defaults.dashboard === "preschool",

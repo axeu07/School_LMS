@@ -62,6 +62,10 @@ export const moduleCatalog = {
   // Phase 4C: the alumni portal and the Alumni & Community pages. Exits and
   // graduations are People actions and work with this module off.
   alumni: { label: "Alumni and community" },
+  // The back office of the school's public website: enquiries, leads and
+  // the newsletter (modules/crm). Off for every product until the Super
+  // Admin switches it on for a school.
+  crm: { label: "CRM and website", custom: true },
 } as const satisfies Record<
   string,
   {

@@ -13,6 +13,7 @@ import {
   ShieldCheck,
   Trash2,
 } from "lucide-react";
+import { printPage } from "@/services/android-app";
 import { localCalendarDate } from "@/services/assignment-model";
 import { sectionLabel } from "@/services/insights";
 import { currentEnrollment } from "@/services/academic-model";
@@ -270,7 +271,7 @@ function ReceiptDialog({
             <button
               type="button"
               className="button button-primary"
-              onClick={() => window.print()}
+              onClick={printPage}
             >
               <Printer size={15} aria-hidden="true" />
               Print / save PDF

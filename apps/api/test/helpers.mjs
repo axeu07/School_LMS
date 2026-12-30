@@ -28,11 +28,18 @@ export async function startApi() {
     outbox.push({ channel: "email", ...message });
     return true;
   };
+  delivery.deliverEmail = async (message) => {
+    outbox.push({ channel: "email", ...message });
+    return { sent: true, logged: false, permanent: false };
+  };
   const base = (await app.getUrl()).replace("[::1]", "127.0.0.1") + "/api";
 
   /** Sends a request. Pass `cookie` to send the refresh cookie. */
-  async function call(path, { method = "GET", body, token, cookie } = {}) {
-    const headers = {};
+  async function call(
+    path,
+    { method = "GET", body, token, cookie, headers: extra } = {},
+  ) {
+    const headers = { ...extra };
     if (body !== undefined) headers["content-type"] = "application/json";
     if (token) headers.authorization = "Bearer " + token;
     if (cookie) headers.cookie = cookie;

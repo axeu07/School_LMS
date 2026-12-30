@@ -59,6 +59,7 @@ const pages: Record<string, IconName> = {
   // Support staff
   "support-staff": "user",
   "staff-attendance": "attend",
+  "attendance-settings": "attend",
   payroll: "rupee",
   tasks: "ok",
   "staff-tasks": "ok",
@@ -68,6 +69,11 @@ const pages: Record<string, IconName> = {
   vendors: "class",
   "vendor-orders": "box",
   "vendor-messages": "chat",
+  // CRM
+  "crm-overview": "chart",
+  "crm-leads": "spark",
+  "crm-newsletter": "mail",
+  "crm-settings": "sliders",
 };
 
 const groups: Record<string, IconName> = {
@@ -78,6 +84,7 @@ const groups: Record<string, IconName> = {
   Staff: "user",
   Tasks: "ok",
   Vendors: "box",
+  CRM: "spark",
   Operations: "attend",
   Finance: "wallet",
   Insights: "chart",

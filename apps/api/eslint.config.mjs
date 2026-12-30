@@ -21,6 +21,13 @@ export default tseslint.config(
     },
   },
   {
+    // Local data scripts (ES modules run with node).
+    files: ["scripts/**/*.mjs"],
+    languageOptions: {
+      globals: { process: "readonly", console: "readonly", URL: "readonly" },
+    },
+  },
+  {
     // Maintenance scripts: plain CommonJS run with node.
     files: ["scripts/**/*.js"],
     languageOptions: {

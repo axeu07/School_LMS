@@ -93,15 +93,23 @@ export const sectionPermissions: Record<string, string[]> = {
   // Support staff
   "support-staff": ["staff.read", "staff.manage", "payroll.manage"],
   "staff-attendance": ["staff.manage"],
+  "attendance-settings": ["staff.manage"],
   payroll: ["payroll.manage"],
   "staff-tasks": ["staff.read"],
   tasks: ["staff.self"],
   "my-attendance": ["staff.self"],
+  // Every teacher checks in, whatever their custom role allows.
+  "teacher/my-attendance": [],
   payslips: ["staff.self"],
   // Vendors
   vendors: ["vendors.manage"],
   "vendor-orders": ["vendors.manage", "vendors.self"],
   "vendor-messages": ["vendors.manage", "vendors.self"],
+  // CRM
+  "crm-overview": ["crm.read"],
+  "crm-leads": ["crm.read"],
+  "crm-newsletter": ["crm.read"],
+  "crm-settings": ["crm.settings"],
 };
 
 /** Whether this workspace's custom role holds a permission that opens the page. */
@@ -114,7 +122,9 @@ export function useSectionPermitted(role: DemoRole) {
   return (slug: string) => {
     const needed =
       sectionPermissions[role + "/" + slug] ?? sectionPermissions[slug];
-    return !custom || !needed || needed.some((code) => custom.includes(code));
+    return (
+      !custom || !needed?.length || needed.some((code) => custom.includes(code))
+    );
   };
 }
 
@@ -208,6 +218,7 @@ export const serverReadySections = new Set([
   // Support staff (modules/staff on the server)
   "support-staff",
   "staff-attendance",
+  "attendance-settings",
   "payroll",
   "staff-tasks",
   "tasks",
@@ -217,6 +228,11 @@ export const serverReadySections = new Set([
   "vendors",
   "vendor-orders",
   "vendor-messages",
+  // CRM (modules/crm on the server)
+  "crm-overview",
+  "crm-leads",
+  "crm-newsletter",
+  "crm-settings",
 ]);
 
 /** True in a signed-in client school, whose records live on the server. */

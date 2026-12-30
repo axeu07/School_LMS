@@ -35,6 +35,12 @@ export const careModules = [
 ] as const;
 export type CareModule = (typeof careModules)[number];
 
+/**
+ * Modules no product switches on by itself: the Super Admin opts each
+ * school in (the CRM, which needs the school's website connected).
+ */
+export const optInModules = ["crm"] as const;
+
 export const productCatalog = {
   school: {
     label: "School LMS",
@@ -96,6 +102,14 @@ export const demoSchoolProducts: Record<SchoolId, ProductType> = {
 };
 
 /**
+ * Modules a demo school shows on top of its product's defaults, with
+ * read-only sample records: the Oak & Ivy Demo shows the CRM.
+ */
+export const demoSchoolModulesOn: Partial<Record<SchoolId, string[]>> = {
+  westfield: ["crm"],
+};
+
+/**
  * Whether a module is on by default for a product: off when the product
  * switches it off, care modules only when the product switches them on,
  * everything else on. (The API's `defaultOn` applies the same rules to its
@@ -104,6 +118,7 @@ export const demoSchoolProducts: Record<SchoolId, ProductType> = {
 export function moduleOnByDefault(key: string, product: unknown) {
   const defaults = productCatalog[productOf(product)];
   if ((defaults.modulesOff as readonly string[]).includes(key)) return false;
+  if ((optInModules as readonly string[]).includes(key)) return false;
   if ((careModules as readonly string[]).includes(key))
     return (defaults.modulesOn as readonly string[]).includes(key);
   return true;
