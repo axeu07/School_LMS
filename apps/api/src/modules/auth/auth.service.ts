@@ -52,6 +52,7 @@ import {
 } from "./password";
 import { normalizePhone } from "./phone";
 import { SessionsService } from "./sessions.service";
+import { SmsOtpService } from "./sms-otp";
 import { codeDigest, newCode, sameHex } from "./tokens";
 
 const accountSelect = {
@@ -205,6 +206,7 @@ export class AuthService {
     private readonly delivery: DeliveryService,
     private readonly audit: AuditService,
     config: ConfigService,
+    private readonly smsOtp: SmsOtpService,
   ) {
     this.secret = config.getOrThrow<AuthConfiguration>("auth").secret;
     const api = config.getOrThrow<ApiConfiguration>("api");
@@ -812,10 +814,7 @@ export class AuthService {
     channel: "email" | "phone",
     to: string,
   ): Promise<boolean> {
-    const purpose = channel === "email" ? "CONTACT_EMAIL" : "CONTACT_PHONE";
-    const code = await this.issueCode(userId, school.id, purpose);
-    if (!code) return false;
-    const text =
+    const text = (code: string) =>
       "Your LessonBox code " +
       code +
       " confirms this " +
@@ -825,13 +824,15 @@ export class AuthService {
       " alumni profile. It expires in " +
       authPolicy.codeMinutes +
       " minutes.";
-    if (channel === "email")
-      this.delivery.queueEmail({
-        to,
-        subject: "Confirm your email for " + school.name + " alumni",
-        text,
-      });
-    else this.delivery.queueSms({ to, text });
+    if (channel === "phone")
+      return this.textCode(userId, school.id, "CONTACT_PHONE", to, text);
+    const code = await this.issueCode(userId, school.id, "CONTACT_EMAIL");
+    if (!code) return false;
+    this.delivery.queueEmail({
+      to,
+      subject: "Confirm your email for " + school.name + " alumni",
+      text: text(code),
+    });
     return true;
   }
 
@@ -959,20 +960,18 @@ export class AuthService {
   async requestOtp(dto: OtpRequestDto, meta: RequestMeta) {
     const parent = await this.findParentByPhone(dto.schoolCode, dto.phone);
     if (parent) {
-      const code = await this.issueCode(
+      const sent = await this.textCode(
         parent.userId,
         parent.schoolId,
         "SIGN_IN_OTP",
+        parent.phone,
+        (code) =>
+          code +
+          " is your LessonBox sign-in code. It expires in " +
+          authPolicy.codeMinutes +
+          " minutes. Don't share it with anyone.",
       );
-      if (code) {
-        this.delivery.queueSms({
-          to: parent.phone,
-          text:
-            code +
-            " is your LessonBox sign-in code. It expires in " +
-            authPolicy.codeMinutes +
-            " minutes. Don't share it with anyone.",
-        });
+      if (sent) {
         await this.audit.record({
           action: "auth.otp_sent",
           schoolId: parent.schoolId,
@@ -1440,19 +1439,77 @@ export class AuthService {
     force = false,
   ): Promise<string | null> {
     const now = new Date();
+    if (!force && (await this.resendWaitRunning(userId, purpose, now)))
+      return null;
+    const code = newCode();
+    await this.storeCode(userId, schoolId, purpose, code, minutes, now);
+    return code;
+  }
+
+  /**
+   * Texts a code to a phone. With MSG91 on (SMS_PROVIDER=msg91), MSG91 makes,
+   * texts and later checks the code and we keep its request id; otherwise we
+   * make the code and send `text(code)` as an SMS. False while the resend
+   * wait runs. Throws 503 if MSG91 fails, so nobody is told a code is on its
+   * way when it isn't.
+   */
+  private async textCode(
+    userId: string,
+    schoolId: string | null,
+    purpose: "SIGN_IN_OTP" | "CONTACT_PHONE",
+    to: string,
+    text: (code: string) => string,
+  ): Promise<boolean> {
+    if (!this.smsOtp.enabled) {
+      const code = await this.issueCode(userId, schoolId, purpose);
+      if (!code) return false;
+      this.delivery.queueSms({ to, text: text(code) });
+      return true;
+    }
+    const now = new Date();
+    if (await this.resendWaitRunning(userId, purpose, now)) return false;
+    const reqId = await this.smsOtp.send(to);
+    // The real code is MSG91's. Our row stores a random one nobody knows,
+    // so this row can only be used through MSG91's check.
+    await this.storeCode(
+      userId,
+      schoolId,
+      purpose,
+      newCode(),
+      authPolicy.codeMinutes,
+      now,
+      reqId,
+    );
+    return true;
+  }
+
+  private async resendWaitRunning(
+    userId: string,
+    purpose: CodePurpose,
+    now: Date,
+  ) {
     const latest = await this.prisma.db.oneTimeCode.findFirst({
       where: { userId, purpose, consumedAt: null },
       orderBy: { createdAt: "desc" },
       select: { createdAt: true },
     });
-    if (
-      !force &&
+    return Boolean(
       latest &&
       now.getTime() - latest.createdAt.getTime() <
-        authPolicy.resendSeconds * 1000
-    )
-      return null;
-    const code = newCode();
+        authPolicy.resendSeconds * 1000,
+    );
+  }
+
+  /** Replaces any open code of this purpose with a new one. */
+  private async storeCode(
+    userId: string,
+    schoolId: string | null,
+    purpose: CodePurpose,
+    code: string,
+    minutes: number,
+    now: Date,
+    providerRef?: string,
+  ) {
     await this.prisma.db.$transaction([
       this.prisma.db.oneTimeCode.updateMany({
         where: { userId, purpose, consumedAt: null },
@@ -1464,12 +1521,12 @@ export class AuthService {
           schoolId,
           purpose,
           codeHash: codeDigest(this.secret, userId, purpose, code),
+          providerRef: providerRef ?? null,
           expiresAt: new Date(now.getTime() + minutes * 60_000),
           createdAt: now,
         },
       }),
     ]);
-    return code;
   }
 
   /** Checks a code and marks it used. Throws with the reason if it fails. */
@@ -1490,9 +1547,12 @@ export class AuthService {
     if (entry.attempts >= authPolicy.codeAttempts)
       throw new BadRequestException(messages.codeTooManyTries);
 
-    if (
-      !sameHex(entry.codeHash, codeDigest(this.secret, userId, purpose, code))
-    ) {
+    const right = entry.providerRef
+      ? // MSG91 made this code: only MSG91 can check it. If MSG91 fails, this
+        // throws 503 and the try is not counted.
+        await this.smsOtp.verify(entry.providerRef, code)
+      : sameHex(entry.codeHash, codeDigest(this.secret, userId, purpose, code));
+    if (!right) {
       const attempts = entry.attempts + 1;
       await this.prisma.db.oneTimeCode.update({
         where: { id: entry.id },

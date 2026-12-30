@@ -106,7 +106,9 @@ Open the web app at `http://127.0.0.1:3000` (not `localhost`), so the browser tr
 
 Send the access token as `Authorization: Bearer <token>`. It lasts 15 minutes, and a session ends after 15 idle minutes or 12 hours. Five wrong passwords lock an account for 5 minutes.
 
-Until `SMTP_HOST` is set, emails print to the API console in development. SMS always prints there, because no provider has been chosen yet. In production, nothing is printed: messages that can't be sent are logged as errors.
+Until `SMTP_HOST` is set, emails print to the API console in development. In production, nothing is printed: messages that can't be sent are logged as errors.
+
+Texted codes (parent sign-in, confirming a phone number) go through MSG91's OTP widget, as in HRintel: set `SMS_PROVIDER=msg91`, `MSG91_AUTHKEY` and `MSG91_WIDGET_ID`. MSG91 makes, texts and checks each code; LessonBox keeps MSG91's request id on its own code row, so its resend wait, tries and expiry still apply. If MSG91 fails, the API answers 503 and nobody signs in. Without `SMS_PROVIDER`, codes print to the console in development. Other texts (the parent invite) can't go through the widget: they need a DLT-registered template, so for now they are only logged.
 
 ## Run the apps
 

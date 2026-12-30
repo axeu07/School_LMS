@@ -1137,17 +1137,19 @@ model AuthSession {
 
 /// A one-time code sent by SMS or email, stored only as a hash.
 model OneTimeCode {
-  id         String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  userId     String      @db.Uuid
-  schoolId   String?     @db.Uuid
-  purpose    CodePurpose
-  codeHash   String      @db.Char(64)
-  attempts   Int         @default(0)
-  expiresAt  DateTime    @db.Timestamptz(3)
-  consumedAt DateTime?   @db.Timestamptz(3)
-  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
-  school     School?     @relation(fields: [schoolId], references: [id], onDelete: Cascade, onUpdate: Restrict)
-  createdAt  DateTime    @default(now()) @db.Timestamptz(3)
+  id          String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId      String      @db.Uuid
+  schoolId    String?     @db.Uuid
+  purpose     CodePurpose
+  codeHash    String      @db.Char(64)
+  /// MSG91's request id when MSG91 made and texted the code (SMS_PROVIDER=msg91).
+  providerRef String?     @db.VarChar(64)
+  attempts    Int         @default(0)
+  expiresAt   DateTime    @db.Timestamptz(3)
+  consumedAt  DateTime?   @db.Timestamptz(3)
+  user        User        @relation(fields: [userId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  school      School?     @relation(fields: [schoolId], references: [id], onDelete: Cascade, onUpdate: Restrict)
+  createdAt   DateTime    @default(now()) @db.Timestamptz(3)
 
   @@index([userId, purpose, createdAt])
 }

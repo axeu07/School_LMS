@@ -6,6 +6,7 @@ import { NotificationsModule } from "../notifications/notifications.module";
 import { AuthController } from "./auth.controller";
 import { AuthService } from "./auth.service";
 import { SessionsService } from "./sessions.service";
+import { SmsOtpService } from "./sms-otp";
 
 @Module({
   imports: [
@@ -19,7 +20,7 @@ import { SessionsService } from "./sessions.service";
     }),
   ],
   controllers: [AuthController],
-  providers: [AuthService, SessionsService],
+  providers: [AuthService, SessionsService, SmsOtpService],
   exports: [JwtModule, SessionsService, AuthService],
 })
 export class AuthModule {}
